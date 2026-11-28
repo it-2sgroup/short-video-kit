@@ -13,9 +13,13 @@
 //   tracking letters glide together from wide spacing                slice    three bands slide in from alternating sides and snap together
 //   popword  each word springs in, tilted, then settles              flap     split-flap board: every cell flips through glyphs
 //   strike   "OLD -> NEW": a bar strikes the old text, the new pops  draw     a hand-drawn wavy underline strokes in under the line
+//   softwipe feathered gradient mask wipes letters in smoothly       glowburst golden bloom flash that condenses sharp
+//   blurpop  scale pop with radial/gaussian blur snapping sharp      scribble hand-drawn chalk brush loops across to erase on exit
+//   zoomslam giant 3.4x edge-bleeding scale-in snapping to rest      archdrop letters arc down along a curved trajectory into line
 import React from "react";
 import { Easing, interpolate, spring } from "remotion";
-import { fonts, toneColor } from "../../theme";
+import { evolvePath } from "@remotion/paths";
+import { fonts, palette, toneColor } from "../../theme";
 import { clamp } from "../anim";
 
 export const rand = (i: number, k: number) => {
@@ -25,10 +29,12 @@ export const rand = (i: number, k: number) => {
 
 export type FxName =
   | "scatter" | "drop" | "wave" | "elastic" | "flip" | "slam" | "stamp" | "glitch" | "neon" | "shine" | "maskwipe" | "split" | "typewriter" | "rise"
-  | "scramble" | "blurin" | "tracking" | "slice" | "popword" | "flap" | "strike" | "draw";
+  | "scramble" | "blurin" | "tracking" | "slice" | "popword" | "flap" | "strike" | "draw"
+  | "softwipe" | "glowburst" | "blurpop" | "scribble" | "zoomslam" | "archdrop";
 export const FX_NAMES: FxName[] = [
   "scatter", "drop", "wave", "elastic", "flip", "slam", "stamp", "glitch", "neon", "shine", "maskwipe", "split", "typewriter", "rise",
   "scramble", "blurin", "tracking", "slice", "popword", "flap", "strike", "draw",
+  "softwipe", "glowburst", "blurpop", "scribble", "zoomslam", "archdrop",
 ];
 
 const wordCount = (text: string) => Math.max(1, text.trim().split(/\s+/).filter(Boolean).length);
@@ -45,6 +51,12 @@ const FRAMES: Record<FxName, number | ((text: string) => number)> = {
   flap: 26,
   strike: 24,
   draw: 24,
+  softwipe: 16,
+  glowburst: 16,
+  blurpop: 12,
+  scribble: 12,
+  zoomslam: 11,
+  archdrop: 18,
 };
 export const fxFrames = (fx: FxName, text: string): number => {
   const f = FRAMES[fx];
@@ -75,7 +87,10 @@ const easeOutExpo = Easing.bezier(0.16, 1, 0.3, 1);
 const easeBar = Easing.bezier(0.5, 0, 0.1, 1);
 const unit = (v: number) => Math.min(1, Math.max(0, v));
 
-type FxProps = StrokeProps & { text: string; fx?: FxName; frame: number; k: number; x: number; seed?: number; spread?: number; fps?: number };
+type FxProps = StrokeProps & { text: string; fx?: FxName; frame: number; k: number; x: number; seed?: number; spread?: number; fps?: number; scribbleExit?: boolean };
+
+// Hand-drawn looping chalk/brush path (normalised to viewBox 0 0 400 120) that sweeps and erases a negated phrase on exit.
+const SCRIBBLE_PATH = "M -18 72 C 42 18, 92 106, 138 36 C 178 -6, 212 112, 266 42 C 308 -2, 344 104, 416 48";
 
 // A line drawn as an outline layer under a fill layer (the strike effect draws two of them side by side).
 const Dual: React.FC<{ p: StrokeProps; text: string; fillStyle?: React.CSSProperties }> = ({ p, text, fillStyle }) => (
@@ -87,7 +102,8 @@ const Dual: React.FC<{ p: StrokeProps; text: string; fillStyle?: React.CSSProper
   </div>
 );
 
-export const FxText: React.FC<FxProps> = ({ text, fx = "scatter", frame, k, x, seed = 0, spread = 1, fps = 30, ...p }) => {
+export const FxText: React.FC<FxProps> = ({ text, fx = "scatter", frame, k, x, seed = 0, spread = 1, fps = 30, scribbleExit = false, ...p }) => {
+  const useScribbleOut = fx === "scribble" || scribbleExit;
   const t = text.normalize("NFC");
   const words = t.split(" ");
   const starts: number[] = [];
@@ -210,6 +226,63 @@ export const FxText: React.FC<FxProps> = ({ text, fx = "scatter", frame, k, x, s
       case "flap":
         op = k > 0 ? 1 : 0;
         break;
+      case "softwipe": {
+        const pos = i / Math.max(1, n - 1);
+        const local = unit((k * 1.35 - pos * 0.55) / 0.65);
+        const e = easeOutExpo(local);
+        dx = (1 - e) * 14;
+        blur = (1 - e) * 8;
+        op = unit(local * 2.2);
+        break;
+      }
+      case "glowburst": {
+        const e = easeOutExpo(unit(k));
+        sc = 1 + 0.24 * (1 - e);
+        blur = (1 - e) * 15;
+        op = unit(k * 4.5);
+        if (layer === "fill") {
+          const glow = p.glow ?? toneColor.cta;
+          const strength = 1 - 0.72 * e;
+          extra = {
+            textShadow: `0 0 ${p.size * 0.22 * strength + 3}px ${palette.white}, 0 0 ${p.size * 0.55 * strength + 6}px ${glow}, 0 0 ${p.size * 0.95 * strength}px ${glow}`,
+          };
+        }
+        break;
+      }
+      case "blurpop": {
+        const e = easeOutBack(unit(k));
+        const sharp = easeOutExpo(unit(k * 1.15));
+        sc = 0.42 + 0.58 * e;
+        blur = (1 - sharp) * 16;
+        op = unit(k * 5);
+        break;
+      }
+      case "scribble": {
+        const e = easeOutExpo(unit(k * 1.15));
+        dy = (1 - e) * 18;
+        op = unit(k * 3.5);
+        break;
+      }
+      case "zoomslam": {
+        // Giant 3.4x full-bleed scale pull-in that locks cleanly without post-shake
+        const e = easeOutExpo(unit(k * 1.12));
+        sc = 1 + (1 - e) * 2.45;
+        blur = (1 - e) * 14;
+        op = unit(k * 6);
+        break;
+      }
+      case "archdrop": {
+        // Letters tumble down along a curved arch (highest in the middle, tilted outward) and settle flat
+        const e = easeOutBack(stagger(i, 0.038, 0.52));
+        const normX = n > 1 ? (i / (n - 1)) * 2 - 1 : 0; // -1..1 across the word
+        const archHeight = 165 * (1 - 0.35 * normX * normX);
+        dx = normX * 95 * (1 - e);
+        dy = -archHeight * (1 - e);
+        rot = normX * 48 * (1 - e);
+        sc = 0.65 + 0.35 * unit(e);
+        op = unit(e * 3.2);
+        break;
+      }
       case "shine":
       case "typewriter":
       case "maskwipe":
@@ -225,13 +298,14 @@ export const FxText: React.FC<FxProps> = ({ text, fx = "scatter", frame, k, x, s
       }
     }
     if (fx === "typewriter") op = i < Math.floor(k * (n + 1) * 1.02) ? 1 : 0;
+    const scOut = useScribbleOut ? 0 : a;
     return {
       display: "inline-block",
-      translate: `${dx + exitDx}px ${dy + exitDy}px`,
-      rotate: `${rot + exitRot}deg`,
-      scale: String(sc * exitScale),
-      opacity: Math.max(0, op * (1 - a)),
-      filter: blur + a * 5 > 0.05 ? `blur(${blur + a * 5}px)` : undefined,
+      translate: `${dx + exitDx * (useScribbleOut ? 0 : 1)}px ${dy + exitDy * (useScribbleOut ? 0 : 1)}px`,
+      rotate: `${rot + exitRot * (useScribbleOut ? 0 : 1)}deg`,
+      scale: String(sc * (useScribbleOut ? 1 : exitScale)),
+      opacity: Math.max(0, op * (1 - scOut)),
+      filter: blur + scOut * 5 > 0.05 ? `blur(${blur + scOut * 5}px)` : undefined,
       ...extra,
     };
   };
@@ -440,6 +514,41 @@ export const FxText: React.FC<FxProps> = ({ text, fx = "scatter", frame, k, x, s
         <div aria-hidden style={{ position: "absolute", inset: 0 }}>{render("stroke")}</div>
         {render("fill")}
         <div style={{ position: "absolute", left: "2%", right: "2%", top: "100%", height: tw * 0.4, backgroundImage: `url("data:image/svg+xml,${encodeURIComponent(svg)}")`, backgroundSize: `${tw}px ${tw * 0.4}px`, backgroundRepeat: "repeat-x", clipPath: `inset(0 ${(1 - prog) * 100}% 0 0)` }} />
+      </div>
+    );
+  }
+  if (fx === "softwipe") {
+    const prog = interpolate(easeOutExpo(unit(k)), [0, 1], [-26, 126]);
+    const mask = `linear-gradient(95deg, #000 ${prog - 24}%, rgba(0,0,0,0.45) ${prog}%, transparent ${prog + 20}%)`;
+    wrapStyle = {
+      ...wrapStyle,
+      paddingTop: "0.28em",
+      marginTop: "-0.28em",
+      paddingBottom: "0.2em",
+      marginBottom: "-0.2em",
+      WebkitMaskImage: mask,
+      maskImage: mask,
+    };
+  }
+  if (useScribbleOut && x > 0) {
+    // Hand-drawn brush scribble sweeps left->right (0..0.72 of exit), erasing the text behind it, then the brush stroke fades (0.72..1).
+    const drawP = easeOutExpo(unit(x / 0.72));
+    const fadeOut = 1 - unit((x - 0.68) / 0.32);
+    const wipeLeft = Math.min(108, drawP * 112);
+    const evo = evolvePath(drawP, SCRIBBLE_PATH);
+    return (
+      <div style={{ ...wrapStyle, opacity: fadeOut }}>
+        <div style={{ position: "relative", clipPath: `inset(-35% -15% -35% ${wipeLeft}%)` }}>
+          <div aria-hidden style={{ position: "absolute", inset: 0 }}>{render("stroke")}</div>
+          {render("fill")}
+        </div>
+        <svg viewBox="0 0 400 120" preserveAspectRatio="none" style={{ position: "absolute", inset: "-18% -6%", width: "112%", height: "136%", overflow: "visible", pointerEvents: "none", filter: "drop-shadow(0 6px 12px rgba(0,0,0,0.4))" }}>
+          <path d={SCRIBBLE_PATH} fill="none" stroke={palette.white} strokeWidth={24} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={evo.strokeDasharray} strokeDashoffset={evo.strokeDashoffset} />
+          <path d={SCRIBBLE_PATH} fill="none" stroke={toneColor.cta} strokeWidth={7} strokeLinecap="round" opacity={0.85} strokeDasharray={evo.strokeDasharray} strokeDashoffset={evo.strokeDashoffset} />
+          {[0.18, 0.46, 0.74, 0.92].map((pt, idx) =>
+            drawP >= pt ? <circle key={idx} cx={pt * 390} cy={idx % 2 === 0 ? 14 : 104} r={5 + (idx % 3) * 2} fill={palette.white} opacity={fadeOut} /> : null,
+          )}
+        </svg>
       </div>
     );
   }

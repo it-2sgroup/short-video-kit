@@ -46,8 +46,10 @@ Overlays table:  Start | End | Component | Zone | Tone | Content
            or cut (3 frames before the next scene cut)
     Component  any key of the template registry (src/components/registry.tsx): title, callout,
            checklist, step, price, cart, highlight, sticker, magnifier, thumbs, compare, ranking,
-           progress, lowerThird, specs, pin, label, stat, chart, image, phrase, pill, arc, script, tag, logo,
-           counter, icon, circled, rawfinal, plus two pseudo-components: punch (camera punch-in) and sfx (sound cue)
+           progress, lowerThird, specs, pin, label, stat, chart, image, phrase, pill, arc, script, tag,
+           dropCap, slotSeq, contrastPair, prefixSwap, kickerBar, propText, dualSplit, tripleStack,
+           laurelCrest, stickyNote, cashRain, logo, counter, icon, circled, rawfinal,
+           plus two pseudo-components: punch (camera punch-in) and sfx (sound cue)
     Content  key=value pairs separated by ';'. Lists use ' / ', points use 'x,y' (0..1).
            e.g.  style=stack; lines=Text A / Text B; accent=A
                  label=Text A; target=0.42,0.55; side=left
@@ -93,8 +95,8 @@ CANON = {t.lower(): t for t in playbooks.transition_types()}  # every Transition
 # The content keys the text components read (components/text/*.tsx); a key outside the list is ignored by the renderer.
 TEXT_PROP_KEYS = {
     "textbox": {"text", "box", "size", "min", "maxLines", "lineHeight", "align", "valign", "case", "rotate", "color", "stroke", "strokeW", "bg", "pad", "radius", "font", "weight", "in", "out"},
-    "phrase": {"lead", "emph", "emphAt", "y", "emphColor", "fx", "leadFx", "enter", "exit", "font", "leadFont"},
-    "pill": {"text", "variant", "type", "at", "size", "font"},
+    "phrase": {"lead", "emph", "emphAt", "y", "emphColor", "fx", "leadFx", "enter", "exit", "font", "leadFont", "order", "align"},
+    "pill": {"text", "variant", "outline", "type", "at", "size", "font"},
 }
 LANDS_ON_CUT = {"objectDrop", "impact"}  # overlays whose edge belongs on a cut (references/layout-and-motion-graphics.md)
 LAYOUTS = {"full", "card", "expand"}
@@ -334,7 +336,11 @@ def value(v: str):
 
 
 # Content keys the template draws as text: a bare number there must stay a string ("accent=100").
-TEXT_KEYS = {"accent", "sub", "text", "label", "caption", "title", "name", "role", "unit", "prefix", "note", "lines", "items", "lead", "emph"}
+TEXT_KEYS = {
+    "accent", "sub", "text", "label", "caption", "title", "name", "role", "unit", "prefix", "note",
+    "lines", "items", "num", "lead", "emph", "main", "kicker", "steps", "words", "banners",
+    "left", "right", "topArc",
+}
 
 
 def parse_content(component: str, raw: str) -> dict:
@@ -361,6 +367,9 @@ def parse_content(component: str, raw: str) -> dict:
         props["lines"] = [props["lines"]]
     if component == "checklist" and isinstance(props.get("items"), str):
         props["items"] = [props["items"]]
+    for list_key in ("steps", "words", "banners"):
+        if isinstance(props.get(list_key), str):
+            props[list_key] = [props[list_key]]
     if component == "thumbs":
         cards = props.get("cards", [])
         cards = [cards] if isinstance(cards, str) else cards
@@ -395,7 +404,7 @@ def parse_content(component: str, raw: str) -> dict:
 
 def text_of(props: dict) -> str:
     bits = []
-    for k in ("lines", "label", "text", "items", "sub", "title", "lead", "emph"):
+    for k in ("lines", "label", "text", "items", "sub", "title", "lead", "emph", "main", "kicker", "prefix", "steps", "words", "banners", "num", "left", "right", "topArc", "note"):
         v = props.get(k)
         bits += v if isinstance(v, list) else [str(v)] if v else []
     return " ".join(map(str, bits))

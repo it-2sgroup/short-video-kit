@@ -65,8 +65,8 @@ music ─► process_audio ─► suggest_cuts --music ────────�
 - **Sync report**: cuts inside words, text on cuts, UI-zone collisions (TikTok and Reels ads),
   components a genre avoids, slow motion that would stutter, missing files (`plan_to_project.py`).
 - **Render template**: 47 transitions centred on the cut (the shader ones need WebGL); a virtual camera that holds still on footage
-  that already moves; per-scene speed and eased ramps; four colour themes; five title styles; 40 overlay
-  components including information graphics (specs with icons, map pin, labels, count-up
+  that already moves; per-scene speed and eased ramps; four colour themes; five title styles; 52 overlay
+  components including measured textboxes, compositional & editorial typography lockups, stateful slot-swap counters, 2.5D prop-depth text and information graphics (specs with icons, map pin, labels, count-up
   stats, bar charts, images, prices, steps, checklists, before/after card, cart arrow at TikTok Shop's
   measured product bar).
 - **Sound design** from an editable table with per-genre overrides; CC0 and synthesized sounds only.
@@ -184,7 +184,7 @@ the workflow in `docs/WORKFLOW.md`; a file-by-file map in `docs/STRUCTURE.md`.
 
 ## A framework that grows
 
-Every technique the kit can do (47 transitions, 22 text effects, 8 subject effects shaped by a matte, 31 fonts, 15 colour grades, camera
+Every technique the kit can do (47 transitions, 28 text effects, 8 subject effects shaped by a matte, 31 fonts, 15 colour grades, camera
 moves and options, speed curves, looks, graphics, themes) is one card in `skill/short-video-editing/assets/techniques.json`.
 
 ```bash
@@ -234,7 +234,7 @@ Nothing about the video that revealed a technique (client, footage, slogans) is 
     │                              backlog, transition pack, subject effects, reference analysis, editor
     ├── scripts/                   doctor, playbook, inspect_footage, contact_sheet, prepare_footage, trim_voice, process_audio,
     │                              make_voiceover, make_sfx, make_music, match_voice_takes, align_captions, suggest_cuts, plan_scenes, pacing_checker,
-    │                              footage_overlap_checker, plan_to_project, new_remotion_project, project_to_hyperframes,
+    │                              footage_overlap_checker, plan_to_project, plan_text, new_remotion_project, project_to_hyperframes,
     │                              analyze_reference (+ ref_measure), montage, mix_report, find_cutaways, find_occluders, reverse_clip, match_cut, skin_check, person_matte, object_cutout, agency_plan, reference_to_plan, layout_check, concept, directions, style_ledger, finish_video,
     │                              check_lipsync, technique (the technique catalogue), editor (browser timeline editor)
     ├── assets/

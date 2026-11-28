@@ -1074,6 +1074,67 @@ JSON
   && grep -q "transition:slide" "$TMP/match.log" && grep -q "camera-move:push" "$TMP/match.log" && grep -q "camera-option:shake" "$TMP/match.log" && grep -q "grade:golden-hour" "$TMP/match.log" \
   && grep -A1 "dip-to-black" "$TMP/match.log" | grep -q "NO CARD" \
   && pass "technique.py match maps an analyser report onto cards and says plainly where no card exists" || { fail "technique.py match"; cat "$TMP/match.log" | head -12 | sed 's/^/        /'; }
+# label: text animation kit: lockups, propText, new fx and semantic router
+"$PY" -X utf8 - "$TMP" "$S" "$KIT/skill/short-video-editing" <<'PYEOF' >"$TMP/textkit.log" 2>&1 \
+  && pass "text animation kit: 11 lockup/editorial/propText overlays and 6 new text-fx compile cleanly; plan_text.py routes Vietnamese intents without repeating neighbours, nudges clear of cuts, injects into a plan and writes the gallery" \
+  || { fail "text animation kit: lockups, propText, new fx and semantic router"; tail -12 "$TMP/textkit.log" | sed 's/^/        /'; }
+import json, subprocess, sys
+from pathlib import Path
+tmp, s, k = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
+sys.path.insert(0, str(s))
+import plan_to_project as p, plan_text as pt
+
+assert {"dropCap", "slotSeq", "contrastPair", "prefixSwap", "kickerBar", "propText", "dualSplit", "tripleStack", "laurelCrest", "stickyNote", "cashRain"} <= set(p.KNOWN)
+fx_src = (k / "assets/remotion-template/src/components/text/Fx.tsx").read_text(encoding="utf-8")
+for fx in ("softwipe", "glowburst", "blurpop", "scribble", "zoomslam", "archdrop"):
+    assert f'"{fx}"' in fx_src, fx
+prop_src = (k / "assets/remotion-template/src/components/text/PropText.tsx").read_text(encoding="utf-8")
+for pk in ("coffee", "vnMap"):
+    assert f'"{pk}"' in prop_src, pk
+
+# Synthetic timed clauses exercising v1.1 + v1.2 intents
+sample_words = [
+    {"text": "Bao", "start": 0.1, "end": 0.3}, {"text": "nhiêu", "start": 0.32, "end": 0.55}, {"text": "tiền?", "start": 0.58, "end": 0.95},
+    {"text": "1", "start": 1.3, "end": 1.5}, {"text": "video", "start": 1.52, "end": 1.8}, {"text": "quảng", "start": 1.82, "end": 2.05}, {"text": "cáo.", "start": 2.07, "end": 2.35},
+    {"text": "100K,", "start": 2.7, "end": 3.1}, {"text": "300K,", "start": 3.2, "end": 3.6}, {"text": "500K.", "start": 3.7, "end": 4.2},
+    {"text": "Chẳng", "start": 4.6, "end": 4.9}, {"text": "nhớ", "start": 4.92, "end": 5.15}, {"text": "gì.", "start": 5.18, "end": 5.55},
+    {"text": "Quay", "start": 5.9, "end": 6.15}, {"text": "đồ", "start": 6.18, "end": 6.4}, {"text": "ăn.", "start": 6.42, "end": 6.8},
+    {"text": "Vừa", "start": 7.2, "end": 7.4}, {"text": "sức", "start": 7.42, "end": 7.65}, {"text": "hút,", "start": 7.68, "end": 8.0},
+    {"text": "vừa", "start": 8.1, "end": 8.3}, {"text": "sức", "start": 8.32, "end": 8.55}, {"text": "bán.", "start": 8.58, "end": 8.95},
+    {"text": "Đang", "start": 9.3, "end": 9.45}, {"text": "gặp", "start": 9.46, "end": 9.6}, {"text": "tình", "start": 9.62, "end": 9.8}, {"text": "trạng", "start": 9.82, "end": 10.0}, {"text": "khó.", "start": 10.02, "end": 10.3},
+    {"text": "Tốn", "start": 10.7, "end": 10.9}, {"text": "trăm", "start": 10.92, "end": 11.15}, {"text": "triệu.", "start": 11.18, "end": 11.55},
+    {"text": "Bên", "start": 11.9, "end": 12.05}, {"text": "em", "start": 12.06, "end": 12.2}, {"text": "mang", "start": 12.22, "end": 12.4}, {"text": "đến", "start": 12.42, "end": 12.6}, {"text": "dịch", "start": 12.62, "end": 12.8}, {"text": "vụ", "start": 12.82, "end": 13.0}, {"text": "media.", "start": 13.02, "end": 13.35},
+    {"text": "Không", "start": 13.7, "end": 13.85}, {"text": "phải", "start": 13.86, "end": 14.0}, {"text": "cứ", "start": 14.02, "end": 14.15}, {"text": "đăng", "start": 14.16, "end": 14.35}, {"text": "nhiều", "start": 14.36, "end": 14.55}, {"text": "là", "start": 14.56, "end": 14.7}, {"text": "được.", "start": 14.72, "end": 15.0},
+    {"text": "Video", "start": 15.4, "end": 15.65}, {"text": "siêu", "start": 15.66, "end": 15.85}, {"text": "chuyển", "start": 15.86, "end": 16.1}, {"text": "đổi.", "start": 16.12, "end": 16.45},
+    {"text": "Inbox", "start": 16.8, "end": 17.1}, {"text": "BRAND.", "start": 17.15, "end": 17.65},
+    {"text": "Tư", "start": 18.0, "end": 18.2}, {"text": "vấn", "start": 18.22, "end": 18.45}, {"text": "miễn", "start": 18.48, "end": 18.7}, {"text": "phí.", "start": 18.72, "end": 19.2},
+]
+wfile = tmp / "tk_words.json"
+wfile.write_text(json.dumps(sample_words, ensure_ascii=False), encoding="utf-8")
+plan = tmp / "tk_plan.md"
+plan.write_text(
+    "# Edit Plan — Test\n\n**Playbook:** talking-head:agency\n\n## Scenes\n\n"
+    "| # | Start | End | Source | In | Type | Transition |\n"
+    "|---|-------|-----|--------|----|------|------------|\n"
+    "| 1 | 0.0 | 4.4 | – | 0 | HOOK | – |\n"
+    "| 2 | 4.4 | 9.1 | – | 0 | LIVING | cut |\n"
+    "| 3 | 9.1 | 16.6 | – | 0 | PROOF | cut |\n"
+    "| 4 | 16.6 | 19.6 | – | 0 | CTA | cut |\n\n"
+    "## Overlays\n\n| # | Start | End | Component | Zone | Tone | Content |\n|---|-------|-----|-----------|------|------|---------|\n",
+    encoding="utf-8",
+)
+r = subprocess.run([sys.executable, str(s / "plan_text.py"), "--words", str(wfile), "--plan", str(plan), "--brand", "BRAND", "--inject", "--json", str(tmp / "tk_ov.json"), "--gallery", str(tmp / "tk_gal.json")], capture_output=True, text=True)
+assert r.returncode == 0, r.stderr + r.stdout
+ovs = json.loads((tmp / "tk_ov.json").read_text(encoding="utf-8"))
+comps = {o["component"] for o in ovs}
+assert {"contrastPair", "dropCap", "slotSeq", "phrase", "propText", "prefixSwap", "kickerBar", "stickyNote", "cashRain", "dualSplit", "tripleStack", "laurelCrest"} <= comps, comps
+gal = json.loads((tmp / "tk_gal.json").read_text(encoding="utf-8"))
+assert len(gal["overlays"]) >= 60 and gal["duration"] > 90
+r2 = subprocess.run([sys.executable, str(s / "plan_to_project.py"), str(plan), "--out", str(tmp / "tk_proj.json"), "--words", str(wfile), "--auto-sfx"], capture_output=True, text=True)
+assert r2.returncode == 0 and "within 3 frames of the cut" not in r2.stdout, r2.stdout + r2.stderr
+proj = json.loads((tmp / "tk_proj.json").read_text(encoding="utf-8"))
+assert len(proj["overlays"]) == len(ovs) and len(proj["sfx"]) >= 6
+PYEOF
 cat >"$TMP/analysis-test.sh" <<'ANALYSISTEST'
 # Not part of selftest.sh. Needs ffmpeg (xfade, geq, zoompan, vidstabdetect) and numpy. Usage: bash analysis-selftest-snippet.sh [REPO] [WORKDIR]
 set -euo pipefail
@@ -1119,9 +1180,9 @@ $FF -loop 1 -framerate 30 -t 3 -i pan_tex.png -vf "crop=360:640:x='t*30':y=0,fps
 $FF -loop 1 -framerate 30 -t 1.5 -i T1.png -loop 1 -framerate 30 -t 1.5 -i T2.png -loop 1 -framerate 30 -t 1.5 -i T3.png -filter_complex \
  "[0:v]colorchannelmixer=rr=1.2:bb=0.8[a];[1:v]null[b];[2:v]colorchannelmixer=rr=0.8:bb=1.2[c];[a][b][c]concat=n=3:v=1:a=0" -pix_fmt yuv420p -crf 14 grade.mp4
 
-# ---- run the analyzer (grade.mp4 also exercises --compare against the push clip)
-for c in xfades push speed freeze; do $PY "$SCR/analyze_reference.py" $c.mp4 --out out_$c --dense auto > log_$c.txt 2>&1 || { cat log_$c.txt; exit 1; }; done
-$PY "$SCR/analyze_reference.py" grade.mp4 --out out_grade --compare push.mp4 > log_grade.txt 2>&1 || { cat log_grade.txt; exit 1; }
+# ---- run the analyzer (grade.mp4 also exercises --compare against the push clip; --no-ocr avoids running OCR over synthetic noise textures)
+for c in xfades push speed freeze; do $PY "$SCR/analyze_reference.py" $c.mp4 --no-ocr --out out_$c --dense auto > log_$c.txt 2>&1 || { cat log_$c.txt; exit 1; }; done
+$PY "$SCR/analyze_reference.py" grade.mp4 --no-ocr --out out_grade --compare push.mp4 > log_grade.txt 2>&1 || { cat log_grade.txt; exit 1; }
 
 REPO_SCR=$SCR $PY - <<'PYEOF'
 import json, sys

@@ -100,13 +100,15 @@ consecutive beats; one accent word per title.
 
 ---
 
-## Loud text for agency pitches (`phrase`, `pill`, `arc`, `script`, `tag`)
+## Loud text & compositional lockups (`phrase`, `pill`, `dropCap`, `slotSeq`, `contrastPair`, `prefixSwap`, `kickerBar`, `propText`)
 
 The agency look (`talking-head:agency`, theme `crimson`) is the opposite of the no-box rule: the text is the picture. A **phrase** is a white lead line (Be Vietnam
 Pro 800, ink outline) over a heavy emphasis line in **Barlow Condensed 900** (red with a white outline, or yellow with an ink outline), up to ~27 characters at 118 px, the
-block's top at y ~ 0.20 x height; its letters scatter in in ~10 frames and fly apart in ~9. **Pills** are rounded rectangles (white with red text, or red with white
-text; Be Vietnam Pro 900, 44-52 px) whose text types in at 0.8 frame per character. One **script** phrase per video (Pacifico, highlight colour). Rules that keep it
-readable: one block at a time; the emphasis line says the claim, the lead line the context; the words on screen are the words spoken (they replace the captions
+block's top at y ~ 0.20 x height; its letters scatter in in ~10 frames and fly apart in ~9 (`order=emph-first` puts the heavy brand stamp on top with the sub-line rising underneath; `exit=scribble` erases a negated phrase with a hand-drawn brush loop; `align=stagger` offsets the two lines). **Pills** are rounded rectangles (`variant=white|red|yellow|ink|glass`, `outline=royal|ink`; Be Vietnam Pro 900, 44-52 px) whose text types in at 0.8 frame per character (`variant=glass` draws a frosted translucent badge with outlined brand lettering for fast B-roll process steps). One **script** phrase per video (Pacifico, highlight colour).
+
+For multi-part hierarchies, editorial stacks and stateful swaps (`components/text/Lockups.tsx`, `Editorial.tsx` and `PropText.tsx`, all Remotion-only): `dropCap` pairs a tall left numeral with two stacked right lines; `slotSeq` keeps one anchored badge/coin steady on top while 3-5 spoken values roll in place below; `contrastPair` offsets Playfair Display Italic against heavy Be Vietnam Pro with `softwipe` or `blurpop`; `prefixSwap` holds a shared stem steady (with optional `glowburst`) while flipping only the trailing word; `kickerBar` types a tilted corner word onto a brand stamp or wipes sequential CTA banners; `dualSplit` flanks a seated speaker's shoulders with left/right word stacks; `tripleStack` builds 3-tier mixed-font lockups (`script`, `pill`, hand-drawn `oval`, or myth-busting `cross` marks); `laurelCrest` frames an authority claim in golden SVG laurel branches or bends a curved `<textPath>` arc over a brand CTA; `stickyNote` pins a swinging Post-it callout under a hook; `cashRain` pairs `zoomslam` with 3D falling banknotes; and `propText` pairs words with 14 animated SVG props (`depth=behind` places huge words behind a foreground dish/product in 2.5D; `Fx.tsx` also includes `zoomslam` and `archdrop`). `scripts/plan_text.py` routes timed Vietnamese/English words (`words.json` or `.srt`) onto these presets automatically by clause intent without repeating neighbours, and `--gallery` writes a footage-free showcase project.
+
+Rules that keep it readable: one block at a time; the emphasis line says the claim, the lead line the context; the words on screen are the words spoken (they replace the captions
 where they stand: `captionBands` with Top `hide`); white text never sits on a white garment or sky without the outline.
 
 ## Caption highlights and keywords

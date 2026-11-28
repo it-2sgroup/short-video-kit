@@ -99,6 +99,17 @@ go. Put it on the shot list.
 | `arc` | Letters along an arc with echoes fanning out behind them | `text, echoes, at, fill, stroke` | The opening shout (a place name or a hook word), once; it is there on frame 0. The alternative to `burst`: use one of the two |
 | `script` | One handwritten phrase in the highlight colour (Pacifico), letters scatter in | `text, at, rotate, size` | One per video, on a word that deserves warmth |
 | `tag` | A small loud label (red letters, white outline) popping over a card | `text, at` | "PRODUCT", "F&B": kinds of work or sector; <= 14 characters |
+| `dropCap` | Oversized condensed numeral or symbol on the left spanning two stacked lines (`lead` + heavy italic `emph`) on the right, exiting with a blur-scale | `num, lead, emph, color, at=x,y, font` | A hook or point led by a single quantity ("1 \| lead / EMPHASIS", "3 \| steps / TO START"); Remotion only |
+| `slotSeq` | An anchored badge/icon (`coin`, `cash`, `clock`, `star`, `bolt`, `tag`, `none`) pops in once on top while a list of values rolls and swaps in place below (`steps=100K / 300K / 500K` or `100K@0 / 300K@0.6`) | `steps=a / b / c, icon, label, color, at=x,y, size, font` | Spoken price tiers or number lists (3-5 items) so the anchor never flickers; Remotion only |
+| `contrastPair` | Asymmetric editorial pair: a delicate Serif Italic line offset against a 2.3x heavy Sans display line revealed with `softwipe` or `blurpop` | `lead, emph, emphAt, subPos=top/bottom, align=stagger/left/center, color, fx, at=x,y, font` | Opening questions (`fx=blurpop`) and "not only X ... but also Y" contrast beats (`fx=softwipe`); Remotion only |
+| `prefixSwap` | Holds a shared root phrase steady (with an optional golden `glowburst` on entry) while morph-flipping only the trailing keyword (`words=A / B`) | `prefix, words=a / b, burst, color, at=x,y, size, font` | Parallel spoken pairs that share a stem ("both A and B"); Remotion only |
+| `kickerBar` | Either a heavy outlined `main` stamp with a tilted corner `kicker` typing onto its shoulder, or sequential solid/glass `banners` wiping open horizontally | `main, kicker, angle, banners=A / B / C, variant=white/red/yellow/glass, at=x,y, size, font` | Brand mention with an action word ("Inbox + BRAND") and closing CTA strips; Remotion only |
+| `propText` | Pairs 1-2 text lines with 14 licence-clean animated SVG props (`coin`, `cash`, `plate`, `product`, `bag`, `camera`, `growth`, `upload`, `levelup`, `pinPill`, `store`, `ribbon`, `coffee`, `vnMap`); `depth=behind` puts huge outlined words behind the prop in 2.5D | `text, lead, sub, prop, depth=behind/above/left/right/badge, color, fx, puff, at=x,y, size, font` | Concrete nouns (food, coffee/drinks, product, shopping, filming, ad growth, location badge, nationwide map, metric ribbon); spend at most one every ~3 s; Remotion only |
+| `dualSplit` | Two vertical stacks of bold outlined words in the left (`x=0.18`) and right (`x=0.82`) shoulder gutters, plus an optional `clapper` or `question` badge, keeping the middle 100% clear for a seated/standing speaker's face | `left=A / B, right=C / D, rightAt, badge=clapper/question/none, y, size, font` | Presenter service introductions ("WE BRING \| MEDIA SERVICES") framed as a seated Medium Close-Up; Remotion only |
+| `tripleStack` | 3-tier mixed-font lockup: tilted corner `kicker` + bold outlined `main` + `sub` drawn in four modes (`subStyle=script` brush script, `pill` expanding white plate, `oval` hand-drawn red SVG circle, or `cross` flanking red `✕` marks) | `kicker, kickerSide=left/right/center, main, sub, subStyle=script/pill/oval/cross, color, fx, at=x,y, font` | Editorial pain/dilemma beats (`script`), cadence callouts (`oval`), and myth-busting negations (`cross`); Remotion only |
+| `laurelCrest` | Symmetrical golden SVG laurel branches framing a bold `main` claim and script `sub`, or (`wreath=0`) a curved SVG `<textPath>` `topArc` kicker arching over a brand CTA | `topArc, main, sub, wreath=1/0, color, at=x,y, font` | High-conversion/authority badges (`wreath=1`) and curved-arc brand CTAs (`topArc=INBOX; main=BRAND; wreath=0`); Remotion only |
+| `stickyNote` | A 1-2 line outlined top statement paired with a swinging push-pinned Post-it note (`IMPORTANT` / `LƯU Ý`) below the right end of the headline | `lead, emph, note, noteColor=coral/yellow, at=x,y, font` | Opening warning or status hooks ("Experiencing this issue?"); Remotion only |
+| `cashRain` | Oversized `zoomslam` cost/revenue headline while 14 deterministic 3D-tumbling SVG banknotes rain down the left and right gutters | `text, lead, bills, color=red/yellow/green, at=x,y, font` | High-capital / budget-shock hooks ("Hundreds of millions invested"); Remotion only |
 | `logo` | The brand mark (`public/images/logo.png`, a transparent PNG) arrives out of a motion blur and snaps sharp; `tint=white` for a red backdrop, `hold=1` for an end card | `at, width, src, tint, hold` | On the beats that name the brand and at the end; keyed from the brand's own file (a vector or PNG the user supplies; never redraw it) |
 | `counter` | A number pops, an arrow draws, the second number pops, a unit slides up | `from, to, label, at` | One range the voice says ("5 -> 10 days"); the figures are the brand's own and need evidence |
 | `icon` | A pictogram popping in at a point: `target megaphone bang search check` | `name, at, size, rotate` | A word that names the picture ("goal", "don't skip"); not on faces |
@@ -165,9 +176,9 @@ three into something the eye can scan, and it fits where the voice names three t
 
 ---
 
-## Text effects (`fx=` of `phrase`, `leadFx=`, `tag`)
+## Text effects (`fx=` of `phrase`, `leadFx=`, `tag`, `contrastPair`, `tripleStack`, `propText`)
 
-One engine (`components/text/Fx.tsx`), twenty-two effects; pick by what the words *do*, and never the same effect on two neighbouring blocks:
+One engine (`components/text/Fx.tsx`), twenty-eight effects; pick by what the words *do*, and never the same effect on two neighbouring blocks:
 
 | `fx` | Look | Use it on |
 |---|---|---|
@@ -193,6 +204,12 @@ One engine (`components/text/Fx.tsx`), twenty-two effects; pick by what the word
 | `flap` | split-flap board: every cell flips through glyphs and lands on the real one (~0.9 s) | digits and capitals: a price, a countdown, "24H OFFER"; not a sentence |
 | `strike` | `emph=OLD -> NEW` (also `→` or `=>`): a red bar strikes OLD out and dims it, NEW springs in beside it; without an arrow the whole line is struck | a price or a claim being replaced. Only numbers the user's documents give: a "was" price must be a real earlier price |
 | `draw` | the line stays still; a hand-drawn wavy underline wipes in beneath it | the key phrase of the block; put it on the lowest line (the underline hangs below the box) |
+| `softwipe` | a feathered gradient mask wipes letters in left to right while clearing a soft blur (16 f), keeping stacked Vietnamese marks intact | contrast statements, calm hooks, asymmetric pairs |
+| `glowburst` | starts slightly enlarged in a bright golden bloom and condenses sharp (16 f) | the key benefit or value phrase ("high appeal", a payoff word) |
+| `blurpop` | springs in from 42% scale with overshoot while snapping out of a 16 px blur (12 f) | a punchy question hook word ("How much?", "Why?") |
+| `scribble` | rises in cleanly; on exit (14 f) a hand-drawn looping chalk/brush SVG stroke sweeps across and erases the words (`exit=scribble` on `phrase` applies the same erase to any effect) | negated or forgotten ideas ("nothing remembered", "wasted effort") |
+| `zoomslam` | pulls an oversized headline in from 3.4x edge-bleeding scale out of a 14 px blur in 11 frames and settles with a brief impact tremor | high-stakes cost or revenue shock lines |
+| `archdrop` | characters fall along a curved parabolic arch while untwisting into a straight horizontal line (18 f) | playful F&B, hospitality or venue hooks |
 
 Every new effect draws the outline under the fill like the old ones and keeps the layout still (letters are cells of fixed width; scale, blur and rotation are transforms), so Vietnamese marks are not clipped at any frame. The HyperFrames renderer does not draw them (Remotion only).
 

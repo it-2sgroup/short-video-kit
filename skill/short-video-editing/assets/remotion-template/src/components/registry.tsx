@@ -12,6 +12,9 @@ import { Ranking } from "./graphics/Ranking";
 import { LowerThird, Progress } from "./graphics/Bars";
 import { Circled, Counter, Icon, Logo, RawFinal } from "./graphics/Brand";
 import { Arc, Burst, Phrase, Pill, Script, Tag } from "./text/Phrase";
+import { ContrastPair, DropCap, KickerBar, PrefixSwap, SlotSeq } from "./text/Lockups";
+import { PropText } from "./text/PropText";
+import { CashRain, DualSplit, LaurelCrest, StickyNote, TripleStack } from "./text/Editorial";
 import { Flare, Streak, Sweep } from "./graphics/Light";
 import { Impact, ObjectDrop } from "./graphics/Drop";
 import { Knockout } from "./text/Knockout";
@@ -47,6 +50,17 @@ export const registry: Record<string, OverlayComponent> = {
   burst: Burst,
   script: Script,
   tag: Tag,
+  dropCap: DropCap,
+  slotSeq: SlotSeq,
+  contrastPair: ContrastPair,
+  prefixSwap: PrefixSwap,
+  kickerBar: KickerBar,
+  propText: PropText,
+  dualSplit: DualSplit,
+  tripleStack: TripleStack,
+  laurelCrest: LaurelCrest,
+  stickyNote: StickyNote,
+  cashRain: CashRain,
   logo: Logo,
   counter: Counter,
   icon: Icon,

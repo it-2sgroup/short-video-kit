@@ -5082,6 +5082,461 @@
    "pairs_with": [
     "lift"
    ]
+  },
+  {
+   "id": "softwipe",
+   "kind": "text-fx",
+   "name": "Soft feathered wipe",
+   "about": "A feathered gradient mask wipes letters in from left to right while clearing a soft blur, preserving stacked Vietnamese diacritics.",
+   "plan": "phrase | top | emph=Text A; fx=softwipe",
+   "renderers": [
+    "remotion"
+   ],
+   "doc": "references/layout-and-motion-graphics.md",
+   "test": "text animation kit: lockups, propText, new fx and semantic router",
+   "aliases": [
+    "feathered wipe",
+    "blur wipe",
+    "gradient text reveal",
+    "smooth wipe"
+   ],
+   "tags": [
+    "text",
+    "calm",
+    "reveal"
+   ],
+   "source": "assets/remotion-template/src/components/text/Fx.tsx",
+   "licence": "kit-original"
+  },
+  {
+   "id": "glowburst",
+   "kind": "text-fx",
+   "name": "Golden glow burst",
+   "about": "The line blooms in slightly enlarged with a bright golden halo and condenses sharp over 16 frames.",
+   "plan": "phrase | top | emph=Text A; fx=glowburst",
+   "renderers": [
+    "remotion"
+   ],
+   "doc": "references/layout-and-motion-graphics.md",
+   "test": "text animation kit: lockups, propText, new fx and semantic router",
+   "aliases": [
+    "bloom in",
+    "golden flash text",
+    "light burst text",
+    "glow pop"
+   ],
+   "tags": [
+    "text",
+    "emphasis",
+    "glow"
+   ],
+   "source": "assets/remotion-template/src/components/text/Fx.tsx",
+   "licence": "kit-original"
+  },
+  {
+   "id": "blurpop",
+   "kind": "text-fx",
+   "name": "Blur scale pop",
+   "about": "Springs up from 42% scale with overshoot while snapping sharp out of a 16 px blur: built for punchy question hooks.",
+   "plan": "phrase | top | emph=Text A?; fx=blurpop",
+   "renderers": [
+    "remotion"
+   ],
+   "doc": "references/layout-and-motion-graphics.md",
+   "test": "text animation kit: lockups, propText, new fx and semantic router",
+   "aliases": [
+    "zoom blur pop",
+    "focus pop",
+    "spring blur text"
+   ],
+   "tags": [
+    "text",
+    "hook",
+    "impact"
+   ],
+   "source": "assets/remotion-template/src/components/text/Fx.tsx",
+   "licence": "kit-original"
+  },
+  {
+   "id": "scribble",
+   "kind": "text-fx",
+   "name": "Hand-drawn scribble erase",
+   "about": "Rises in cleanly and, on exit, a hand-drawn looping chalk/brush stroke sweeps across the line and erases the words behind it.",
+   "plan": "phrase | top | emph=NOTHING LEFT; fx=scribble; exit=scribble",
+   "renderers": [
+    "remotion"
+   ],
+   "doc": "references/layout-and-motion-graphics.md",
+   "test": "text animation kit: lockups, propText, new fx and semantic router",
+   "aliases": [
+    "brush erase",
+    "chalk wipe out",
+    "scribble out",
+    "scratch out"
+   ],
+   "tags": [
+    "text",
+    "negation",
+    "hand-drawn"
+   ],
+   "source": "assets/remotion-template/src/components/text/Fx.tsx",
+   "licence": "kit-original"
+  },
+  {
+   "id": "dropCap",
+   "kind": "overlay",
+   "name": "Editorial drop-cap split",
+   "about": "An oversized condensed numeral on the left spanning the height of two stacked right-hand lines (lead + bold italic emphasis).",
+   "plan": "dropCap | top | num=1; lead=thì làm được; emph=TEXT A; color=red",
+   "renderers": [
+    "remotion"
+   ],
+   "doc": "references/layout-and-motion-graphics.md",
+   "test": "text animation kit: lockups, propText, new fx and semantic router",
+   "playbooks": [
+    "talking-head:agency"
+   ],
+   "aliases": [
+    "split number title",
+    "big number lockup",
+    "drop cap"
+   ],
+   "tags": [
+    "text",
+    "lockup",
+    "number"
+   ],
+   "source": "assets/remotion-template/src/components/text/Lockups.tsx",
+   "licence": "kit-original"
+  },
+  {
+   "id": "slotSeq",
+   "kind": "overlay",
+   "name": "Anchored slot-swap sequence",
+   "about": "An icon badge (coin, cash, clock, star, bolt, tag) pops in once on top and stays anchored while a list of spoken values rolls and swaps in place underneath.",
+   "plan": "slotSeq | top | icon=coin; steps=100K / 300K / 500K / 1M; color=white",
+   "renderers": [
+    "remotion"
+   ],
+   "doc": "references/layout-and-motion-graphics.md",
+   "test": "text animation kit: lockups, propText, new fx and semantic router",
+   "playbooks": [
+    "talking-head:agency"
+   ],
+   "aliases": [
+    "slot counter",
+    "price ticker",
+    "value swap",
+    "rolling tiers"
+   ],
+   "tags": [
+    "text",
+    "counter",
+    "price",
+    "sequence"
+   ],
+   "source": "assets/remotion-template/src/components/text/Lockups.tsx",
+   "licence": "kit-original"
+  },
+  {
+   "id": "contrastPair",
+   "kind": "overlay",
+   "name": "Asymmetric contrast pair",
+   "about": "Offsets a delicate Playfair Display Italic line against a 2.3x heavy Sans display line revealed with softwipe or blurpop.",
+   "plan": "contrastPair | top | lead=mà không chỉ; emph=làm được; fx=softwipe; color=yellow",
+   "renderers": [
+    "remotion"
+   ],
+   "doc": "references/layout-and-motion-graphics.md",
+   "test": "text animation kit: lockups, propText, new fx and semantic router",
+   "playbooks": [
+    "talking-head:agency"
+   ],
+   "aliases": [
+    "serif sans pair",
+    "question pop lockup",
+    "staggered title"
+   ],
+   "tags": [
+    "text",
+    "lockup",
+    "editorial"
+   ],
+   "source": "assets/remotion-template/src/components/text/Lockups.tsx",
+   "licence": "kit-original"
+  },
+  {
+   "id": "prefixSwap",
+   "kind": "overlay",
+   "name": "Shared-prefix morph swap",
+   "about": "Keeps a shared root phrase steady on screen (with an optional golden glowburst) while flipping only the trailing words in turn.",
+   "plan": "prefixSwap | top | prefix=vừa sức; words=hút / bán; burst=1",
+   "renderers": [
+    "remotion"
+   ],
+   "doc": "references/layout-and-motion-graphics.md",
+   "test": "text animation kit: lockups, propText, new fx and semantic router",
+   "playbooks": [
+    "talking-head:agency"
+   ],
+   "aliases": [
+    "word swap",
+    "parallel phrase",
+    "stem hold"
+   ],
+   "tags": [
+    "text",
+    "lockup",
+    "morph"
+   ],
+   "source": "assets/remotion-template/src/components/text/Lockups.tsx",
+   "licence": "kit-original"
+  },
+  {
+   "id": "kickerBar",
+   "kind": "overlay",
+   "name": "Tilted kicker & CTA banner wipe",
+   "about": "Draws either a heavy outlined main stamp with a tilted corner kicker typing onto its shoulder, or sequential solid/glass CTA banners wiping open horizontally.",
+   "plan": "kickerBar | top | kicker=Inbox; main=BRAND | or banners=OFFER A / OFFER B",
+   "renderers": [
+    "remotion"
+   ],
+   "doc": "references/layout-and-motion-graphics.md",
+   "test": "text animation kit: lockups, propText, new fx and semantic router",
+   "playbooks": [
+    "talking-head:agency"
+   ],
+   "aliases": [
+    "cta banner",
+    "ribbon wipe",
+    "tilted kicker",
+    "brand stamp"
+   ],
+   "tags": [
+    "text",
+    "cta",
+    "brand",
+    "lockup"
+   ],
+   "source": "assets/remotion-template/src/components/text/Lockups.tsx",
+   "licence": "kit-original"
+  },
+  {
+   "id": "propText",
+   "kind": "overlay",
+   "name": "2.5D prop-depth & micro-infographic text",
+   "about": "Pairs words with 14 pure-SVG animated props (coin, cash, plate, product, bag, camera, growth, upload, levelup, pinPill, store, ribbon, coffee, vnMap), including 2.5D text-behind-prop depth.",
+   "plan": "propText | top | prop=plate; depth=behind; text=TEXT A; color=yellow",
+   "renderers": [
+    "remotion"
+   ],
+   "doc": "references/layout-and-motion-graphics.md",
+   "test": "text animation kit: lockups, propText, new fx and semantic router",
+   "playbooks": [
+    "talking-head:agency"
+   ],
+   "aliases": [
+    "text behind sticker",
+    "icon lockup",
+    "animated infographic text",
+    "location pill"
+   ],
+   "tags": [
+    "text",
+    "2.5d",
+    "infographic",
+    "prop"
+   ],
+   "source": "assets/remotion-template/src/components/text/PropText.tsx",
+   "licence": "kit-original"
+  },
+  {
+   "id": "zoomslam",
+   "kind": "text-fx",
+   "name": "Edge-bleed zoom slam",
+   "about": "Pulls an oversized headline in from 3.4x scale out of a 14 px blur in 11 frames and settles with a brief impact tremor.",
+   "plan": "phrase | top | emph=BIG CLAIM; fx=zoomslam; emphColor=red",
+   "renderers": [
+    "remotion"
+   ],
+   "doc": "references/layout-and-motion-graphics.md",
+   "test": "text animation kit: lockups, propText, new fx and semantic router",
+   "aliases": [
+    "scale pull in",
+    "oversized zoom text",
+    "camera slam text"
+   ],
+   "tags": [
+    "text",
+    "impact",
+    "zoom"
+   ],
+   "source": "assets/remotion-template/src/components/text/Fx.tsx",
+   "licence": "kit-original"
+  },
+  {
+   "id": "archdrop",
+   "kind": "text-fx",
+   "name": "Parabolic arch drop",
+   "about": "Characters fall along a curved parabolic arch while untwisting from an initial tilt into a straight baseline.",
+   "plan": "phrase | top | emph=HEADLINE; fx=archdrop; emphColor=yellow",
+   "renderers": [
+    "remotion"
+   ],
+   "doc": "references/layout-and-motion-graphics.md",
+   "test": "text animation kit: lockups, propText, new fx and semantic router",
+   "aliases": [
+    "curved letter drop",
+    "arch fall text",
+    "tumbling letters"
+   ],
+   "tags": [
+    "text",
+    "kinetic",
+    "curve"
+   ],
+   "source": "assets/remotion-template/src/components/text/Fx.tsx",
+   "licence": "kit-original"
+  },
+  {
+   "id": "dualSplit",
+   "kind": "overlay",
+   "name": "Dual-shoulder split columns",
+   "about": "Places two vertical outlined word stacks in the left and right shoulder gutters (x=0.18 and x=0.82) with an optional clapper or question badge so a centered speaker's face stays unobstructed.",
+   "plan": "dualSplit | top | left=WORD A / WORD B; right=WORD C / WORD D; badge=clapper",
+   "renderers": [
+    "remotion"
+   ],
+   "doc": "references/layout-and-motion-graphics.md",
+   "test": "text animation kit: lockups, propText, new fx and semantic router",
+   "playbooks": [
+    "talking-head:agency"
+   ],
+   "aliases": [
+    "shoulder columns",
+    "split presenter text",
+    "two column lockup"
+   ],
+   "tags": [
+    "text",
+    "editorial",
+    "layout",
+    "talking-head"
+   ],
+   "source": "assets/remotion-template/src/components/text/Editorial.tsx",
+   "licence": "kit-original"
+  },
+  {
+   "id": "tripleStack",
+   "kind": "overlay",
+   "name": "Three-tier mixed-font editorial stack",
+   "about": "Combines a tilted corner kicker, a heavy outlined main headline, and a third-tier sub-line rendered as brush script, an expanding solid pill, a self-drawing red oval circle, or flanking red X negation marks.",
+   "plan": "tripleStack | top | kicker=nhưng mà; main=TEXT A; sub=text b; subStyle=script|pill|oval|cross",
+   "renderers": [
+    "remotion"
+   ],
+   "doc": "references/layout-and-motion-graphics.md",
+   "test": "text animation kit: lockups, propText, new fx and semantic router",
+   "playbooks": [
+    "talking-head:agency"
+   ],
+   "aliases": [
+    "three tier title",
+    "mixed font lockup",
+    "hand drawn oval text",
+    "myth buster cross text"
+   ],
+   "tags": [
+    "text",
+    "editorial",
+    "lockup",
+    "hand-drawn"
+   ],
+   "source": "assets/remotion-template/src/components/text/Editorial.tsx",
+   "licence": "kit-original"
+  },
+  {
+   "id": "laurelCrest",
+   "kind": "overlay",
+   "name": "Laurel wreath & curved-arc crest",
+   "about": "Frames a bold hero word and script/italic sub-line inside symmetrical golden SVG laurel branches, or bends an upper kicker along a curved SVG textPath over a brand CTA (`wreath=0`).",
+   "plan": "laurelCrest | top | main=CHUYỂN ĐỔI; sub=vượt trội; wreath=1 | or topArc=INBOX; main=BRAND; sub=NGAY HÔM NAY; wreath=0",
+   "renderers": [
+    "remotion"
+   ],
+   "doc": "references/layout-and-motion-graphics.md",
+   "test": "text animation kit: lockups, propText, new fx and semantic router",
+   "playbooks": [
+    "talking-head:agency"
+   ],
+   "aliases": [
+    "laurel badge",
+    "award wreath text",
+    "curved arc kicker"
+   ],
+   "tags": [
+    "text",
+    "badge",
+    "cta",
+    "authority"
+   ],
+   "source": "assets/remotion-template/src/components/text/Editorial.tsx",
+   "licence": "kit-original"
+  },
+  {
+   "id": "stickyNote",
+   "kind": "overlay",
+   "name": "Pinned sticky-note warning lockup",
+   "about": "Pairs a two-line top statement with a swinging push-pinned Post-it note badge (`IMPORTANT` / `LƯU Ý`) below the right shoulder.",
+   "plan": "stickyNote | top | lead=Đang gặp tình trạng; emph=TEXT A?; note=IMPORTANT",
+   "renderers": [
+    "remotion"
+   ],
+   "doc": "references/layout-and-motion-graphics.md",
+   "test": "text animation kit: lockups, propText, new fx and semantic router",
+   "playbooks": [
+    "talking-head:agency"
+   ],
+   "aliases": [
+    "post it callout",
+    "pinned note badge",
+    "important note text"
+   ],
+   "tags": [
+    "text",
+    "callout",
+    "hook"
+   ],
+   "source": "assets/remotion-template/src/components/text/Editorial.tsx",
+   "licence": "kit-original"
+  },
+  {
+   "id": "cashRain",
+   "kind": "overlay",
+   "name": "Zoom-slam cost headline with falling banknotes",
+   "about": "Slams in a high-impact cost or revenue headline (`zoomslam`) while 14 deterministic 3D-tumbling SVG banknotes rain down the left and right gutters.",
+   "plan": "cashRain | top | lead=Chi phí đầu tư; text=CẢ TRĂM TRIỆU; color=red",
+   "renderers": [
+    "remotion"
+   ],
+   "doc": "references/layout-and-motion-graphics.md",
+   "test": "text animation kit: lockups, propText, new fx and semantic router",
+   "playbooks": [
+    "talking-head:agency"
+   ],
+   "aliases": [
+    "money rain text",
+    "falling cash headline",
+    "budget shock graphic"
+   ],
+   "tags": [
+    "text",
+    "money",
+    "impact",
+    "particles"
+   ],
+   "source": "assets/remotion-template/src/components/text/Editorial.tsx",
+   "licence": "kit-original"
   }
  ]
 }

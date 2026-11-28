@@ -30,9 +30,25 @@ const timing = (dur: number, enterF: number, exitF: number, frame: number) => ({
 // emphAt: seconds after the overlay starts when the emphasis line arrives (the lead line comes first); y: top of the block
 // as a fraction of the frame height (default: just under the title strip). With no emph, only the lead line shows.
 // fx / leadFx: the effect of the emphasis and the lead line (Fx.tsx: scatter drop wave elastic flip slam stamp glitch neon shine
-// maskwipe split typewriter rise scramble blurin tracking slice popword flap strike draw). exit: scatter (letters fly apart) or fade.
+// maskwipe split typewriter rise scramble blurin tracking slice popword flap strike draw softwipe glowburst blurpop scribble).
+// exit: scatter (letters fly apart), fade, or scribble (hand-drawn brush wipes the phrase out).
+// order: lead-first (default) or emph-first (brand stamp on top, sub-line rises underneath).
 // font / leadFont: a library font id (fonts.ts) for both lines / for the lead line alone; default: the sans lead over the condensed emphasis.
-export type PhraseProps = { lead?: string; emph?: string; emphAt?: number; y?: number; emphColor?: "red" | "yellow" | "white"; fx?: FxName; leadFx?: FxName; enter?: "scatter" | "rise"; exit?: "scatter" | "fade"; font?: string; leadFont?: string };
+export type PhraseProps = {
+  lead?: string;
+  emph?: string;
+  emphAt?: number;
+  y?: number;
+  emphColor?: "red" | "yellow" | "white";
+  fx?: FxName;
+  leadFx?: FxName;
+  enter?: "scatter" | "rise";
+  exit?: "scatter" | "fade" | "scribble";
+  order?: "lead-first" | "emph-first";
+  align?: "center" | "left" | "stagger";
+  font?: string;
+  leadFont?: string;
+};
 
 export const Phrase: React.FC<Base> = ({ ov, dur, instant }) => {
   const p = (ov.props ?? {}) as PhraseProps;
@@ -40,51 +56,79 @@ export const Phrase: React.FC<Base> = ({ ov, dur, instant }) => {
   const { fps } = useVideoConfig();
   const emphFx: FxName = p.fx ?? (p.enter === "rise" ? "rise" : "scatter");
   const leadFx: FxName = p.leadFx ?? (p.enter === "rise" ? "rise" : "scatter");
-  const exitMode = p.exit ?? "scatter";
+  const scribbleOut = p.exit === "scribble" || emphFx === "scribble";
+  const exitMode = p.exit ?? (emphFx === "scribble" ? "scribble" : "scatter");
   const top = p.y !== undefined ? p.y * size.height : zones[ov.zone ?? "top"] + 100;
-  const emph = p.emph ?? "";
+  const emph = String(p.emph ?? "");
+  const lead = p.lead !== undefined ? String(p.lead) : "";
   const leadFont = pickFont(p.leadFont ?? p.font, 800, fonts.sans);
   const emphFont = pickFont(p.font, 900, fonts.condensed);
   const emphSize = fitSize(emph, 940, 118, 64, emphFont.ratio ?? 0.43);
-  const emphF = Math.round((p.emphAt ?? 0.13) * fps); // frames before the emphasis line starts
+  const delayF = Math.round((p.emphAt ?? 0.13) * fps);
+  const emphFirst = p.order === "emph-first";
+  const leadDelay = emphFirst ? delayF : 0;
+  const emphDelay = emphFirst ? 0 : (lead ? delayF : 0);
   const emphFill = p.emphColor === "yellow" ? palette.sky : p.emphColor === "white" ? palette.white : palette.royal;
   const emphStroke = p.emphColor === "yellow" || p.emphColor === "white" ? palette.ink : palette.white;
-  const lk = instant ? 1 : interpolate(frame, [0, fxFrames(leadFx, p.lead ?? "")], [0, 1], clamp);
-  const ek = interpolate(frame, [emphF, emphF + fxFrames(emphFx, emph)], [0, 1], clamp);
-  const exit = interpolate(frame, [dur - 9, dur], [0, 1], clamp);
-  const scatterOut = exitMode === "scatter" ? exit : 0;
+  const lk = instant && leadDelay === 0 ? 1 : interpolate(frame, [leadDelay, leadDelay + fxFrames(leadFx, lead)], [0, 1], clamp);
+  const ek = instant && emphDelay === 0 ? 1 : interpolate(frame, [emphDelay, emphDelay + fxFrames(emphFx, emph)], [0, 1], clamp);
+  const exitLen = scribbleOut ? 14 : 9;
+  const exit = interpolate(frame, [dur - exitLen, dur], [0, 1], clamp);
+  const xVal = exitMode === "fade" ? 0 : exit;
   const fade = exitMode === "fade" ? 1 - exit : 1;
+  const alignItems = p.align === "left" ? "flex-start" : "center";
+  const leadNode = lead ? (
+    <div style={p.align === "stagger" ? { transform: "translateX(-58px)" } : undefined}>
+      <FxText text={lead} fx={leadFx} frame={Math.max(0, frame - leadDelay)} fps={fps} size={fitSize(lead, 900, 62, 40, leadFont.ratio ?? 0.5)} family={leadFont.family} fill={palette.white} stroke={palette.ink} weight={leadFont.weight} width={0.13} shadow={textShadow} k={lk} x={xVal} scribbleExit={scribbleOut} seed={3} spread={0.8} />
+    </div>
+  ) : null;
+  const emphNode = emph ? (
+    <div style={p.align === "stagger" ? { transform: "translateX(26px)" } : undefined}>
+      <FxText text={emph} fx={emphFx} frame={Math.max(0, frame - emphDelay)} fps={fps} size={emphSize} family={emphFont.family} fill={emphFill} stroke={emphStroke} weight={emphFont.weight} width={0.14} shadow={`drop-shadow(0 8px 14px rgba(40,0,6,0.45))`} k={ek} x={xVal} scribbleExit={scribbleOut} seed={11} spread={1} />
+    </div>
+  ) : null;
   return (
     <AbsoluteFill>
-      <div style={{ position: "absolute", top, left: 40, width: size.width - 80, display: "flex", flexDirection: "column", alignItems: "center", gap: 4, opacity: fade }}>
-        {p.lead ? (
-          <FxText text={p.lead} fx={leadFx} frame={frame} fps={fps} size={fitSize(p.lead, 900, 62, 40, leadFont.ratio ?? 0.5)} family={leadFont.family} fill={palette.white} stroke={palette.ink} weight={leadFont.weight} width={0.13} shadow={textShadow} k={lk} x={scatterOut} seed={3} spread={0.8} />
-        ) : null}
-        {emph ? (
-          <FxText text={emph} fx={emphFx} frame={Math.max(0, frame - emphF)} fps={fps} size={emphSize} family={emphFont.family} fill={emphFill} stroke={emphStroke} weight={emphFont.weight} width={0.14} shadow={`drop-shadow(0 8px 14px rgba(40,0,6,0.45))`} k={ek} x={scatterOut} seed={11} spread={1} />
-        ) : null}
+      <div style={{ position: "absolute", top, left: p.align === "left" ? 80 : 40, width: size.width - (p.align === "left" ? 160 : 80), display: "flex", flexDirection: "column", alignItems, gap: 4, opacity: fade }}>
+        {emphFirst ? (
+          <>
+            {emphNode}
+            {leadNode}
+          </>
+        ) : (
+          <>
+            {leadNode}
+            {emphNode}
+          </>
+        )}
       </div>
     </AbsoluteFill>
   );
 };
 
 // ------------------------------------------------------------------------------------------------ pill
-export type PillProps = { text: string; variant?: "white" | "red" | "yellow" | "ink"; type?: boolean; at?: [number, number]; size?: number; font?: string };
+export type PillProps = { text: string; variant?: "white" | "red" | "yellow" | "ink" | "glass"; outline?: "royal" | "ink" | "none"; type?: boolean; at?: [number, number]; size?: number; font?: string };
 
 export const Pill: React.FC<Base> = ({ ov, dur, instant }) => {
   const { fps } = useVideoConfig();
   const p = (ov.props ?? {}) as PillProps;
   const { frame, exit } = useEnterExit(dur, { instant, exit: 6 });
   const v = p.variant ?? "white";
-  const bg = v === "white" ? palette.white : v === "yellow" ? palette.sky : v === "ink" ? palette.ink : palette.royal;
-  const fg = v === "white" ? palette.royal : v === "yellow" ? palette.ink : palette.white;
+  const isGlass = v === "glass";
+  const bg = isGlass
+    ? "linear-gradient(155deg, rgba(255,255,255,0.88), rgba(255,244,244,0.72))"
+    : v === "white" ? palette.white : v === "yellow" ? palette.sky : v === "ink" ? palette.ink : palette.royal;
+  const fg = isGlass ? palette.white : v === "white" ? palette.royal : v === "yellow" ? palette.ink : palette.white;
+  const strokeCol = p.outline === "royal" || (isGlass && p.outline !== "none") ? palette.royal : p.outline === "ink" ? palette.ink : undefined;
   const fontSize = p.size ?? 46;
   const pf = pickFont(p.font, 900, fonts.sans);
   const k = instant ? 1 : pop(frame, fps, 0);
-  const chars = Array.from(p.text);
+  const txt = String(p.text ?? "");
+  const chars = Array.from(txt);
   const shown = p.type === false ? chars.length : Math.min(chars.length, Math.max(0, Math.floor((frame - 2) / 0.8)));
   const [ax, ay] = p.at ?? [0.5, 0.0];
   const top = p.at ? ay * size.height : zones[ov.zone ?? "top"] + 96;
+  const slice = chars.slice(0, shown).join("");
   return (
     <AbsoluteFill style={{ opacity: exit }}>
       <div
@@ -94,10 +138,12 @@ export const Pill: React.FC<Base> = ({ ov, dur, instant }) => {
           top,
           translate: "-50% 0",
           scale: String(Math.min(1.06, 0.8 + 0.2 * k)),
-          padding: "10px 32px 12px",
-          borderRadius: 16,
+          padding: "10px 34px 12px",
+          borderRadius: isGlass ? 20 : 16,
           background: bg,
-          boxShadow: "0 10px 26px rgba(30,0,6,0.38)",
+          border: isGlass ? "2px solid rgba(255,255,255,0.92)" : undefined,
+          backdropFilter: isGlass ? "blur(12px)" : undefined,
+          boxShadow: isGlass ? "0 14px 32px rgba(20,10,12,0.28)" : "0 10px 26px rgba(30,0,6,0.38)",
           fontFamily: pf.family,
           fontWeight: pf.weight,
           fontSize,
@@ -107,8 +153,13 @@ export const Pill: React.FC<Base> = ({ ov, dur, instant }) => {
         }}
       >
         {/* the full text sizes the pill; the typed part is drawn over it */}
-        <span style={{ visibility: "hidden" }}>{p.text}</span>
-        <span style={{ position: "absolute", left: 32, top: 10 }}>{chars.slice(0, shown).join("")}</span>
+        <span style={{ visibility: "hidden" }}>{txt}</span>
+        {strokeCol ? (
+          <span aria-hidden style={{ position: "absolute", left: 34, top: 10, color: strokeCol, WebkitTextStroke: `${Math.max(5, Math.round(fontSize * 0.16))}px ${strokeCol}` }}>
+            {slice}
+          </span>
+        ) : null}
+        <span style={{ position: "absolute", left: 34, top: 10 }}>{slice}</span>
       </div>
     </AbsoluteFill>
   );

@@ -39,7 +39,7 @@ export const GridBackground: React.FC<{ offset?: number }> = ({ offset = 0 }) =>
     for (let s = 0; s <= STEPS; s++) pts.push(warp(x, -cell + (s / STEPS) * (size.height + 2 * cell), t));
     verticals.push(line(pts));
   }
-  const all = [...horizontals, ...verticals];
+  const joined = [...horizontals, ...verticals].join(" ");
   // Slow drifts of light: a warm bloom near the top, a deeper one low, and a diagonal sheen sweeping across.
   const bloomA = `radial-gradient(ellipse 75% 34% at ${50 + 26 * Math.sin(t * 0.55)}% ${26 + 8 * Math.sin(t * 0.43)}%, rgba(255,80,80,0.26), transparent 72%)`;
   const bloomB = `radial-gradient(ellipse 80% 40% at ${50 + 30 * Math.sin(t * 0.37 + 2)}% ${78 + 7 * Math.sin(t * 0.5)}%, rgba(255,40,70,0.3), transparent 70%)`;
@@ -50,16 +50,8 @@ export const GridBackground: React.FC<{ offset?: number }> = ({ offset = 0 }) =>
       <AbsoluteFill style={{ background: bloomB }} />
       <svg width={size.width} height={size.height} style={{ position: "absolute", inset: 0 }}>
         <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-          <g stroke="rgba(255,120,120,0.10)" strokeWidth={9}>
-            {all.map((d, i) => (
-              <path key={`g${i}`} d={d} />
-            ))}
-          </g>
-          <g stroke="rgba(255,190,190,0.34)" strokeWidth={2.2}>
-            {all.map((d, i) => (
-              <path key={`l${i}`} d={d} />
-            ))}
-          </g>
+          <path d={joined} stroke="rgba(255,120,120,0.10)" strokeWidth={9} />
+          <path d={joined} stroke="rgba(255,190,190,0.34)" strokeWidth={2.2} />
         </g>
       </svg>
       <AbsoluteFill style={{ background: sheen }} />

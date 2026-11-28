@@ -5,6 +5,16 @@ Versions follow [Semantic Versioning](https://semver.org/): the number lives in 
 MAJOR: a plan, `project.json` or script interface changes in a way that breaks existing plans. MINOR: a new playbook,
 technique, script or option. PATCH: a fix or a documentation change. Releasing: see "Releasing a version" in `README.md`.
 
+## [1.4.0] - 2026-11-28
+
+### Added
+- AI Text Animation Kit (`Fx.tsx`, `Phrase.tsx`, `Lockups.tsx`, `Editorial.tsx`, `PropText.tsx`): 6 new Remotion text effects (`softwipe`, `glowburst`, `blurpop`, `scribble` brush-erase exit, `zoomslam`, `archdrop`; 28 total), extended `phrase` (`order=emph-first`, `exit=scribble`, `align=stagger`) and `pill` (`variant=glass`, `outline=royal|ink`), 5 compositional & stateful lockups (`dropCap`, `slotSeq`, `contrastPair`, `prefixSwap`, `kickerBar`), 5 editorial & authority lockups (`dualSplit`, `tripleStack` in `script`/`pill`/`oval`/`cross` modes, `laurelCrest` golden laurel wreath & curved `<textPath>` arc CTA, `stickyNote`, `cashRain` 3D falling banknotes), and 2.5D prop-depth text (`propText` with 14 pure-SVG animated props).
+- `scripts/plan_text.py`: semantic text choreographer routing timed spoken words (`words.json` / `.srt`) onto non-repeating typography lockups and prop-paired graphics clear of scene cuts, plus `--gallery` to build a 62-preset footage-free Remotion showcase project.
+
+### Fixed
+- `analyze_reference.py`: guard `packets[("flash",)]` when more than 16 unique transition observations fill the evidence cap before flashes are recorded.
+- `Grid.tsx`: merge 96 wavy grid line elements into 2 SVG `<path>` nodes for ~15x faster Remotion frame rendering.
+
 ## [1.3.0] - 2026-11-20
 
 ### Added

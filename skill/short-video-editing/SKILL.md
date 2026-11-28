@@ -206,7 +206,7 @@ through a doorway, `montage` / `hero` / `bullet` as named curves, `0.5x` on a 60
 ### 5. Design the graphics layer
 
 Fill the **Overlays** table with the playbook's components (`references/layout-and-motion-graphics.md`):
-titles (`references/typography.md`: 3–4 styles, never the same twice in a row, one accent word), and
+titles (`references/typography.md`: 3–4 styles, never the same twice in a row, one accent word), compositional & editorial text lockups (`dropCap`, `slotSeq`, `contrastPair`, `prefixSwap`, `kickerBar`, `dualSplit`, `tripleStack`, `laurelCrest`, `stickyNote`, `cashRain`, `propText`; for text-heavy pitches run `python scripts/plan_text.py --words words.json --plan edit-plan.md --inject` to draft non-repeating semantic lockups clear of scene cuts, or `--gallery` to preview all presets), and
 the information graphics the content needs — `specs` (area, rooms, direction), `pin` (place), `label`
 (room, dish, item), `stat` (a counted-up number), `chart` (bars), `price`, `step`, `checklist`, `thumbs`
 (a spoken list of three), `compare` (before/after), `image` (logo, floor plan), `textbox` (text in a box you give: `box=x,y,w[,h]`, measured wrapping and fit; a sample's text slot), `cart` (TikTok Shop's real

@@ -667,6 +667,99 @@
           "whoosh-s2"
         ],
         "offset": 0.3
+      },
+      "phrase:softwipe": [
+        "whoosh-soft",
+        "whoosh-s3"
+      ],
+      "phrase:glowburst": {
+        "sound": [
+          "magic-a",
+          "sparkle"
+        ],
+        "also": [
+          "whoosh-soft"
+        ]
+      },
+      "phrase:blurpop": [
+        "pop-a",
+        "slidepop-a",
+        "pop-b"
+      ],
+      "phrase:scribble": [
+        "whoosh-s2",
+        "slidepop-b"
+      ],
+      "dropCap": [
+        "slam-a",
+        "impact-soft"
+      ],
+      "slotSeq": [
+        "ding-a",
+        "pop-a",
+        "click-a"
+      ],
+      "contrastPair": [
+        "whoosh-soft",
+        "slidepop-a"
+      ],
+      "prefixSwap": [
+        "magic-b",
+        "sparkle"
+      ],
+      "kickerBar": [
+        "slidepop-c",
+        "whoosh-s1"
+      ],
+      "propText": [
+        "pop-b",
+        "chime-a",
+        "bubble-b"
+      ],
+      "phrase:zoomslam": {
+        "sound": [
+          "slam-plate",
+          "slam-wood",
+          "slam-a"
+        ],
+        "also": [
+          "whoosh-s4"
+        ]
+      },
+      "phrase:archdrop": [
+        "bubble-a",
+        "slidepop-b",
+        "pop-c"
+      ],
+      "dualSplit": [
+        "slidepop-a",
+        "slidepop-b"
+      ],
+      "tripleStack": [
+        "whoosh-s1",
+        "pop-a"
+      ],
+      "laurelCrest": {
+        "sound": [
+          "chime-a",
+          "magic-a"
+        ],
+        "also": [
+          "sparkle"
+        ]
+      },
+      "stickyNote": [
+        "pop-c",
+        "switch"
+      ],
+      "cashRain": {
+        "sound": [
+          "slam-a",
+          "cash-register-beep"
+        ],
+        "also": [
+          "whoosh-m1"
+        ]
       }
     },
     "flash": {

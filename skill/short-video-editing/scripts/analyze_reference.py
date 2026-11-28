@@ -231,7 +231,8 @@ def evidence_plan(rep: dict, fps: float, n: int) -> list[dict]:
     if rep["flashes"]:
         i = round(rep["flashes"][0] * fps)
         add(("flash",), "flash", list(range(i - 2, i + 6)), f"flash at {rep['flashes'][0]:.2f} s (brightens, falls back within 6 frames)", rep["flashes"][0])
-        packets[("flash",)]["occurrences"] = [round(t, 2) for t in rep["flashes"]]
+        if ("flash",) in packets:
+            packets[("flash",)]["occurrences"] = [round(t, 2) for t in rep["flashes"]]
     for i, sh in enumerate(rep["shots"]):
         a, b = round(sh["start"] * fps), round(sh["end"] * fps) - 1
         cam, sp = sh.get("camera", {}), sh.get("speed", {})
