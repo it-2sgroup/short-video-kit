@@ -12,6 +12,8 @@ import { fonts, frame as size, palette, textShadow, toneColor, zones } from "../
 import { clamp, fitSize, pop, useEnterExit } from "../anim";
 import { pickFont } from "../../fonts";
 import { FxText, fxFrames, rand, type FxName } from "./Fx";
+import { revealClip } from "./primitives";
+import { inkMargins } from "./ink";
 
 type Base = { ov: Overlay; dur: number; instant: boolean };
 
@@ -45,8 +47,9 @@ const OutlinedWord: React.FC<{
     paddingRight: italic ? "0.1em" : undefined,
   };
   const sw = Math.max(3, Math.round(fs * strokeRatio));
+  const ink = inkMargins(text, { family, weight, size: fs, italic, lineHeight: 1.08, stroke: sw });
   return (
-    <span style={{ position: "relative", display: "inline-block", filter: textShadow }}>
+    <span style={{ position: "relative", display: "inline-block", filter: textShadow, ...ink }}>
       <span aria-hidden style={{ ...base, position: "absolute", inset: 0, color: stroke, WebkitTextStroke: `${sw}px ${stroke}` }}>
         {text}
       </span>
@@ -241,8 +244,9 @@ export const TripleStack: React.FC<Base> = ({ ov, dur, instant }) => {
           {subStyle === "cross" ? (
             <>
               {[
-                { lx: -46, ty: -14, d: subDelay },
-                { lx: "calc(100% + 12px)", ty: 8, d: subDelay + 3 },
+                // beside the line, centred on it: a corner mark would collide with a kicker on that side
+                { lx: -58, ty: "calc(50% - 21px)", d: subDelay },
+                { lx: "calc(100% + 16px)", ty: "calc(50% - 21px)", d: subDelay + 3 },
               ].map((pos, idx) => {
                 const ck = instant ? 1 : pop(frame, fps, pos.d);
                 return (
@@ -271,7 +275,7 @@ export const TripleStack: React.FC<Base> = ({ ov, dur, instant }) => {
                 borderRadius: 14,
                 background: palette.white,
                 boxShadow: "0 10px 26px rgba(0,0,0,0.38)",
-                clipPath: `inset(-12% ${(1 - subIn) * 50}% -12% ${(1 - subIn) * 50}%)`,
+                clipPath: revealClip(subIn, "center"),
               }}
             >
               <OutlinedWord text={subStr} size={Math.round(Math.max(38, mainSize * 0.68))} family={mf.family} weight={900} fill="#9EE627" stroke={palette.ink} strokeRatio={0.15} />
@@ -288,7 +292,7 @@ export const TripleStack: React.FC<Base> = ({ ov, dur, instant }) => {
               style={{
                 marginTop: -4,
                 opacity: subIn,
-                clipPath: `inset(-30% ${(1 - subIn) * 100}% -30% -10%)`,
+                clipPath: revealClip(subIn),
               }}
             >
               <OutlinedWord
@@ -454,7 +458,7 @@ export const StickyNote: React.FC<Base> = ({ ov, dur, instant }) => {
             <OutlinedWord text={leadStr} size={Math.round(emphSize * 0.68)} family={mf.family} weight={800} fill={palette.white} stroke={palette.ink} strokeRatio={0.16} />
           </div>
         ) : null}
-        <div style={{ opacity: emphIn, clipPath: `inset(-25% ${(1 - emphIn) * 100}% -25% -10%)` }}>
+        <div style={{ opacity: emphIn, clipPath: revealClip(emphIn) }}>
           <OutlinedWord text={emphStr} size={emphSize} family={mf.family} weight={900} fill={toneColor.cta} stroke={palette.ink} strokeRatio={0.16} />
         </div>
         <div

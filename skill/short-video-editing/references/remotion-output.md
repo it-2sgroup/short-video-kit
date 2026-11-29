@@ -55,6 +55,24 @@ the ones `make_sfx.py` synthesizes).
 `npm run studio` opens Remotion Studio with `project.example.json`, a footage-free gallery of every
 component — the quickest way to see what each style looks like.
 
+### Graphics for an edit made in another editor (CapCut, Premiere)
+
+When the cut lives in CapCut, render only the kit's graphics and lay them on a track above it. Build the plan's Scenes
+from the pieces in the order they sit on that timeline (their lengths give the cut times; light 8-bit proxies in
+`public/clips` are only for the preview stills), concatenate the pieces' sound into one voice file to align the words,
+then compile twice:
+
+```bash
+python scripts/plan_to_project.py edit-plan.md --out RENDER/v2.json --voice audio/v2.wav --captions captions.srt --words words.json   # preview: look at stills
+python scripts/plan_to_project.py edit-plan.md --out RENDER/v2_text.json ... --overlays-only                                         # graphics only
+npx remotion render src/index.ts Short out/v2_text.mov --props=v2_text.json --codec=prores --prores-profile=4444 \
+    --pixel-format=yuva444p10le --image-format=png --concurrency=5
+```
+
+`overlaysOnly` draws the overlays and captions on a transparent frame: no footage, background, look or sound. ProRes 4444
+is intra-only, so `ffmpeg -ss A -i v2_text.mov -frames:v N -c copy` cuts one clip per graphic, frame-exact, for a track the
+editor can still move or delete clip by clip. Caption bands with `Top hide` keep captions to the windows that want them.
+
 ---
 
 ## Template layout

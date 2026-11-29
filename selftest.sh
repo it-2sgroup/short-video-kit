@@ -1085,7 +1085,13 @@ sys.path.insert(0, str(s))
 import plan_to_project as p, plan_text as pt
 
 assert {"dropCap", "slotSeq", "contrastPair", "prefixSwap", "kickerBar", "propText", "dualSplit", "tripleStack", "laurelCrest", "stickyNote", "cashRain"} <= set(p.KNOWN)
+# stacked lines keep their ink apart and wipes never clip a shadow into a box (the line primitives own both rules)
+txt = k / "assets/remotion-template/src/components/text"
+for f in ("Fx.tsx", "Lockups.tsx", "Editorial.tsx"):
+    assert "inkMargins(" in (txt / f).read_text(encoding="utf-8"), f
+assert "actualBoundingBoxAscent" in (txt / "ink.ts").read_text(encoding="utf-8")
 fx_src = (k / "assets/remotion-template/src/components/text/Fx.tsx").read_text(encoding="utf-8")
+assert "clipStyle" in fx_src and "revealClip" in (txt / "primitives.tsx").read_text(encoding="utf-8")
 for fx in ("softwipe", "glowburst", "blurpop", "scribble", "zoomslam", "archdrop"):
     assert f'"{fx}"' in fx_src, fx
 prop_src = (k / "assets/remotion-template/src/components/text/PropText.tsx").read_text(encoding="utf-8")
@@ -1128,6 +1134,9 @@ assert r.returncode == 0, r.stderr + r.stdout
 ovs = json.loads((tmp / "tk_ov.json").read_text(encoding="utf-8"))
 comps = {o["component"] for o in ovs}
 assert {"contrastPair", "dropCap", "slotSeq", "phrase", "propText", "prefixSwap", "kickerBar", "stickyNote", "cashRain", "dualSplit", "tripleStack", "laurelCrest"} <= comps, comps
+# every text stays long enough to read and none runs into the next (an earlier version set a touching text's end to its start)
+assert all(o["end"] - o["start"] >= 0.4 for o in ovs), [(o["start"], o["end"]) for o in ovs if o["end"] - o["start"] < 0.4]
+assert all(a["end"] <= b["start"] for a, b in zip(ovs, ovs[1:])), [(a["end"], b["start"]) for a, b in zip(ovs, ovs[1:]) if a["end"] > b["start"]]
 gal = json.loads((tmp / "tk_gal.json").read_text(encoding="utf-8"))
 assert len(gal["overlays"]) >= 60 and gal["duration"] > 90
 r2 = subprocess.run([sys.executable, str(s / "plan_to_project.py"), str(plan), "--out", str(tmp / "tk_proj.json"), "--words", str(wfile), "--auto-sfx"], capture_output=True, text=True)

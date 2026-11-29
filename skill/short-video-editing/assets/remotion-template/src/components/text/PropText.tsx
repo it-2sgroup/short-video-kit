@@ -12,6 +12,7 @@ import { fonts, frame as size, palette, textShadow, toneColor, zones } from "../
 import { clamp, fitSize, pop, useEnterExit } from "../anim";
 import { pickFont } from "../../fonts";
 import { FxText, fxFrames, type FxName } from "./Fx";
+import { revealClip } from "./primitives";
 
 type Base = { ov: Overlay; dur: number; instant: boolean };
 
@@ -254,7 +255,7 @@ export const PropText: React.FC<Base> = ({ ov, dur, instant }) => {
             borderRadius: 20,
             background: palette.white,
             boxShadow: "0 14px 32px rgba(0,0,0,0.34)",
-            clipPath: `inset(-15% ${(1 - open) * 85}% -15% -15%)`,
+            clipPath: revealClip(open),
           }}
         >
           <svg viewBox="0 0 40 48" width={36} height={42} style={{ scale: String(Math.max(0, pinK)) }}>
@@ -284,7 +285,7 @@ export const PropText: React.FC<Base> = ({ ov, dur, instant }) => {
                 borderRadius: 10,
                 background: palette.white,
                 boxShadow: "0 8px 20px rgba(0,0,0,0.28)",
-                clipPath: `inset(-10% ${(1 - ribWipe) * 100}% -10% 0)`,
+                clipPath: revealClip(ribWipe),
                 fontFamily: mf.family,
                 fontWeight: 800,
                 fontStyle: "italic",

@@ -67,12 +67,26 @@ export const GradientText: React.FC<TextProps & { stops: string; angle?: number;
   </div>
 );
 
-// Reveal text rising through a mask. Top padding keeps diacritics from being clipped.
+// Reveal text rising through a mask. Only the bottom edge hides the text (it starts below it); the top and sides are open,
+// so outlines, shadows and the marks over capitals (Ấ, Ộ) are never cut. The edge sits a quarter of a line under the box,
+// clear of the dots under ạ, ụ and the outline, and the text starts below that edge.
 export const MaskRise: React.FC<{ progress: number; children: React.ReactNode }> = ({ progress, children }) => (
-  <div style={{ overflow: "hidden", paddingTop: "0.28em", marginTop: "-0.28em" }}>
-    <div style={{ translate: `0 ${(1 - progress) * 105}%` }}>{children}</div>
+  <div style={{ clipPath: "inset(-300% -40% -25% -40%)" }}>
+    <div style={{ translate: `0 ${(1 - progress) * 130}%` }}>{children}</div>
   </div>
 );
+
+// A wipe that opens a block from its left edge (or from its centre) without cutting what draws outside the block: the
+// outline, the italic overhang, a drop shadow or box shadow. `p` 0 -> 1; the clip starts v px above/below and h px beyond
+// the block on the open sides, and at p = 1 it is h px clear of every edge.
+export const revealClip = (p: number, from: "left" | "center" = "left", v = 72, h = 56): string => {
+  const q = Math.min(1, Math.max(0, p));
+  if (from === "center") {
+    const side = `calc(${((1 - q) * 50).toFixed(3)}% - ${(q * h).toFixed(1)}px)`;
+    return `inset(-${v}px ${side} -${v}px ${side})`;
+  }
+  return `inset(-${v}px calc(${((1 - q) * 100).toFixed(3)}% - ${(q * h).toFixed(1)}px) -${v}px -${h}px)`;
+};
 
 // Splits a line around the accent word so it can be styled differently.
 export const splitAccent = (line: string, accent?: string): [string, string, string] => {

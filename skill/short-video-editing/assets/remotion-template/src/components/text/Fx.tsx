@@ -21,6 +21,7 @@ import { Easing, interpolate, spring } from "remotion";
 import { evolvePath } from "@remotion/paths";
 import { fonts, palette, toneColor } from "../../theme";
 import { clamp } from "../anim";
+import { inkMargins } from "./ink";
 
 export const rand = (i: number, k: number) => {
   const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
@@ -102,7 +103,7 @@ const Dual: React.FC<{ p: StrokeProps; text: string; fillStyle?: React.CSSProper
   </div>
 );
 
-export const FxText: React.FC<FxProps> = ({ text, fx = "scatter", frame, k, x, seed = 0, spread = 1, fps = 30, scribbleExit = false, ...p }) => {
+const FxTextBody: React.FC<FxProps> = ({ text, fx = "scatter", frame, k, x, seed = 0, spread = 1, fps = 30, scribbleExit = false, ...p }) => {
   const useScribbleOut = fx === "scribble" || scribbleExit;
   const t = text.normalize("NFC");
   const words = t.split(" ");
@@ -351,7 +352,7 @@ export const FxText: React.FC<FxProps> = ({ text, fx = "scatter", frame, k, x, s
           display: "flex",
           justifyContent: "center",
           alignItems: "flex-start",
-          clipPath: which === "top" ? "inset(-30% -30% 50% -30%)" : "inset(50% -30% -30% -30%)",
+          clipPath: which === "top" ? "inset(-60% -40% 50% -40%)" : "inset(50% -40% -60% -40%)",
           transform: angle === undefined ? undefined : `perspective(${p.size * 5}px) rotateX(${angle}deg)`,
           backfaceVisibility: "hidden",
           visibility: hidden ? "hidden" : "visible",
@@ -433,10 +434,25 @@ export const FxText: React.FC<FxProps> = ({ text, fx = "scatter", frame, k, x, s
 
   // container-level effects: a wipe bar, halves, bands, a strike bar, an underline
   let wrapStyle: React.CSSProperties = { position: "relative", textAlign: "center", filter: p.shadow };
+  // A wipe's mask or clip goes on an inner layer, never on the element that carries the shadow: CSS applies the filter
+  // first and then clips, so a clip there cuts the shadow into a hard rectangle. The inner layer is padded (half a line
+  // above and below, a third of a line each side, in px of this text) so the outline, the italic overhang and the
+  // marks over capitals stay inside it; negative margins keep the layout where it was.
+  let clipStyle: React.CSSProperties | null = null;
+  const padV = Math.round(p.size * 0.5) + strokePx;
+  const padH = Math.round(p.size * 0.35) + strokePx;
+  const clipped = (children: React.ReactNode) =>
+    clipStyle ? (
+      <div style={{ ...clipStyle, padding: `${padV}px ${padH}px`, margin: `-${padV}px -${padH}px` }}>
+        <div style={{ position: "relative" }}>{children}</div>
+      </div>
+    ) : (
+      children
+    );
   let bar: React.ReactNode = null;
   if (fx === "maskwipe") {
     const e = easeOutExpo(Math.min(1, k * 1.1));
-    wrapStyle = { ...wrapStyle, clipPath: `inset(-20% ${(1 - e) * 100}% -20% 0)` };
+    clipStyle = { clipPath: `inset(0 ${((1 - e) * 100).toFixed(3)}% 0 0)` };
     bar = e < 1 && x === 0 ? <div style={{ position: "absolute", top: "-4%", bottom: "-4%", left: `${e * 100}%`, width: "0.14em", background: p.fill, transform: "skewX(-12deg)", boxShadow: `0 0 18px ${p.fill}` }} /> : null;
   }
   if (fx === "split") {
@@ -450,8 +466,8 @@ export const FxText: React.FC<FxProps> = ({ text, fx = "scatter", frame, k, x, s
     return (
       <div style={{ position: "relative", textAlign: "center", filter: p.shadow, opacity: 1 - (x > 0 ? x : 0) }}>
         <div style={{ visibility: "hidden" }}>{render("fill")}</div>
-        {half("inset(0 0 50% 0)", -1)}
-        {half("inset(50% 0 0 0)", 1)}
+        {half("inset(-60% -25% 50% -25%)", -1)}
+        {half("inset(50% -25% -60% -25%)", 1)}
       </div>
     );
   }
@@ -459,9 +475,9 @@ export const FxText: React.FC<FxProps> = ({ text, fx = "scatter", frame, k, x, s
     // three bands cut across the line (the top one whole, so the marks over capitals are never split) slide in from alternating
     // sides, 2 f apart; the cuts overlap by half a percent so no seam shows
     const bands = [
-      { clip: "inset(-30% -15% 60% -15%)", dir: -1 },
-      { clip: "inset(39.5% -15% 34% -15%)", dir: 1 },
-      { clip: "inset(65.5% -15% -40% -15%)", dir: -1 },
+      { clip: "inset(-60% -25% 60% -25%)", dir: -1 },
+      { clip: "inset(39.5% -25% 34% -25%)", dir: 1 },
+      { clip: "inset(65.5% -25% -60% -25%)", dir: -1 },
     ];
     return (
       <div style={{ position: "relative", textAlign: "center", filter: p.shadow, opacity: 1 - (x > 0 ? x : 0) }}>
@@ -520,15 +536,7 @@ export const FxText: React.FC<FxProps> = ({ text, fx = "scatter", frame, k, x, s
   if (fx === "softwipe") {
     const prog = interpolate(easeOutExpo(unit(k)), [0, 1], [-26, 126]);
     const mask = `linear-gradient(95deg, #000 ${prog - 24}%, rgba(0,0,0,0.45) ${prog}%, transparent ${prog + 20}%)`;
-    wrapStyle = {
-      ...wrapStyle,
-      paddingTop: "0.28em",
-      marginTop: "-0.28em",
-      paddingBottom: "0.2em",
-      marginBottom: "-0.2em",
-      WebkitMaskImage: mask,
-      maskImage: mask,
-    };
+    clipStyle = { WebkitMaskImage: mask, maskImage: mask };
   }
   if (useScribbleOut && x > 0) {
     // Hand-drawn brush scribble sweeps left->right (0..0.72 of exit), erasing the text behind it, then the brush stroke fades (0.72..1).
@@ -538,7 +546,7 @@ export const FxText: React.FC<FxProps> = ({ text, fx = "scatter", frame, k, x, s
     const evo = evolvePath(drawP, SCRIBBLE_PATH);
     return (
       <div style={{ ...wrapStyle, opacity: fadeOut }}>
-        <div style={{ position: "relative", clipPath: `inset(-35% -15% -35% ${wipeLeft}%)` }}>
+        <div style={{ position: "relative", clipPath: `inset(-60% -25% -60% ${wipeLeft}%)` }}>
           <div aria-hidden style={{ position: "absolute", inset: 0 }}>{render("stroke")}</div>
           {render("fill")}
         </div>
@@ -559,12 +567,33 @@ export const FxText: React.FC<FxProps> = ({ text, fx = "scatter", frame, k, x, s
     ) : null;
   return (
     <div style={wrapStyle}>
-      {ring}
-      <div aria-hidden style={{ position: "absolute", inset: 0 }}>
-        {render("stroke")}
-      </div>
-      {render("fill")}
-      {bar}
+      {clipped(
+        <>
+          {ring}
+          <div aria-hidden style={{ position: "absolute", inset: 0 }}>
+            {render("stroke")}
+          </div>
+          {render("fill")}
+          {bar}
+        </>,
+      )}
+    </div>
+  );
+};
+
+// One animated line. The line box is 1.12 lines tall; its margins take the ink that reaches past it (the marks over
+// capitals, descenders, the outline), so a stack of lines (lead over emphasis, kicker over main) never overlaps.
+// The stamp's frame is drawn round the line (0.12 em out, its outline 0.075 em further, tilted 1.5 degrees): it counts too.
+export const FxText: React.FC<FxProps> = (props) => {
+  const m = inkMargins(props.text, { family: props.family ?? fonts.sans, weight: props.weight ?? 900, size: props.size, lineHeight: 1.12, stroke: Math.round(props.size * (props.width ?? 0.16)) });
+  if (props.fx === "stamp") {
+    const ring = Math.round(props.size * 0.2) + 12;
+    m.marginTop = Math.max(m.marginTop, ring);
+    m.marginBottom = Math.max(m.marginBottom, ring);
+  }
+  return (
+    <div style={m}>
+      <FxTextBody {...props} />
     </div>
   );
 };

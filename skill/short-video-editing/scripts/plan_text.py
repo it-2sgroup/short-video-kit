@@ -560,7 +560,7 @@ def choreograph(
         cur = overlays[k]
         if cur["start"] < prev["end"] + 0.03:
             mid = round((prev["end"] + cur["start"]) / 2, 2)
-            prev["end"], _ = nudge_away_from_cuts(prev["start"], mid - 0.02, cuts)
+            _, prev["end"] = nudge_away_from_cuts(prev["start"], mid - 0.02, cuts)
             cur["start"] = max(round(prev["end"] + 0.04, 2), cur["start"])
             cur["start"], cur["end"] = nudge_away_from_cuts(cur["start"], max(cur["end"], cur["start"] + 0.45), cuts)
 

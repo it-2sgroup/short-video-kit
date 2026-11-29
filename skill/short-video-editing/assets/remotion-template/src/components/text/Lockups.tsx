@@ -13,6 +13,8 @@ import { fonts, frame as size, palette, textShadow, toneColor, zones } from "../
 import { clamp, fitSize, pop, useEnterExit } from "../anim";
 import { pickFont } from "../../fonts";
 import { FxText, fxFrames, type FxName } from "./Fx";
+import { revealClip } from "./primitives";
+import { inkMargins } from "./ink";
 
 type Base = { ov: Overlay; dur: number; instant: boolean };
 
@@ -72,8 +74,9 @@ const StrokedSpan: React.FC<{
     paddingRight: italic ? "0.1em" : undefined,
   };
   const sw = Math.max(3, Math.round(fontSize * strokeRatio));
+  const ink = inkMargins(text, { family, weight, size: fontSize, italic, lineHeight: 1.1, stroke: sw });
   return (
-    <span style={{ position: "relative", display: "inline-block", filter: textShadow, ...style }}>
+    <span style={{ position: "relative", display: "inline-block", filter: textShadow, ...ink, ...style }}>
       <span aria-hidden style={{ ...common, position: "absolute", inset: 0, color: stroke, WebkitTextStroke: `${sw}px ${stroke}` }}>
         {text}
       </span>
@@ -149,7 +152,7 @@ export const DropCap: React.FC<Base> = ({ ov, dur, instant }) => {
           <div
             style={{
               opacity: emphIn,
-              clipPath: `inset(-28% ${(1 - emphIn) * 100}% -24% -6%)`,
+              clipPath: revealClip(emphIn),
               translate: `${(1 - emphIn) * 20}px 0`,
             }}
           >
@@ -547,7 +550,7 @@ export const KickerBar: React.FC<Base> = ({ ov, dur, instant }) => {
             borderRadius: 10,
             background: bg,
             boxShadow: "0 12px 30px rgba(0,0,0,0.38)",
-            clipPath: `inset(-10% ${(1 - wipe) * 100}% -10% 0)`,
+            clipPath: revealClip(wipe),
             fontFamily: pf.family,
             fontWeight: 900,
             fontSize: fs,
@@ -582,7 +585,7 @@ export const KickerBar: React.FC<Base> = ({ ov, dur, instant }) => {
               style={{
                 position: "absolute",
                 left: -28,
-                top: -kickerSize * 0.72,
+                bottom: "100%", // sits on the main word's shoulder, above its ink (the margins of both lines hold the marks)
                 rotate: `${p.angle ?? -30}deg`,
                 transformOrigin: "left bottom",
               }}

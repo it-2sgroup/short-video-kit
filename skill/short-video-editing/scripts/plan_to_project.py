@@ -634,6 +634,9 @@ def main() -> int:
     ap.add_argument("--playbook", help="playbook id[:variant]; default: the plan's **Playbook:** line")
     ap.add_argument("--caption-style", choices=["karaoke", "pop", "plain", "none"], help="default: the playbook's")
     ap.add_argument("--auto-camera", action="store_true", help="fill blank Camera cells from the playbook's camera pattern")
+    ap.add_argument("--overlays-only", action="store_true",
+                    help="render only the overlays (and captions) on a transparent frame, no footage or sound, to lay over an edit made "
+                         "in CapCut/Premiere; render with --codec=prores --prores-profile=4444 --pixel-format=yuva444p10le --image-format=png")
     ap.add_argument("--analysis", type=Path, help="analysis.json from inspect_footage.py --measure: clips that already move get a static framing")
     ap.add_argument("--punch-keywords", default="", help="comma-separated words/phrases to punch in on")
     ap.add_argument("--auto-sfx", action="store_true", help="add sound effects on transitions and graphics (assets/sfx/sfx-map.json)")
@@ -796,6 +799,7 @@ def main() -> int:
         "music": ({"src": a.music, "volumeDb": -10, "duckDb": -8, **({"volumeDb": float(a.music_levels.split(",")[0]), "duckDb": float(a.music_levels.split(",")[1])} if a.music_levels else {})}
                   if a.voice else {"src": a.music, "volumeDb": 0, "duckDb": 0}) if a.music else None,
         "layout": "reels-ad" if a.platform == "reels-ad" else "feed",
+        **({"overlaysOnly": True} if a.overlays_only else {}),
         "sfx": sfx,
         "captionStyle": a.caption_style or pb["captions"],
         **({"captionHighlight": a.caption_highlight} if a.caption_highlight else {}),

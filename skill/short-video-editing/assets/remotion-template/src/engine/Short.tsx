@@ -201,6 +201,31 @@ export const Short: React.FC<Project> = (project) => {
     }, 0);
   const punchFrames = (project.punches ?? []).map((p) => ({ frame: toFrames(p.at, fps), scale: p.scale ?? 1.12 }));
 
+  const overlayLayer = (project.overlays ?? []).map((ov, i) => {
+    const from = toFrames(ov.start, fps);
+    const dur = Math.max(1, toFrames(ov.end, fps) - from);
+    const Component = resolveOverlay(ov.component);
+    return (
+      <Sequence key={`o${i}`} from={from} durationInFrames={dur}>
+        <Component ov={ov} dur={dur} instant={from === 0} />
+      </Sequence>
+    );
+  });
+  const captionLayer =
+    project.captionStyle !== "none" && project.captions?.length ? (
+      <Captions captions={project.captions} words={project.words ?? []} mode={project.captionStyle ?? "karaoke"} top={captionTopFor[project.layout ?? "feed"]} lift={lift} bands={project.captionBands} highlight={project.captionHighlight} keywords={project.captionKeywords} />
+    ) : null;
+
+  // Graphics for another editor (CapCut, Premiere): no footage, no background, no sound; render with an alpha codec.
+  if (project.overlaysOnly) {
+    return (
+      <AbsoluteFill>
+        {overlayLayer}
+        {captionLayer}
+      </AbsoluteFill>
+    );
+  }
+
   const series: React.ReactNode[] = [];
   slots.forEach((slot) => {
     if (slot.index > 0 && slot.transitionIn > 0) {
@@ -258,20 +283,9 @@ export const Short: React.FC<Project> = (project) => {
         ) : null,
       )}
 
-      {(project.overlays ?? []).map((ov, i) => {
-        const from = toFrames(ov.start, fps);
-        const dur = Math.max(1, toFrames(ov.end, fps) - from);
-        const Component = resolveOverlay(ov.component);
-        return (
-          <Sequence key={`o${i}`} from={from} durationInFrames={dur}>
-            <Component ov={ov} dur={dur} instant={from === 0} />
-          </Sequence>
-        );
-      })}
+      {overlayLayer}
 
-      {project.captionStyle !== "none" && project.captions?.length ? (
-        <Captions captions={project.captions} words={project.words ?? []} mode={project.captionStyle ?? "karaoke"} top={captionTopFor[project.layout ?? "feed"]} lift={lift} bands={project.captionBands} highlight={project.captionHighlight} keywords={project.captionKeywords} />
-      ) : null}
+      {captionLayer}
 
       <Soundtrack voice={project.voice} music={project.music} sfx={project.sfx} words={project.words} fps={fps} />
     </AbsoluteFill>

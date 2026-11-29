@@ -202,6 +202,18 @@ version, with the evidence in that file:
   `plan_scenes.py` exiting 1 means the footage ran out: report the shortfall.
 - Remotion: show a still of a clip with `trimBefore` and `<Freeze frame={0}>`; `Freeze frame={N}` with a
   large N inside a short overlay shows the wrong moment.
+- Text cut by its own box (capitals' marks, italic overhang, outline) and a hard grey rectangle behind it: a `clip-path`
+  or `mask` on the element that carries the `filter` shadow (CSS filters first, then clips). Put a wipe's clip/mask on an
+  inner layer padded in px of the text (not `em` of an unsized wrapper: that is 16 px), use `revealClip()` for wipes that
+  open a block, never `overflow: hidden` round text. Prove it on an alpha render (`--overlays-only`, ProRes 4444): a
+  straight edge with half-transparent pixels on one side and none on the other is a cut.
+- Stacked text lines laid out box to box overlap in ink (Vietnamese marks over capitals rise above a 1.1-line box,
+  descenders hang below): every line primitive takes `inkMargins()` (`components/text/ink.ts`, canvas metrics of the real
+  font); a new text component that stacks lines uses `FxText`/`StrokedSpan`/`OutlinedWord` or calls `inkMargins` itself,
+  and anything drawn round a line (a stamp frame, a kicker, marks) is placed outside the line's ink, not by a fixed offset.
+- Kit graphics over a CapCut cut: `plan_to_project.py --overlays-only`, render ProRes 4444 with alpha, cut one clip per
+  overlay with `-c copy` (intra-only, frame-exact) and put them on a track above; CapCut must have the draft closed while
+  its `draft_content.json` (and the copies in `Timelines/<id>/` and `template-2.tmp`) are written.
 - Sound effects: only CC0 or self-made sounds go into `assets/sfx/` (row in `SOURCES.md` for each file);
   never the meme sounds in `@remotion/sfx` (`vine-boom`, `windows-xp-error`, `bruh`: no licence stated).
   Nothing across the reveal. A tool cannot hear: say whether you listened. Details:

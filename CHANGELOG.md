@@ -5,6 +5,16 @@ Versions follow [Semantic Versioning](https://semver.org/): the number lives in 
 MAJOR: a plan, `project.json` or script interface changes in a way that breaks existing plans. MINOR: a new playbook,
 technique, script or option. PATCH: a fix or a documentation change. Releasing: see "Releasing a version" in `README.md`.
 
+## [1.4.1] - 2026-11-29
+
+### Added
+- `overlaysOnly` in `project.json` (`plan_to_project.py --overlays-only`): the overlays and captions on a transparent frame, no footage or sound, rendered as ProRes 4444 with alpha to lay the kit's graphics over a cut made in CapCut or Premiere (`references/remotion-output.md`, "Graphics for an edit made in another editor").
+
+### Fixed
+- Text was cut by its own box (the top of capitals and their marks, the italic overhang, the outline) and its shadow showed as a hard grey rectangle behind the words: CSS applies a `filter` before a `clip-path`/`mask`, and the wipes put both on one element whose box is one line high. `FxText` now draws the shadow on an outer layer and the wipe's clip or mask on an inner layer padded by half a line and the outline (in px of the text, not the inherited 16 px); `softwipe`, `maskwipe`, `split`, `slice`, `flap` and the scribble exit leave room round the glyphs; the reveal wipes of `tripleStack`, `kickerBar` banners, the `dropCap` emphasis, the `propText` badge and ribbon and the `stickyNote` use `revealClip()` (open on every side once revealed); `MaskRise` (every `title`) clips only its bottom edge. Measured on a 56 s alpha render of 27 kit overlays: frames with a straight cut edge 114/280 -> 2/280 (both the moving edge of a wipe).
+- Stacked lines overlapped in ink (a serif lead's descenders on the marks of the capitals under it, "nhưng chẳng biết" over "BẮT ĐẦU"): lines were laid out box to box 2-4 px apart, but Vietnamese stacked marks rise above a 1.1-line box and descenders hang below it. New `components/text/ink.ts` measures each line's real glyphs with canvas text metrics in the rendering font and gives it margins for its overhang, half its outline and a 4 % clearance; `FxText`, `StrokedSpan` and `OutlinedWord` (every stacked line of `contrastPair`, `phrase`, `tripleStack`, `stickyNote`, `propText`, `dropCap`, `cashRain`, `laurelCrest`, `kickerBar`) use it. A `stamp` line also keeps room for its frame; the `kickerBar` kicker sits on the main word's shoulder (above its ink) instead of 0.72 of its size into it; the `tripleStack` cross marks sit beside the main line, centred, clear of a kicker. Checked on stills of all 62 gallery presets and the 27 overlays of a real plan.
+- `plan_text.py`: when two overlays touched, the earlier one's end was set to its own start (the tuple from `nudge_away_from_cuts` was unpacked the wrong way round), so about half of the planned texts lasted 0 s.
+
 ## [1.4.0] - 2026-11-28
 
 ### Added
