@@ -11,6 +11,12 @@ captions, plan checkers, plan → project compiler) and a data-driven Remotion r
 another computer is not shared: if a rule or a fix matters, it belongs here (this file, `docs/`, or the
 skill), not in someone's head.
 
+**Where files go.** The code lives only in this repo. Everything a video job produces or needs (footage, `script.txt`,
+`edit-plan.md`, `analysis.json`, the render project, outputs) goes **outside** it — under `$SVK_DATA/jobs/<job-slug>/`
+when `SVK_DATA` is set, with models and caches in `$SVK_DATA/models`, `npm-cache`, `pipcache` and `tmp`. If a parent
+`../AGENTS.md` exists on the machine, read it before creating any folder. Never put work, output or secrets inside this
+repo or directly in its parent workspace folder.
+
 ## First thing in every session
 
 Run `./setup.sh --check` (changes nothing; lists what is installed and what is missing). For the deep

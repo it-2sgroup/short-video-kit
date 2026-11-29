@@ -9,7 +9,9 @@ import os
 import sys
 from pathlib import Path
 
-KIT_PYTHON = Path.home() / ".local" / "share" / "short-video-kit" / "venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+_PY_REL = "Scripts/python.exe" if os.name == "nt" else "bin/python"
+KIT_PYTHON = Path.home() / ".local" / "share" / "short-video-kit" / "venv" / _PY_REL
+SVK_DATA_PYTHON = Path(os.environ["SVK_DATA"]) / "share" / "venv" / _PY_REL if os.environ.get("SVK_DATA") else None
 
 
 def ensure_venv(*modules: str) -> None:
@@ -22,7 +24,7 @@ def ensure_venv(*modules: str) -> None:
         pass
     # a venv's python is a symlink to the system python, so a marker (not a path comparison) stops an exec loop
     if not os.environ.get("SVK_REEXEC"):
-        for candidate in (os.environ.get("SVK_PYTHON"), str(KIT_PYTHON)):
+        for candidate in (os.environ.get("SVK_PYTHON"), str(KIT_PYTHON), str(SVK_DATA_PYTHON) if SVK_DATA_PYTHON else None):
             if candidate and Path(candidate).exists():
                 os.environ["SVK_REEXEC"] = "1"
                 os.execv(candidate, [candidate] + sys.argv)

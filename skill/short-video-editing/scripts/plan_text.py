@@ -165,7 +165,7 @@ def extract_number_items(text: str) -> list[str]:
 DOMAIN_PROPS: list[tuple[tuple[str, ...], str, str, str]] = [
     (("quan ca phe", "ca phe", "tra sua", "do uong", "cafe", "coffee"), "coffee", "above", "yellow"),
     (("trong va ngoai", "toan quoc", "khap ca nuoc", "63 tinh", "chi nhanh"), "vnMap", "above", "yellow"),
-    (("do an", "mon an", "am thuc", "nha hang", "food"), "plate", "behind", "yellow"),
+    (("do an", "mon an", "am thuc", "nha hang", "food"), "plate", "above", "yellow"),
     (("san pham", "my pham", "hang hoa", "product"), "product", "above", "yellow"),
     (("dang mua", "mua sam", "gio hang", "shopping"), "bag", "right", "yellow"),
     (("ra don", "chot don", "doanh thu", "loi nhuan"), "coin", "above", "yellow"),
@@ -598,7 +598,7 @@ def build_gallery_project(with_sfx: bool = False) -> dict:
         ("slotSeq", "top", {"icon": "coin", "steps": ["100K", "300K", "500K", "1 triệu"], "color": "white", "at": [0.5, 0.26]}, 2.8, "slotSeq (Anchored Coin + Slot Swap)"),
         ("phrase", "top", {"emph": "BRAND", "lead": "đều triển khai được", "order": "emph-first", "fx": "stamp", "emphColor": "red", "exit": "fade", "y": 0.29}, 2.0, "phrase (order=emph-first, fx=stamp)"),
         ("contrastPair", "top", {"lead": "mà không chỉ", "emph": "làm được", "fx": "softwipe", "color": "yellow", "at": [0.5, 0.28]}, 2.0, "contrastPair (fx=softwipe)"),
-        ("propText", "top", {"prop": "plate", "depth": "behind", "text": "ẨM THỰC", "color": "yellow", "at": [0.5, 0.26]}, 2.2, "propText (prop=plate, depth=behind 2.5D)"),
+        ("propText", "top", {"prop": "plate", "depth": "above", "lead": "kịch bản", "text": "ẨM THỰC", "color": "yellow", "at": [0.5, 0.24]}, 2.2, "propText (prop=plate, Food Stack)"),
         ("propText", "top", {"prop": "product", "depth": "above", "lead": "ra mắt dòng", "text": "SẢN PHẨM", "color": "yellow", "at": [0.5, 0.25]}, 2.0, "propText (prop=product, depth=above)"),
         ("propText", "top", {"prop": "bag", "depth": "right", "lead": "thì phải", "text": "ĐÁNG MUA", "color": "yellow", "at": [0.5, 0.28]}, 2.0, "propText (prop=bag, depth=right)"),
         ("propText", "top", {"prop": "camera", "depth": "above", "text": "QUAY ĐẸP SẮC NÉT", "color": "white", "at": [0.5, 0.25]}, 2.0, "propText (prop=camera, depth=above)"),

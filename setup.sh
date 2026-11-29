@@ -24,7 +24,10 @@ set -euo pipefail
 export PYTHONUTF8=1 PYTHONIOENCODING=utf-8  # Windows: doctor.py prints check marks that cp1252 cannot encode
 
 KIT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SHARE="$HOME/.local/share/short-video-kit"
+SHARE="${SVK_SHARE:-$HOME/.local/share/short-video-kit}"
+if [[ -z "${SVK_SHARE:-}" && -n "${SVK_DATA:-}" && -d "$SVK_DATA/share/venv" && ! -d "$SHARE/venv" ]]; then
+  SHARE="$SVK_DATA/share"
+fi
 VENV="$SHARE/venv"
 MODEL_DIR="${WHISPER_MODEL_DIR:-$HOME/.cache/short-video-kit/models}"   # same override align_captions.py reads
 KEYDIR="$HOME/.config/short-video-kit"; KEYFILE="$KEYDIR/env"

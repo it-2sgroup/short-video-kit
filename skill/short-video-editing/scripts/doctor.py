@@ -27,9 +27,11 @@ import sys
 from pathlib import Path
 
 HOME = Path.home()
-SHARE = HOME / ".local" / "share" / "short-video-kit"
-KIT_PYTHON = SHARE / "venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
-MODEL_DIR = Path(os.environ.get("WHISPER_MODEL_DIR") or HOME / ".cache" / "short-video-kit" / "models")
+_DEFAULT_SHARE = HOME / ".local" / "share" / "short-video-kit"
+_SVK_DATA_SHARE = Path(os.environ["SVK_DATA"]) / "share" if os.environ.get("SVK_DATA") else None
+SHARE = _SVK_DATA_SHARE if (_SVK_DATA_SHARE and (_SVK_DATA_SHARE / "venv").is_dir() and not (_DEFAULT_SHARE / "venv").is_dir()) else _DEFAULT_SHARE
+KIT_PYTHON = Path(os.environ["SVK_PYTHON"]) if os.environ.get("SVK_PYTHON") else SHARE / "venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+MODEL_DIR = Path(os.environ.get("WHISPER_MODEL_DIR") or os.environ.get("SVK_MODEL_DIR") or HOME / ".cache" / "short-video-kit" / "models")
 KEYFILE = HOME / ".config" / "short-video-kit" / "env"
 REPO_URL = "https://github.com/it-2sgroup/short-video-kit.git"   # private: needs `gh auth login --web`
 

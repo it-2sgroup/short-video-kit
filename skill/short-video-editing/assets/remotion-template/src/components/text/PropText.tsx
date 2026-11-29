@@ -226,7 +226,7 @@ export const PropText: React.FC<Base> = ({ ov, dur, instant }) => {
   const p = (ov.props ?? {}) as PropTextProps;
   const { frame, exit } = useEnterExit(dur, { instant, exit: 7 });
   const prop: PropKind = p.prop ?? "coin";
-  const depth = p.depth ?? (prop === "pinPill" || prop === "ribbon" ? "badge" : prop === "plate" ? "behind" : "above");
+  const depth = p.depth ?? (prop === "pinPill" || prop === "ribbon" ? "badge" : "above");
   const mainStr = String(p.text ?? "");
   const leadStr = p.lead !== undefined ? String(p.lead) : "";
   const subStr = p.sub !== undefined ? String(p.sub) : "";
@@ -302,20 +302,29 @@ export const PropText: React.FC<Base> = ({ ov, dur, instant }) => {
     );
   }
 
-  // 2.5D Text-Behind-Prop (`depth="behind"`): huge heavy words in back, illustrated prop springing up in front!
+  // Stacked hero prop + big heavy headline (`depth="behind"` kept as a non-occluding hero stack so icons never cover glyphs)
   if (depth === "behind") {
-    const fs = p.size ?? fitSize(mainStr, 920, 146, 84, mf.ratio ?? 0.58);
+    const fs = p.size ?? fitSize(mainStr, 900, 118, 68, mf.ratio ?? 0.58);
     const textIn = instant ? 1 : spring({ frame: Math.max(0, frame - 2), fps, config: { damping: 12, stiffness: 190, mass: 0.7 } });
     const propIn = instant ? 1 : pop(frame, fps, 0);
+    const subIn = instant ? 1 : easeOutExpo(unit((frame - 6) / 10));
     return (
       <AbsoluteFill style={{ opacity: exit }}>
-        <div style={{ position: "absolute", left: ax * size.width, top, translate: "-50% 0", width: 960, height: Math.round(fs * 1.65), display: "flex", justifyContent: "center", alignItems: "center" }}>
-          <div style={{ position: "relative", zIndex: 1, scale: String(Math.max(0, textIn)), translate: `0 ${(1 - textIn) * 26}px` }}>
-            <FxText text={mainStr} fx={p.fx ?? "rise"} frame={frame} fps={fps} size={fs} family={mf.family} weight={900} fill={acc.fill} stroke={acc.stroke} width={0.17} shadow={textShadow} k={1} x={0} />
-          </div>
-          <div style={{ position: "absolute", zIndex: 2, top: Math.round(fs * 0.38) }}>
+        <div style={{ position: "absolute", left: ax * size.width, top, translate: "-50% 0", width: 960, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", gap: 2 }}>
+          <div style={{ position: "relative" }}>
             <VectorProp kind={prop} frame={frame} k={propIn} />
           </div>
+          {leadStr ? (
+            <FxText text={leadStr} fx="rise" frame={frame} fps={fps} size={Math.round(Math.max(34, fs * 0.44))} family={fonts.accent} weight={700} fill={palette.white} stroke={palette.ink} width={0.14} shadow={textShadow} k={instant ? 1 : unit(frame / 9)} x={0} />
+          ) : null}
+          <div style={{ position: "relative", scale: String(Math.max(0, textIn)), translate: `0 ${(1 - textIn) * 20}px` }}>
+            <FxText text={mainStr} fx={p.fx ?? "rise"} frame={frame} fps={fps} size={fs} family={mf.family} weight={900} fill={acc.fill} stroke={acc.stroke} width={0.17} shadow={textShadow} k={1} x={0} />
+          </div>
+          {subStr ? (
+            <div style={{ opacity: subIn, translate: `0 ${(1 - subIn) * 14}px` }}>
+              <FxText text={subStr} fx="rise" frame={Math.max(0, frame - 5)} fps={fps} size={Math.round(Math.max(34, fs * 0.42))} family={fonts.accent} weight={700} fill={palette.white} stroke={palette.ink} width={0.14} shadow={textShadow} k={subIn} x={0} />
+            </div>
+          ) : null}
         </div>
       </AbsoluteFill>
     );

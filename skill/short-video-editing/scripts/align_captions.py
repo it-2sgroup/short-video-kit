@@ -50,8 +50,10 @@ class Word:
     end: float
 
 
+_PY_REL = "Scripts/python.exe" if os.name == "nt" else "bin/python"
 _VENV = Path.home() / ".local" / "share" / "short-video-kit" / "venv"
-KIT_PYTHON = _VENV / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+KIT_PYTHON = _VENV / _PY_REL
+SVK_DATA_PYTHON = Path(os.environ["SVK_DATA"]) / "share" / "venv" / _PY_REL if os.environ.get("SVK_DATA") else None
 
 
 def ensure_deps() -> None:
@@ -69,7 +71,7 @@ def ensure_deps() -> None:
     # A venv's python is a symlink to the system python, so comparing resolved paths cannot tell
     # them apart. Guard against an exec loop with a marker instead of a path comparison.
     if not os.environ.get("SVK_REEXEC"):
-        for candidate in (os.environ.get("SVK_PYTHON"), str(KIT_PYTHON)):
+        for candidate in (os.environ.get("SVK_PYTHON"), str(KIT_PYTHON), str(SVK_DATA_PYTHON) if SVK_DATA_PYTHON else None):
             if candidate and Path(candidate).exists():
                 os.environ["SVK_REEXEC"] = "1"
                 os.execv(candidate, [candidate] + sys.argv)
@@ -116,7 +118,10 @@ def resolve_model(size: str) -> str:
 
 def transcribe(audio, model_size: str, lang: str, prompt: str | None = None) -> list[Word]:
     from faster_whisper import WhisperModel
-    model = WhisperModel(resolve_model(model_size), device="cpu", compute_type="int8")
+    try:
+        model = WhisperModel(resolve_model(model_size), device="cpu", compute_type="int8")
+    except RuntimeError:  # some CPUs/MKL builds fail "mkl_malloc" on int8 (seen on Windows 11): int8_float32 loads
+        model = WhisperModel(resolve_model(model_size), device="cpu", compute_type="int8_float32")
     segments, _ = model.transcribe(
         audio, language=lang, word_timestamps=True, vad_filter=True, initial_prompt=prompt or None,
     )
