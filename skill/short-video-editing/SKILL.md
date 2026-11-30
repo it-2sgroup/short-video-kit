@@ -151,6 +151,16 @@ nobody talks in: product, food, property B-roll, events, music), `refine`, `revi
 `soft`/`shaky` picks, empty or repeated silent shots), fix with `edits.json`, and only then `export` (once; a hardware
 encoder when one opens). Work folder outside the repo. Report the picks, what was dropped and why (`_log/cut-log.md`), the voice-only picks,
 and that nobody listened to compare performances. Rules, thresholds and pitfalls: `references/rough-cut.md`.
+The editor works in CapCut: `rough_cut.py capcut` (the `/timeline` command) writes the same cut as CapCut drafts on the
+original files instead of (or beside) the export, nothing encoded; CapCut closed first (`references/capcut-timeline.md`).
+
+### 1d. One job on its own (the editor's commands)
+
+Captions for a video already edited elsewhere: `align_captions.py VIDEO --words-out` then `burn_captions.py` (`/phude`). Its sound:
+`process_audio.py video` (speech) or `master` (music under it) (`/lamtieng`). Raw clips an editor will cut: `prepare_footage.py --keep`
+(own shape, frame rate, name, sound; `/suafootage`). Cameras or days that do not match: `match_colour.py` (`.cube` LUTs + matched
+copies, `--match frame|skin`; `/khopmau`). A reference to learn from: `analyze_reference.py` (`/phantich`). Each command's
+SKILL.md holds its defaults and report; the rules stay in this skill's references.
 
 ### 2. Prepare the footage
 
@@ -306,6 +316,7 @@ Read as the task requires, not all at once.
 | `references/editor.md` | Fixing a project by hand in the browser: `editor.py`, the timeline, what is saved where. |
 | `references/agency-pitch-recipe.md` | A service or agency pitch, or any "recreate this sample" job where a presenter talks to camera and the voice is cut from their takes: every step, tool and flag, and the pitfalls met. |
 | `references/rough-cut.md` | Raw footage to a rough cut (selects; talking takes and silent shots): `rough_cut.py`'s steps, the rules (slate, retake, false start, crew talk, last full take), the review before export, `edits.json`, pitfalls measured. |
+| `references/capcut-timeline.md` | A rough cut (or any cut) as CapCut drafts on the original files: `rough_cut.py capcut`, `capcut_draft.py` (`write`, `check`, `template`), CapCut's draft folder, what was verified, what to do when CapCut updates. |
 | `references/policy.md` | **Before any batch or any footage that is not the user's own**: originality, duplicates, Douyin, how many videos footage supports. |
 | `references/claims-and-compliance.md` | Writing any script or on-screen claim; category law (real estate, food, cosmetics, finance); before/after rules; the rewrite table. |
 | `references/platforms.md` | TikTok vs Reels vs Shorts: formats, safe zones, ranking signals, music by platform, the publishing checklist. |

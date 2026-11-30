@@ -77,6 +77,13 @@ copyright"; no formal licence); ready-made ffmpeg files in richardpl/arnndn-mode
 `ffmpeg -i in.wav -af "highpass=f=80,arnndn=m=sh.rnnn" out.wav` and pass the result to
 `process_audio.py voice --denoise off`.
 
+## A video's own sound (`video`, the `/lamtieng` command)
+
+`process_audio.py video CLIP.mp4 --out CLIP_clean.mp4` runs the `voice` chain (same decisions and options) and levels to the master
+target (-14 LUFS, -1 dBTP) in one step, stereo, the picture copied. No `-shortest`: with a copied picture it cut the video at a
+keyframe 0.13 s early [M]; the sound now ends within a frame of the picture. A finished edit with music under the voice takes
+`master` instead: the noise reduction and the voice EQ would work on the music.
+
 ## Rules
 
 - Clean the voice **before** aligning captions: alignment then matches what is heard.

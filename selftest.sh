@@ -98,13 +98,24 @@ printf '| # | Start | End | Type |\n|---|---|---|---|\n| 1 | 0.0 | 6.5 | HOOK |\
 
 echo "4. align_captions.py (Whisper timing, script spelling)"
 if "$PY" "$S/align_captions.py" "$KIT/samples/line_00.mp3" --script "$KIT/samples/line_00.txt" \
-     --out "$TMP/c.srt" >"$TMP/align.log" 2>&1; then
+     --out "$TMP/c.srt" --words-out "$TMP/cw.json" >"$TMP/align.log" 2>&1; then
   "$PY" -c "import sys; srt=open(sys.argv[1],encoding='utf-8').read(); \
 txt=' '.join(b.split('\n',2)[2].strip() for b in srt.strip().split('\n\n') if b.count('\n')>=2); \
 sys.exit(0 if txt.split()==open(sys.argv[2],encoding='utf-8-sig').read().split() else 1)" "$TMP/c.srt" "$KIT/samples/line_00.txt" \
     && pass "captions carry the script's own words, in order (Whisper gives the timing only)" \
     || fail "caption text differs from the script (Whisper's misheard text leaked through)"
   N=$(grep -cE -- '-->' "$TMP/c.srt"); [[ $N -ge 5 ]] && pass "$N caption groups written" || fail "only $N caption groups"
+  # burn_captions.py (/phude): the same phrases burned into any video, the spoken word highlighted
+  ffmpeg -loglevel error -y -f lavfi -i "testsrc2=s=360x640:r=30" -i "$KIT/samples/line_00.mp3" -shortest -pix_fmt yuv420p "$TMP/talk_v.mp4" 2>/dev/null
+  "$PY" "$S/burn_captions.py" "$TMP/talk_v.mp4" --srt "$TMP/c.srt" --words "$TMP/cw.json" --out "$TMP/talk_sub.mp4" >/dev/null 2>&1     && "$PY" - "$TMP/talk_v.mp4" "$TMP/talk_sub.mp4" "$TMP/talk_sub.ass" "$N" <<'PYEOF'     && pass "burn_captions.py: phrases burned in, one event per spoken word (karaoke), sized to the video, sound kept"     || fail "burn_captions.py output wrong"
+import json, subprocess, sys
+d = lambda f, s: float(subprocess.run(["ffprobe", "-v", "error", "-select_streams", s, "-show_entries", "stream=duration", "-of", "csv=p=0", f],
+                                      capture_output=True, text=True).stdout.strip() or 0)
+ass = open(sys.argv[3], encoding="utf-8").read()
+ev = ass.count("Dialogue:")
+sys.exit(0 if abs(d(sys.argv[1], "v:0") - d(sys.argv[2], "v:0")) < 0.1 and d(sys.argv[2], "a:0") > 0 and ev > int(sys.argv[4])
+         and "PlayResX: 360" in ass and "Cap,Arial,19," in ass and r"\c&H" in ass else 1)
+PYEOF
 else
   fail "align_captions failed"; tail -4 "$TMP/align.log" | sed 's/^/        /'
 fi
@@ -207,7 +218,7 @@ ffmpeg -loglevel error -y -f lavfi -i "aevalsrc=exprs='if(lt(mod(t\,3.2)\,2.4)\,
   && grep -q "| TALK | 3.1" "$TMP/th.md" && "$PY" "$S/pacing_checker.py" "$TMP/th.md" --min 15 >/dev/null 2>&1 \
   && pass "jump cut: pauses removed, scenes carry their source times, talking-head rules pass" || fail "trim_voice --jumpcut / skeleton wrong"
 
-echo "8b. rough_cut.py: slates, retakes, false starts and crew talk out; the last full take picked; silent footage by its picture; export"
+echo "8b. rough_cut.py: slates, retakes, false starts and crew talk out; the last full take picked; export; CapCut draft; silent footage by its picture"
 # three takes of a speaker (tone where the words are) and their transcripts written by hand, so no Whisper is needed
 RC="$TMP/rc"; mkdir -p "$RC/raw/SPK" "$RC/work/transcript/SPK"
 for spec in "CLIP_A:6:0.2,1.0;1.5,3.5;4.0,4.6" "CLIP_B:6:0.2,1.0;1.5,4.5" "CLIP_C:8:0.3,1.2;2.5,3.5;4.0,7.0"; do
@@ -253,6 +264,33 @@ printf '{"voice_only": {"SPK": ["CLIP_C"]}}' > "$RC/edits.json"
 sys.exit(0 if abs(d(sys.argv[1]) - d(sys.argv[2])) < 0.1 else 1)" "$RC/out/SPK/00_ROUGH-CUT_SPK.mp4" "$RC/out/SPK/01_selects/L001_CLIP_B.mp4" \
   && pass "review sheet, selects, voice-only take apart, rough cut = the picks, log names the dropped clip" \
   || fail "rough_cut.py review/export output wrong"
+# the same plan as a CapCut draft on the original files (a stand-in drafts folder, not CapCut's)
+mkdir -p "$RC/drafts" && printf '{"all_draft_store":[],"draft_ids":0,"root_path":""}' > "$RC/drafts/root_meta_info.json"
+"$PY" "$S/rough_cut.py" capcut "$RC/raw" --work "$RC/work" --name TEST --drafts "$RC/drafts" >/dev/null 2>&1 \
+  && ! "$PY" "$S/rough_cut.py" capcut "$RC/raw" --work "$RC/work" --name TEST --drafts "$RC/drafts" >/dev/null 2>&1 \
+  && "$PY" "$S/rough_cut.py" capcut "$RC/raw" --work "$RC/work" --name TEST --drafts "$RC/drafts" --replace >/dev/null 2>&1 \
+  && [[ -d "$RC/com.lveditor.draft.svk-replaced" ]] \
+  && "$PY" - "$RC/drafts" "$RC/work/plan.json" "$RC/raw/SPK" <<'PYEOF' \
+  && pass "CapCut draft: picks in line order on the original files, frame-exact, listed in root_meta_info; same name refused, --replace moves it aside" \
+  || fail "rough_cut.py capcut / capcut_draft.py wrote a wrong draft"
+import json, sys
+from pathlib import Path
+root, plan, raw = Path(sys.argv[1]), json.load(open(sys.argv[2], encoding="utf-8"))["SPK"], Path(sys.argv[3]).resolve()
+d = root / "TEST SPK"
+c = json.loads((d / "draft_content.json").read_text(encoding="utf-8"))
+picks = sorted(((s["line"], e["clip"], s["ranges"][0]) for e in plan for s in e["segments"] if s["role"] == "pick"))
+segs = c["tracks"][0]["segments"]
+vids = {v["id"]: v for v in c["materials"]["videos"]}
+fr = 1e6 / c["fps"]
+ok = (len(segs) == len(picks) == 2 and c["canvas_config"]["ratio"] == "9:16" and (d / ".svk-draft").exists()
+      and (d / "Timelines" / c["id"] / "draft_content.json").exists() and c["config"]["video_mute"] is False
+      and all(Path(vids[s["material_id"]]["path"]) == raw / clip and abs(s["source_timerange"]["start"] - a * 1e6) <= fr
+              and abs(s["source_timerange"]["duration"] - (b - a) * 1e6) <= 2 * fr and s["volume"] == 1.0
+              for s, (_, clip, (a, b)) in zip(segs, picks))
+      and segs[1]["target_timerange"]["start"] == segs[0]["target_timerange"]["duration"]
+      and [e["draft_name"] for e in json.loads((root / "root_meta_info.json").read_text(encoding="utf-8"))["all_draft_store"]].count("TEST SPK") == 1)
+sys.exit(0 if ok else 1)
+PYEOF
 # footage without speech (--kind silent): a black stretch, a shaking camera and a soft stretch are cut out by the picture alone
 mkdir -p "$RC/raw2/SHOT"
 ffmpeg -loglevel error -y -f lavfi -i "testsrc=size=320x320:rate=30:d=8" -vf "drawbox=x=0:y=0:w=iw:h=ih:color=black:t=fill:enable='between(t,3,5)'" \
@@ -331,6 +369,7 @@ ffmpeg -loglevel error -y -f lavfi -i testsrc=size=270x480:rate=30 -i "$TMP/nois
 "$PY" "$S/process_audio.py" master "$TMP/mix.mp4" --out "$TMP/master.mp4" >"$TMP/pm.log" 2>&1 \
   && "$PY" -c "import re,sys; t=open(sys.argv[1]).read(); m=re.findall(r'after\s+(-?[\d.]+) LUFS\s+TP\s+(-?[\d.]+)',t)[0]; sys.exit(0 if abs(float(m[0])+14)<1 and float(m[1])<=-0.9 else 1)" "$TMP/pm.log" \
   && pass "master: -14 LUFS, true peak <= -1 dBTP, picture copied" || { fail "process_audio master"; tail -3 "$TMP/pm.log" | sed 's/^/        /'; }
+"$PY" "$S/process_audio.py" video "$TMP/mix.mp4" --out "$TMP/vclean.mp4" >"$TMP/pv.log" 2>&1   && grep -q "noise reduction: afftdn" "$TMP/pv.log"   && "$PY" -c "import re,sys,subprocess; t=open(sys.argv[1]).read(); m=re.findall(r'after\s+(-?[\d.]+) LUFS\s+TP\s+(-?[\d.]+)',t)[0]; d=lambda f: float(subprocess.run(['ffprobe','-v','error','-select_streams','v:0','-show_entries','stream=duration','-of','csv=p=0',f],capture_output=True,text=True).stdout); sys.exit(0 if abs(float(m[0])+14)<1 and float(m[1])<=-0.9 and abs(d(sys.argv[2])-d(sys.argv[3]))<0.05 else 1)" "$TMP/pv.log" "$TMP/mix.mp4" "$TMP/vclean.mp4"   && pass "video (/lamtieng): the voice chain then -14 LUFS in one step, the whole picture kept" || { fail "process_audio video"; tail -3 "$TMP/pv.log" | sed 's/^/        /'; }
 
 echo "13. inspect_footage.py --measure and prepare_footage.py"
 mkdir -p "$TMP/raw"
@@ -347,6 +386,24 @@ sys.exit(0 if 'exposure' in c['DARK']['recommend'] and 'denoise' in c['DARK']['r
     && pass "proxies corrected, graded (one LUT), levelled, 1080x1920; corrections.json written" \
     || { fail "prepare_footage.py"; tail -4 "$TMP/prep.log" | sed 's/^/        /'; }
 else fail "inspect_footage --measure failed"; fi
+# match_colour.py (/khopmau): a clip with a colour cast pulled to the reference, measured on the encoded file; a .cube LUT for CapCut
+mkdir -p "$TMP/km"
+ffmpeg -loglevel error -y -f lavfi -i "testsrc2=s=480x270:r=25:d=2" -f lavfi -i "sine=d=2" -vf "eq=contrast=0.55:saturation=0.6" -pix_fmt yuv420p -c:a aac -shortest "$TMP/km/REF.mp4" 2>/dev/null
+ffmpeg -loglevel error -y -f lavfi -i "testsrc2=s=480x270:r=25:d=2" -f lavfi -i "sine=d=2" -vf "eq=contrast=0.55:saturation=0.6,colorbalance=rs=0.12:bs=-0.12:rm=0.1:bm=-0.1,eq=brightness=0.06"   -pix_fmt yuv420p -c:a aac -shortest "$TMP/km/WARM.mp4" 2>/dev/null
+"$PY" "$S/match_colour.py" "$TMP/km" --ref REF.mp4 --strength 1 >"$TMP/km.log" 2>&1 && "$PY" - "$TMP/km-khopmau" <<'PYEOF'   && pass "match_colour.py: a warm cast pulled to the reference (delta E measured on the matched clip), 33-point .cube, size, fps and sound kept"   || { fail "match_colour.py"; tail -4 "$TMP/km.log" | sed 's/^/        /'; }
+import json, subprocess, sys
+from pathlib import Path
+out = Path(sys.argv[1]); m = json.loads((out / "match.json").read_text(encoding="utf-8"))["clips"]["WARM.mp4"]
+cube = (out / "luts" / "WARM.cube").read_text(encoding="utf-8").splitlines()
+v = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,width,height,r_frame_rate", "-of", "csv=p=0", str(out / "WARM.mp4")],
+                   capture_output=True, text=True).stdout
+sys.exit(0 if m["deltaE_before"] > 3 and m["deltaE_after"] < 1.5 and "LUT_3D_SIZE 33" in cube and len(cube) == 4 + 33 ** 3
+         and "480,270,25/1" in v.replace("video,", "") and "audio" in v and (out / "compare.png").stat().st_size > 0 else 1)
+PYEOF
+# --keep (/suafootage): clips for an editor keep their own shape, frame rate, name and sound
+mkdir -p "$TMP/raw_keep"
+ffmpeg -loglevel error -y -f lavfi -i "testsrc2=s=640x360:r=25:d=3" -f lavfi -i "sine=f=300:d=3" -vf "eq=brightness=-0.25" -pix_fmt yuv420p   -c:a aac -shortest "$TMP/raw_keep/Clip_Land.mp4" 2>/dev/null
+"$PY" "$S/prepare_footage.py" "$TMP/raw_keep" "$TMP/kept" --keep >"$TMP/keep.log" 2>&1   && [[ "$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate -of csv=p=0 "$TMP/kept/Clip_Land.mp4")" == "640,360,25/1" ]]   && [[ "$(ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of csv=p=0 "$TMP/kept/Clip_Land.mp4")" == "aac" ]]   && ! "$PY" "$S/prepare_footage.py" "$TMP/raw_keep" "$TMP/raw_keep" --keep >/dev/null 2>&1   && pass "prepare_footage --keep: corrected clip keeps 640x360, 25 fps, its name and its sound; refuses to write into the source"   || { fail "prepare_footage --keep"; tail -4 "$TMP/keep.log" | sed 's/^/        /'; }
 
 if ffmpeg -v error -y -f lavfi -i "color=c=0xD9A98B:s=320x180:d=1:r=25" -pix_fmt yuv420p "$TMP/skin.mp4" >/dev/null 2>&1 \
    && OUT=$("$PY" "$S/skin_check.py" "$TMP/skin.mp4" --patch 0.4,0.3,0.2,0.2 --grade all 2>&1) \
@@ -873,6 +930,29 @@ for doc in ("README.md", "CLAUDE.md", "docs/STRUCTURE.md", "docs/WORKFLOW.md", "
             continue
         if not any(c.exists() for c in (kit / p, skill / p, skill / "assets" / p, where / p, tpl / p)):
             bad.append(f"{doc} names {p}, which does not exist")
+
+# every folder of skill/ is a skill setup.sh installs, its SKILL.md names itself, and the scripts and references it names exist
+installs = re.search(r'^SKILLS="([^"]+)"', (kit / "setup.sh").read_text(encoding="utf-8"), re.M).group(1).split()
+for d in sorted(x for x in (kit / "skill").iterdir() if x.is_dir()):
+    md = d / "SKILL.md"
+    if d.name not in installs:
+        bad.append(f"skill/{d.name} is not in setup.sh's SKILLS list (it would never be installed)")
+    if not md.exists():
+        bad.append(f"skill/{d.name} has no SKILL.md")
+        continue
+    text = md.read_text(encoding="utf-8")
+    if not re.search(rf"^name: {re.escape(d.name)}$", text, re.M) or not re.search(r"^description: \S", text, re.M):
+        bad.append(f"skill/{d.name}/SKILL.md: the frontmatter needs name: {d.name} and a description")
+    for line in text.split("---")[1].strip().splitlines():   # YAML: an unquoted value with ": " in it breaks the whole frontmatter
+        key, _, val = line.partition(": ")
+        if re.fullmatch(r"[A-Za-z_-]+", key) and val and val[0] not in "\"'" and (": " in val or " #" in val):
+            bad.append(f"skill/{d.name}/SKILL.md: quote the {key} value (it holds ': ' or ' #', so the frontmatter is not YAML)")
+    for ref in sorted(set(re.findall(r"((?:scripts|references)/[A-Za-z0-9_.-]+\.(?:py|md))", text))):
+        if not (skill / ref).exists():
+            bad.append(f"skill/{d.name}/SKILL.md names {ref}, which does not exist")
+for name in installs:
+    if not (kit / "skill" / name).is_dir():
+        bad.append(f"setup.sh installs skill/{name}, which does not exist")
 
 cards = json.loads((skill / "assets" / "techniques.json").read_text(encoding="utf-8"))["techniques"]
 n = {}

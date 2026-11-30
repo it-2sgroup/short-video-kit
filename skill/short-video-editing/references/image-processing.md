@@ -142,6 +142,21 @@ loses its colour. The 8 degrees is a rule of thumb, not a standard: compare a fr
 - Strong converging verticals (camera tilted up at a building) need `perspective`, which the kit does
   not automate: reshoot level or accept them.
 
+## 7b. Matching clips to each other (`match_colour.py`, the `/khopmau` command)
+
+`correction: shared` gives clips the same correction; it does not make two cameras look alike. `match_colour.py CLIPS --ref CLIP_A`
+does: Reinhard colour transfer in CIE Lab (D65) from 12 frames of each clip (clipped and black pixels left out, HDR tone-mapped
+first). `--match frame` moves L, a, b to the reference's mean and spread (spread ratio held to 0.75-1.33 for L, 0.7-1.4 for a and b);
+`--match skin` measures only skin-coloured pixels (YCbCr box Cb 77-127, Cr 133-173) and only shifts, for people shot in different
+places. `--strength` (default 0.8) blends with the original; `--region` measures part of the frame. Out: a 33-point `.cube` per clip
+(CapCut, Premiere, DaVinci), the clip through the same transform as a 64-step Hald CLUT (`haldclut`, one RGB pass), `compare.png`
+(reference | before | after) and `match.json`.
+
+Measured [M]: a synthetic warm cast, delta E of the Lab means 4.5 -> 0.6 on the encoded clip (strength 0.8). Two presenters, one
+outdoors under a white sky and one indoors: the whole-frame match warmed and darkened the indoor clip without making them alike
+(looked at); the skin match took the skin's delta E from 18.1 to 6.5 and left the room alone. A test card is a bad test source:
+`testsrc2` is about 90 % saturated pixels, which the measurement rightly leaves out; tone it down (`eq=contrast=0.55:saturation=0.6`).
+
 ## 8. Commands
 
 ```bash
@@ -151,6 +166,10 @@ python scripts/prepare_footage.py CLIPS render/public/clips --playbook real-esta
 python scripts/contact_sheet.py render/public/clips --out proxies.png        # look at the result
 ```
 
+For an editor who cuts elsewhere (`/suafootage`), `--keep` writes corrected clips instead of proxies: no 9:16 crop, no frame-rate
+change, the clip's own name, its sound as AAC 320k; the same measurements and corrections. It refuses to write into the source
+folder. [M: two 8 s 1080x1920 59.94 fps clips, 20 s: denoised, white balance and a gamma of 1.41 for a dim interior.]
+
 `corrections.json` beside the proxies records what was applied to each clip (and the proxy fps that
 `plan_to_project.py` checks slow motion against); quote it in the report.
 
@@ -158,7 +177,7 @@ python scripts/contact_sheet.py render/public/clips --out proxies.png        # l
 A 2880-tall 30 fps proxy with white balance + grade took 45 s for 6 s of footage (1.1 GB RAM); applying
 the same colour filters one by one took 113 s, which is why they are baked into one LUT (the pictures
 differ by 46 dB PSNR: invisible). Stabilisation adds a detection pass; `--slowmo` (60 fps) roughly
-doubles the encode. For drafts use `--proxy-height 1920`; run one heavy ffmpeg job at a time on small
+doubles the encode. For drafts use `--height 1920`; run one heavy ffmpeg job at a time on small
 machines (two 4K jobs together exhausted 14 GB and were killed).
 
 

@@ -105,3 +105,13 @@ Hey everyone
 
 Commas as the decimal separator, `HH:MM:SS,mmm`, a blank line between entries. CapCut, Premiere and
 DaVinci import it directly.
+
+## Captions for a video edited elsewhere (`/phude`)
+
+`align_captions.py VIDEO [--script s.txt] --out c.srt --words-out w.json` reads the video's own sound; then
+`burn_captions.py VIDEO --srt c.srt --words w.json --out VIDEO_sub.mp4` writes an `.ass` with the layout of this page (whole phrases,
+at most two lines, the block's foot at y 1340 of 1920, 58 px at 1080 wide, white with a dark outline, the spoken word coloured in
+`karaoke`) and burns it in with libass (`--ass-only`: no video). Without a script, Whisper's words are corrected by hand into a
+script file and aligned again: the script's spelling wins. Measured on a 30 s talking-head excerpt [M]: 113 words, 29 phrases,
+14 s to align, 19 s to burn 1080x1920 60p; Vietnamese marks drawn whole by Arial. The font is looked up in the system fonts, so a
+font of the Remotion template (loaded from Google Fonts at render time) is not available to it unless installed.

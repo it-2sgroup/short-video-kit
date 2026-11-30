@@ -24,6 +24,7 @@ python scripts/rough_cut.py refine RAW --work $W          # pass 2: each pick tr
 python scripts/rough_cut.py review RAW --work $W --sheets --person   # review.md (words + flags per pick, the silent shots) and the sheets
 #   read review.md and LOOK at the sheets; write edits.json; run plan + refine + review again until nothing is flagged
 python scripts/rough_cut.py export RAW --work $W --out OUT [--names vi]   # encode ONCE: hardware encoder when one opens
+python scripts/rough_cut.py capcut RAW --work $W --name "PROJECT" [--names vi]   # or/and: CapCut drafts on the originals, nothing encoded
 ```
 
 `RAW` holds one sub-folder per speaker or subject (or the clips directly). Out, per group: `00_ROUGH-CUT_<group>.mp4` (the picks
@@ -33,6 +34,11 @@ in shooting order), `00_ROUGH-CUT_<group>_VOICE.mp4` (voice-only picks), `00_ROU
 (`<clip>.mp4`, or `<clip>_a`, `_b` when the clip holds several usable stretches), `04_voice-only/`, and `_log/cut-log.md` + `.csv`
 (every clip: seconds kept, file, words, why the rest was dropped). `--names vi` gives the folders Vietnamese names
 (`01_take-chon`, `02_take-phu`, `03_canh-khong-thoai`, `04_giong-doc-khong-hinh`).
+
+`capcut` (the `/timeline` command) writes the same plan as CapCut drafts instead of files: `PROJECT <group>` (the picks in line
+order, voice-only ones in place), `... CANH` / `BROLL` (silent shots) and `... TAKE-PHU` / `ALT` (the other takes); CapCut closed
+first. `export` leaves `_log/source.json` (RAW and WORK) so `/timeline` can start from the result folder later. Format and traps:
+`references/capcut-timeline.md`.
 
 Without a script the order is the shooting order. With one, the editor reorders the selects; the line numbers make that
 quick.

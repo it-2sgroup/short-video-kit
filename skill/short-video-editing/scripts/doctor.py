@@ -288,9 +288,13 @@ def check_version(rep: Report) -> None:
                 "run ./setup.sh (after every git pull), then start a NEW Claude Code session")
     else:
         rep.add("version", "skill version", "ok", f"{mine}; the installed skill is the same version")
-    if not (HOME / ".claude" / "skills" / "cattho" / "SKILL.md").exists():
-        rep.add("version", "/cattho command", "warn", "the cattho skill (the /cattho rough-cut command) is not installed",
-                "run ./setup.sh, then start a NEW Claude Code session")
+    for cmd, what in (("cattho", "rough cut of raw footage"), ("timeline", "rough cut as CapCut drafts"),
+                      ("phude", "captions for a finished video"), ("lamtieng", "clean and level the sound"),
+                      ("suafootage", "correct raw clips for an editor"), ("khopmau", "match clips' colour to a reference"),
+                      ("phantich", "take a reference video apart")):
+        if not (HOME / ".claude" / "skills" / cmd / "SKILL.md").exists():
+            rep.add("version", f"/{cmd} command", "warn", f"the {cmd} skill (the /{cmd} command: {what}) is not installed",
+                    "run ./setup.sh, then start a NEW Claude Code session")
 
 
 GROUPS = {"python": check_python, "venv": check_venv, "ffmpeg": check_ffmpeg, "model": check_model,

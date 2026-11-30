@@ -4,6 +4,7 @@
     python scripts/process_audio.py voice raw_voice.mp3 --out public/audio/v1.wav     # clean + level a voice
     python scripts/process_audio.py music track.mp3 --out public/audio/music.wav      # level a music bed
     python scripts/process_audio.py master out/v1.mp4 --out out/v1_final.mp4 [--phone] # loudness of the mix
+    python scripts/process_audio.py video clip.mp4 --out clip_clean.mp4 [--phone]       # a video's own speech: cleaned + mastered
     python scripts/process_audio.py measure anything.mp4                              # just the numbers
     python scripts/process_audio.py duck voice.wav music.wav --out mix.wav [--stem bed.wav]   # music under a voice (sidechain)
     python scripts/process_audio.py gap music.wav --at 12.40 --out music_gap.wav [--ms 120]   # silence before the drop
@@ -27,6 +28,9 @@ duck    Mixes a music bed under a voice: the voice drives ffmpeg sidechaincompre
         halved. --stem also writes the ducked bed alone (to measure the drop). The voice sets the length.
 gap     Cuts a silence of --ms (default 120, range 80-150) out of a music track, ending ON --at seconds (the drop or hit),
         with --ramp ms (default 8, 5-10) fades inside the span so nothing clicks: the music is back at full level on --at.
+video   A video whose sound is a voice (a talking head, an interview, camera sound): the `voice` chain (same decisions and
+        options) then the `master` level (-14 LUFS, -1 dBTP) in one step, stereo, the picture copied. Not for a finished mix with
+        music under the voice: noise reduction eats music; use `master` alone for that.
 master  Levels the rendered mix to -14 LUFS integrated, true peak <= -1 dBTP (common practice: neither
         TikTok nor Instagram publishes a target; references/audio-processing.md), copies the picture,
         writes AAC 192 kb/s 48 kHz with +faststart. --phone also writes <out>_phone.mp4 (CRF 24) for
@@ -253,14 +257,33 @@ def master(src: Path, out: Path, phone: bool) -> None:
     print(f"wrote {out} ({out.stat().st_size / 1e6:.1f} MB)")
 
 
+def clean_video(src: Path, out: Path, m: dict, chain: str, phone: bool) -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        wav = Path(tmp) / "voice.wav"
+        level(src, wav, MASTER_I, MASTER_TP, ",".join(x for x in (chain, stereo(src)) if x))
+        r = run(["ffmpeg", "-y", "-v", "error", "-i", str(src), "-i", str(wav), "-map", "0:v:0", "-map", "1:a:0",
+                 "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", str(out)])   # no -shortest: with a copied picture it cuts at a keyframe
+        if r.returncode:
+            sys.exit(r.stderr[-600:])
+    describe("after", out)
+    if phone:
+        small = out.with_name(out.stem + "_phone.mp4")
+        run(["ffmpeg", "-y", "-v", "error", "-i", str(out), "-c:v", "libx264", "-crf", "24", "-preset", "medium",
+             "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", str(small)])
+        print(f"phone copy: {small} ({small.stat().st_size / 1e6:.1f} MB)")
+    print(f"wrote {out} ({out.stat().st_size / 1e6:.1f} MB)")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Clean a voice, level music, master a video's sound (ffmpeg).")
     sub = ap.add_subparsers(dest="mode", required=True)
-    v = sub.add_parser("voice"); v.add_argument("src", type=Path); v.add_argument("--out", type=Path, required=True)
-    v.add_argument("--denoise", choices=["auto", "on", "off"], default="auto")
-    v.add_argument("--no-clean", action="store_true", help="only level it (TTS, studio recordings)")
-    v.add_argument("--deess", choices=list(DEESS), default="default", help="de-esser strength (default: the chain's own, i=0.3 m=0.6)")
-    v.add_argument("--presence", type=float, default=3.0, help="dB at 3.5 kHz, with -2 dB at 250 Hz; 0 = no EQ (default 3; 2.5 is the usual starting point for a bright voice)")
+    for v in (sub.add_parser("voice"), sub.add_parser("video")):
+        v.add_argument("src", type=Path); v.add_argument("--out", type=Path, required=True)
+        v.add_argument("--denoise", choices=["auto", "on", "off"], default="auto")
+        v.add_argument("--no-clean", action="store_true", help="only level it (TTS, studio recordings)")
+        v.add_argument("--deess", choices=list(DEESS), default="default", help="de-esser strength (default: the chain's own, i=0.3 m=0.6)")
+        v.add_argument("--presence", type=float, default=3.0, help="dB at 3.5 kHz, with -2 dB at 250 Hz; 0 = no EQ (default 3; 2.5 is the usual starting point for a bright voice)")
+    v.add_argument("--phone", action="store_true", help="also write a CRF 24 copy for sending to a phone")
     du = sub.add_parser("duck"); du.add_argument("src", type=Path, help="the voice"); du.add_argument("music", type=Path)
     du.add_argument("--out", type=Path, required=True); du.add_argument("--stem", type=Path, help="also write the ducked music alone")
     du.add_argument("--ratio", type=float, default=8.0); du.add_argument("--attack", type=float, default=8.0, help="ms")
@@ -294,12 +317,15 @@ def main() -> int:
     if a.out.resolve() == a.src.resolve():
         sys.exit("--out must be a new file")
     a.out.parent.mkdir(parents=True, exist_ok=True)
-    if a.mode == "voice":
+    if a.mode in ("voice", "video"):
         chain, notes = ("", ["level only (--no-clean)"]) if a.no_clean else voice_chain(a.src, before, a.denoise, a.deess, a.presence)
         for n in notes:
             print(f"  - {n}")
-        level(a.src, a.out, VOICE_I, VOICE_TP, chain)
-        describe("after", a.out)
+        if a.mode == "video":
+            clean_video(a.src, a.out, before, chain, a.phone)
+        else:
+            level(a.src, a.out, VOICE_I, VOICE_TP, chain)
+            describe("after", a.out)
     elif a.mode == "music":
         level(a.src, a.out, MUSIC_I, MUSIC_TP)
         describe("after", a.out)

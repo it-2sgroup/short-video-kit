@@ -73,6 +73,22 @@ at the sheets → `edits.json` → again until clean → `export` **once** (`--n
 before the review: re-encoding a whole shoot to fix a countdown costs far more than reading a table. Unpacking archives first:
 check every member's size on disk (and the CRC, which Python's `zipfile` checks while reading) before deleting the archives.
 
+## When the user wants the rough cut in CapCut, or types /timeline
+
+The `timeline` skill (`skill/timeline/SKILL.md`): `rough_cut.py capcut RAW --work W --name "<project>" --names vi` writes CapCut
+drafts on the **original** files (picks in line order, silent shots, other takes), nothing encoded; `capcut_draft.py write` does it
+for any timeline JSON. `capcut_draft.py check` first; CapCut must be closed (ask the user, never kill it); a draft is proved only when
+the user has opened it. Format, traps and CapCut updates: `references/capcut-timeline.md`.
+
+## The editor's commands: /phude, /lamtieng, /suafootage, /khopmau, /phantich
+
+One job handed over on its own, each a skill in `skill/<name>/SKILL.md` (installed by `setup.sh`): `/phude` captions for a finished
+video (`align_captions.py` then `burn_captions.py`; correct Whisper's words by hand), `/lamtieng` the sound (`process_audio.py video`
+for speech, `master` when music is under it), `/suafootage` correct raw clips for an editor (`prepare_footage.py --keep`: own shape,
+frame rate, name and sound), `/khopmau` match clips' colour to a reference clip (`match_colour.py`: `.cube` LUTs for CapCut + matched
+copies; `--match skin` for people in different places), `/phantich` take a reference apart (`analyze_reference.py`, then look, then name techniques). A request
+in words means the same command. Adding one: a folder in `skill/`, its name in `SKILLS` in `setup.sh` (selftest group 15 checks).
+
 ## When the user asks for a video
 
 Follow `docs/WORKFLOW.md` (Vietnamese) and the skill's `SKILL.md`. In short:
@@ -231,6 +247,12 @@ version, with the evidence in that file:
   descenders hang below): every line primitive takes `inkMargins()` (`components/text/ink.ts`, canvas metrics of the real
   font); a new text component that stacks lines uses `FxText`/`StrokedSpan`/`OutlinedWord` or calls `inkMargins` itself,
   and anything drawn round a line (a stamp frame, a kicker, marks) is placed outside the line's ink, not by a fixed offset.
+- CapCut drafts (measured on CapCut 9.9.0, Windows): plain JSON in microseconds; a material's size is the picture turned upright
+  (a rotated 1920x1080 file is stored 1080x1920); the draft list is `root_meta_info.json`; CapCut lists a new draft folder after a
+  restart. A template rebuilt from a hand-made draft carried the client's paths (`draft_agency_config.json`, the proxy list) and a
+  muted main track: `capcut_draft.py template` now blanks both and refuses any leftover path. Learn only from drafts CapCut wrote.
+- A skill's frontmatter is YAML: a value holding `: ` (an `argument-hint` like `[ghi chú: ...]`) must be quoted, or the whole
+  frontmatter fails and Claude Code shows the title instead of the description (the skill stops triggering). Selftest group 15 checks it.
 - Kit graphics over a CapCut cut: `plan_to_project.py --overlays-only`, render ProRes 4444 with alpha, cut one clip per
   overlay with `-c copy` (intra-only, frame-exact) and put them on a track above; CapCut must have the draft closed while
   its `draft_content.json` (and the copies in `Timelines/<id>/` and `template-2.tmp`) are written.

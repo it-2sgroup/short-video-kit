@@ -5,6 +5,22 @@ Versions follow [Semantic Versioning](https://semver.org/): the number lives in 
 MAJOR: a plan, `project.json` or script interface changes in a way that breaks existing plans. MINOR: a new playbook,
 technique, script or option. PATCH: a fix or a documentation change. Releasing: see "Releasing a version" in `README.md`.
 
+## [1.7.0] - 2026-11-30
+
+### Added
+- `/timeline`: a third skill, `skill/timeline/SKILL.md`, installed, checked and packaged by `setup.sh` (now one `SKILLS` list for all of them). It turns a rough cut into CapCut desktop projects that point at the original footage, nothing re-encoded: from a `/cattho` result (`_log/source.json`, written by `export` from now on), a work folder, or raw footage (the `/cattho` loop without the export). `doctor.py` warns when it is not installed.
+- `rough_cut.py capcut`: per group, a draft of the picks in line order (voice-only picks in place), one of the silent shots and one of the other takes (`--no-alternates`), canvas from the footage turned upright (`--canvas`), `--names vi`, `--dry-run`, `--replace` (moves the old draft aside, never deletes); the timelines are kept as JSON in `WORK/capcut/`.
+- `scripts/capcut_draft.py`: `write` (any timeline JSON to a CapCut draft: the content and its copies, `Timelines/`, meta and media panel, an entry in CapCut's draft list backed up once; refuses while CapCut runs), `check` (the template against the newest draft CapCut wrote on this machine), `template --from DRAFT` (rebuilds the template after a CapCut update, blanking ids, paths, names and the proxy list, refusing any leftover path), `list`. `assets/capcut/draft_template.json` taken from CapCut 9.9.0 (Windows). `references/capcut-timeline.md`; selftest group 8b writes, refuses and replaces a draft and checks it frame by frame.
+- The editor's commands, five skills installed by `setup.sh` beside the others: `/phude` (captions for a finished video made anywhere), `/lamtieng` (its sound), `/suafootage` (raw clips corrected for an editor), `/khopmau` (clips' colour matched to a reference clip), `/phantich` (a reference video taken apart into a recipe). Selftest group 15 now checks that every folder of `skill/` is in `setup.sh`'s `SKILLS`, names itself in its frontmatter and names only scripts and references that exist; `doctor.py` warns for each command not installed.
+- `scripts/burn_captions.py`: from `align_captions.py`'s SRT and word times, an `.ass` in the kit's caption layout (whole phrases, two lines at most, foot at y 1340 of 1920, 58 px at 1080 wide, the spoken word highlighted, or `plain`) and a copy with it burned in (libass). Selftest group 4.
+- `scripts/match_colour.py`: Reinhard colour transfer in CIE Lab to a reference clip, `--match frame` (mean and spread) or `skin` (skin pixels only, a shift, for people in different places), `--strength`, `--region`; a 33-point `.cube` per clip for CapCut / Premiere / DaVinci, the matched clip (Hald CLUT), `compare.png` and the delta E before and after measured on the result. `references/image-processing.md` section 7b; selftest group 13.
+- `process_audio.py video`: a video's own speech through the voice chain and the master level (-14 LUFS, -1 dBTP) in one step, the picture copied whole. Selftest group 12.
+- `prepare_footage.py --keep`: corrected clips for an editor instead of 9:16 proxies (own shape, size, frame rate, name, sound AAC 320k); refuses to write into the source folder. Selftest group 13.
+
+### Fixed
+- `/cattho` (1.6.0): its `argument-hint` held `ghi chú: ...` unquoted, so the frontmatter was not YAML and Claude Code showed the title instead of the description (the skill did not trigger on words like "cắt thô"). Every command quotes it now; selftest group 15 rejects an unquoted value holding `: ` or ` #`.
+- `prepare_footage.py`: an unreadable clip stopped with a `KeyError`; it now names the file and the reason. `--fix rotate` hid the corners only for 9:16 frames; it now uses the frame's own shape. `image-processing.md` named a `--proxy-height` option that does not exist (`--height`).
+
 ## [1.6.0] - 2026-11-30
 
 ### Added

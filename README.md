@@ -62,6 +62,12 @@ music ─► process_audio ─► suggest_cuts --music ────────�
   out, the last complete take of each line picked, alternates kept; footage without speech kept by its picture (record-button
   head/tail, black, soft, shaking and whip-panning stretches out); a review before encoding; selects + joined rough cuts + a
   cut log (`rough_cut.py`, skill `cattho`).
+- **The rough cut as CapCut projects** (the `/timeline` command): the picks in line order, the silent shots and the other takes as
+  CapCut desktop drafts on the original footage, nothing re-encoded (`rough_cut.py capcut`, `capcut_draft.py`, skill `timeline`).
+- **The editor's commands**, for one job handed over on its own: `/phude` (captions for a finished video: SRT, `.ass`, a burned
+  copy; `burn_captions.py`), `/lamtieng` (clean and level a video's sound; `process_audio.py video`), `/suafootage` (correct raw clips
+  keeping their shape, frame rate and sound; `prepare_footage.py --keep`), `/khopmau` (match clips' colour to a reference clip: a
+  `.cube` LUT for CapCut and matched copies; `match_colour.py`), `/phantich` (take a reference video apart into a recipe).
 - **Rules enforced in code** per playbook: hook within 3 s, scene lengths, runtime (`pacing_checker.py`);
   no footage reused across a batch, counting fast scenes (`footage_overlap_checker.py`).
 - **Word-accurate Vietnamese captions**: timing from Whisper, spelling from the script; karaoke, pop
@@ -227,6 +233,8 @@ Nothing about the video that revealed a technique (client, footage, slogans) is 
 ├── samples/                       Fixtures used by selftest.sh (a product-demo and a real-estate plan, a voice line)
 ├── setup.sh · selftest.sh · requirements.txt · requirements-ocr.txt · .env.example
 ├── skill/cattho/SKILL.md          The /cattho command: rough cut of a folder of raw footage of any kind (installed by setup.sh)
+├── skill/timeline/SKILL.md        The /timeline command: a rough cut as CapCut drafts on the original files (installed by setup.sh)
+├── skill/{phude,lamtieng,suafootage,khopmau,phantich}/SKILL.md   The editor's commands: captions, sound, footage correction, colour match, reference analysis
 └── skill/short-video-editing/
     ├── SKILL.md                   Universal rules and workflow loaded by Claude
     ├── VERSION                    The kit's version (installed and packaged with the skill)
@@ -236,8 +244,8 @@ Nothing about the video that revealed a technique (client, footage, slogans) is 
     │                              typography, layout and motion graphics, captions, sync, footage ingest, voiceover,
     │                              audio and music, audio processing, sound design, before/after, campaign data, Remotion,
     │                              HyperFrames flow, CapCut techniques, adding techniques (how the kit grows), technique
-    │                              backlog, transition pack, subject effects, reference analysis, editor, rough cut
-    ├── scripts/                   doctor, playbook, inspect_footage, contact_sheet, prepare_footage, trim_voice, rough_cut, process_audio,
+    │                              backlog, transition pack, subject effects, reference analysis, editor, rough cut, CapCut timeline
+    ├── scripts/                   doctor, playbook, inspect_footage, contact_sheet, prepare_footage, trim_voice, rough_cut, capcut_draft, burn_captions, match_colour, process_audio,
     │                              make_voiceover, make_sfx, make_music, match_voice_takes, align_captions, suggest_cuts, plan_scenes, pacing_checker,
     │                              footage_overlap_checker, plan_to_project, plan_text, new_remotion_project, project_to_hyperframes,
     │                              analyze_reference (+ ref_measure), montage, mix_report, find_cutaways, find_occluders, reverse_clip, match_cut, skin_check, person_matte, object_cutout, agency_plan, reference_to_plan, layout_check, concept, directions, style_ledger, finish_video,
@@ -246,6 +254,7 @@ Nothing about the video that revealed a technique (client, footage, slogans) is 
     │   ├── edit-plan-template.md  The plan format
     │   ├── grades.json            15 colour looks (5 used by the playbooks, 9 in the library)
     │   ├── techniques.json        The technique catalogue: one card per technique (technique.py checks it against the code)
+    │   ├── capcut/                CapCut draft template (capcut_draft.py fills it)
     │   ├── editor/                The browser editor's page (HTML, CSS, JS; no dependencies)
     │   ├── shot-library.example.json  Shot library format for plan_scenes.py
     │   ├── sfx/                   CC0 sound effects, their sources, the event → sound table

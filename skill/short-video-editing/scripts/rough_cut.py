@@ -14,12 +14,16 @@ cuts. Full method, thresholds and the pitfalls met: references/rough-cut.md. The
     python scripts/rough_cut.py refine     RAW --work WORK           # pass 2: each chosen range transcribed alone, tightened
     python scripts/rough_cut.py review     RAW --work WORK [--sheets] [--person]   # READ THIS before exporting
     python scripts/rough_cut.py export     RAW --work WORK --out OUT [--encoder auto|qsv|nvenc|amf|x264] [--names en|vi]
+    python scripts/rough_cut.py capcut     RAW --work WORK [--name PROJECT] [--names en|vi]   # CapCut drafts on the ORIGINAL files
 
 RAW holds one sub-folder per speaker or subject (or the clips directly). WORK keeps transcripts, look, plan.json, plan.md,
 review.md: put it outside the repo (e.g. $SVK_DATA/jobs/<job>/rough-cut). `--kind silent` needs no transcript. OUT gets, per
 group: 00_ROUGH-CUT_<group>.mp4 (the picks in shooting order), 00_ROUGH-CUT_<group>_VOICE.mp4 (picks whose picture is
 unusable, marked in edits.json), 00_ROUGH-CUT_<group>_BROLL.mp4 (the silent shots), 01_selects/, 02_alternates/, 03_broll/,
 04_voice-only/, and OUT/_log/cut-log.md + .csv (every clip: kept seconds, file, words, why the rest was dropped).
+`capcut` writes the same cut as CapCut drafts instead of files (nothing re-encoded): per group "<PROJECT> <group>" (the picks in
+line order on the main track, voice-only picks in place), "... CANH"/"BROLL" (silent shots) and "... TAKE-PHU"/"ALT" (the other
+takes, line by line); CapCut must be closed (scripts/capcut_draft.py, references/capcut-timeline.md).
 
 edits.json holds the human's decisions after reading plan.md / review.md (all keys optional):
     {"clips": {"SPEAKER/CLIP_A.MP4": [[0.7, 5.5, "drop", "crew-talk"],   # chunks inside a..b are dropped
@@ -75,9 +79,9 @@ CREW = re.compile(r"(anh ơi|kìa anh|hả anh|không anh|được chứ|đợi 
                   r"câu cuối|quay cuối|nói đi|tắt rồi|tắt luôn|kìa trời|lại nhanh|một phút|1 phút|hả\?$|anh\?$|"
                   r"is it rolling|are we rolling|hold on|wait a sec)")
 NAMES = {"en": {"sel": "01_selects", "alt": "02_alternates", "broll": "03_broll", "vo": "04_voice-only", "vo_sfx": "_VOICE",
-                "br_sfx": "_BROLL"},
+                "br_sfx": "_BROLL", "cc_broll": "BROLL", "cc_alt": "ALT"},
          "vi": {"sel": "01_take-chon", "alt": "02_take-phu", "broll": "03_canh-khong-thoai", "vo": "04_giong-doc-khong-hinh",
-                "vo_sfx": "_GIONG-DOC", "br_sfx": "_CANH"}}
+                "vo_sfx": "_GIONG-DOC", "br_sfx": "_CANH", "cc_broll": "CANH", "cc_alt": "TAKE-PHU"}}
 
 # The picture (any footage, with or without speech): measured on a 256 x 256 grey copy at 10 frames a second.
 LOOK_FPS, LOOK_PX = 10, 256
@@ -918,13 +922,50 @@ def cmd_export(a) -> None:
         w = csv.writer(f)
         w.writerow(["speaker", "clip", "role", "line", "in_s", "out_s", "file", "words_or_reason"])
         w.writerows(rows)
+    (log / "source.json").write_text(json.dumps({"raw": str(a.raw.resolve()), "work": str(a.work.resolve()), "names": a.names},
+                                                ensure_ascii=False, indent=1), encoding="utf-8")   # for `capcut` from OUT later
     print(f"wrote {log / 'cut-log.md'}")
+
+
+def cmd_capcut(a) -> None:
+    """The plan as CapCut drafts on the original files: picks (main track), silent shots, other takes."""
+    from capcut_draft import drafts_dir, write
+    plan = load_plan(a.work)
+    names = NAMES[a.names]
+    prefix = a.name or a.raw.resolve().name
+    canvas = [int(x) for x in a.canvas.lower().split("x")] if a.canvas else None
+    out_dir = a.work / "capcut"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    root = drafts_dir(a.drafts)
+    made = []
+    for g, out in plan.items():
+        picks, alts, shots = [], [], []
+        for e in out:
+            src = str(clip_path(a.raw, g, e["clip"]))
+            for p, q in e.get("broll", []):
+                shots.append({"path": src, "in": p, "out": q})
+            for s in e["segments"]:
+                for k, (p, q) in enumerate(s["ranges"]):
+                    (picks if s["role"] == "pick" else alts).append((s["line"], len(picks) + len(alts), k, {"path": src, "in": p, "out": q}))
+        drafts = [(f"{prefix} {g}", [x[3] for x in sorted(picks, key=lambda x: x[:3])], "Picks"),
+                  (f"{prefix} {g} {names['cc_broll']}", shots, "B-roll"),
+                  (f"{prefix} {g} {names['cc_alt']}", [x[3] for x in sorted(alts, key=lambda x: x[:3])] if a.alternates else [], "Alternates")]
+        for name, clips, track in drafts:
+            if not clips:
+                continue
+            tl = {"name": name, "tracks": [{"name": track, "clips": clips}]}
+            if canvas:
+                tl["canvas"] = canvas
+            jf = out_dir / f"{name}.json"
+            jf.write_text(json.dumps(tl, ensure_ascii=False, indent=1), encoding="utf-8")
+            made.append(write(tl, root, a.replace, a.dry_run))
+    print(f"{len(made)} draft(s) {'planned' if a.dry_run else 'written'}; timelines in {out_dir}. Open CapCut: they are in the draft list.")
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("transcribe", "look", "plan", "refine", "review", "export"):
+    for name in ("transcribe", "look", "plan", "refine", "review", "export", "capcut"):
         p = sub.add_parser(name)
         p.add_argument("raw", type=Path, help="raw clips: one sub-folder per speaker/subject, or the clips directly")
         p.add_argument("--work", type=Path, required=True, help="working folder (outside the repo)")
@@ -953,8 +994,17 @@ def main() -> None:
             p.add_argument("--names", default="en", choices=sorted(NAMES), help="folder names (vi = Vietnamese)")
             p.add_argument("--jobs", type=int, default=2, help="files encoded at once (default 2; 4K: use 1)")
             p.add_argument("--force", action="store_true", help="re-encode files that already exist")
+        if name == "capcut":
+            p.add_argument("--name", help="project name, the start of every draft's name (default: RAW's folder name)")
+            p.add_argument("--names", default="en", choices=sorted(NAMES), help="draft name suffixes (vi = Vietnamese)")
+            p.add_argument("--canvas", metavar="WxH", help="e.g. 1080x1920 (default: the footage's own shape, upright)")
+            p.add_argument("--no-alternates", dest="alternates", action="store_false", help="no draft of the other takes")
+            p.add_argument("--drafts", help="CapCut's drafts folder (default: found per OS, or $SVK_CAPCUT_DRAFTS)")
+            p.add_argument("--replace", action="store_true", help="a draft of the same name is moved aside, not refused")
+            p.add_argument("--dry-run", action="store_true", help="print the drafts, write nothing")
     a = ap.parse_args()
-    {"transcribe": cmd_transcribe, "look": cmd_look, "plan": cmd_plan, "refine": cmd_refine, "review": cmd_review, "export": cmd_export}[a.cmd](a)
+    {"transcribe": cmd_transcribe, "look": cmd_look, "plan": cmd_plan, "refine": cmd_refine, "review": cmd_review, "export": cmd_export,
+     "capcut": cmd_capcut}[a.cmd](a)
 
 
 if __name__ == "__main__":

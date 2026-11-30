@@ -86,6 +86,21 @@ Review before encoding: a countdown left, two picks of one line (`dup`), crew ta
 go into `edits.json`, then `plan` + `refine` + `review` again. Exporting first and reviewing after cost an hour of re-encoding
 on the first job. Details: `references/rough-cut.md`.
 
+Editor dựng trong CapCut: gõ `/timeline <thư mục kết quả /cattho>` (hoặc tay: `python3 scripts/rough_cut.py capcut RAW --work $W --name "<dự án>" --names vi`).
+Kết quả là các project CapCut trỏ thẳng vào file gốc (take chọn theo thứ tự câu, cảnh không thoại, take phụ), không encode lại.
+Tắt CapCut trước khi chạy; đừng di chuyển hay đổi tên footage gốc sau đó (CapCut sẽ báo mất file). Chi tiết: `references/capcut-timeline.md`.
+
+### 1d. Các lệnh cho editor (một việc lẻ, không phải cả video)
+| Gõ | Làm gì |
+|---|---|
+| `/phude <video> [kịch bản]` | phụ đề cho video đã dựng: SRT (nhập vào CapCut), `.ass`, bản gắn sẵn chữ (tô từ đang nói) |
+| `/lamtieng <video hoặc file tiếng>` | lọc ồn khi cần, EQ, nén, chuẩn −14 LUFS; video có nhạc nền thì chỉ chuẩn âm lượng |
+| `/suafootage <thư mục>` | cân trắng, sáng, khử nhiễu, chống rung từng clip; giữ khung, fps, tên và tiếng gốc; có ảnh trước/sau |
+| `/khopmau <thư mục> [clip chuẩn]` | khớp màu các clip (hai máy, hai ngày, hai nơi) về một clip chuẩn: file LUT `.cube` nhập vào CapCut và bản clip đã khớp; theo cả khung hoặc theo màu da |
+| `/phantich <video mẫu>` | đo nhịp cắt, chuyển cảnh, chuyển động máy, chữ, màu, âm lượng; viết công thức làm lại bằng kit |
+
+Mỗi lệnh chỉ dùng được từ phiên Claude Code mới sau `./setup.sh`. Máy không nghe được: tiếng và phụ đề phải có người nghe thử.
+
 ### 2. Prepare the footage (correction + colour)
 ```bash
 python3 scripts/new_remotion_project.py ~/renders/batch1 --playbook real-estate --proxies /path/to/clips   # --install the first time (ask first: ~300 MB)

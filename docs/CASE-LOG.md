@@ -166,3 +166,7 @@ lavalier mic, the operator counting "ok, hai, ba" before each take. Unzipped int
 - 1.6.0 (2026-11-30): the user asked for one command for any footage; `/cattho` and `rough_cut.py look` came from it. Re-run on
   this shoot: the same 38 + 26 picks, `review --person` found 12 of the 13 voice-only picks by itself, `look` 3.7 min; a first
   whole-frame motion measure called a presenter laughing and turning "shaky" until the 3 x 3 grid median replaced it.
+- 1.7.0 (2026-11-30): the user asked for `/timeline` into CapCut. Six drafts written from this plan (picks 06:57 and 04:11, silent
+  shots, other takes) on the original 4K files in seconds; CapCut 9.9.0 listed all six with the right durations after a restart.
+  The first template, rebuilt from a hand-made draft of another job, still held that job's file paths (CapCut's proxy list) and a
+  muted main track: caught by scanning the template's strings before commit. Not verified at the time: a draft opened and played.

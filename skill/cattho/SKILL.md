@@ -1,7 +1,7 @@
 ---
 name: cattho
 description: Rough cut ("cắt thô") of a folder of raw video footage of any kind - presenter takes with slates, interviews and talking heads, product / food / property / fashion B-roll, events, travel, music - into selects an editor can cut from. Unpacks archives, measures and transcribes, drops slates, retakes, false starts, crew talk, dead air, shaky / soft / dark / whip-pan stretches and the record-button head and tail, keeps the best take of each line and every usable silent shot, reviews the result by reading and looking before encoding once, and writes a Vietnamese readme. Use when the user types /cattho, or asks to rough-cut, "cắt thô", "lọc take", "chọn take" or "lọc source" raw footage.
-argument-hint: <thư mục source> [thư mục kết quả] [ghi chú: tên người nói, kịch bản, xoá file nén...]
+argument-hint: "<thư mục source> [thư mục kết quả] [ghi chú: tên người nói, kịch bản, xoá file nén...]"
 ---
 
 # /cattho: rough cut of raw footage, any kind
@@ -51,7 +51,8 @@ seconds of each shot, nothing else: no grade, no effects, hard cuts, pauses insi
      `alt` it and `pick` the clean one); a silent shot that is empty, accidental (pocket, floor, lens cap) or the same framing as
      a better one (drop it: `"broll": {"<group>/<clip>": []}`, or set its range by hand).
    Run `plan` + `refine` + `review` again until nothing real is flagged. Minutes here save hours of encoding.
-6. **Export once**: `export SRC --work W --out OUT --names vi` (`--jobs 1` for 4K).
+6. **Export once**: `export SRC --work W --out OUT --names vi` (`--jobs 1` for 4K). The editor cuts in CapCut: offer the `/timeline`
+   command (`rough_cut.py capcut`), the same cut as CapCut projects on the original files, with or instead of the export.
 7. **Verify**: every file's video and audio durations agree; no two outputs share a name; the joined `00_ROUGH-CUT_*` of a
    talk group transcribed again holds no countdown, cue, crew talk or repeated line; a contact sheet of each `_CANH` reel looks
    right. Report any failure as it is.

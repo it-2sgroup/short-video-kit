@@ -114,7 +114,7 @@ taste for glitches.
 |---|---|---|
 | Filters / LUTs | **S** | `assets/grades.json` (natural, bright-interior, warm-food, soft-skin, vivid): one baked 3D LUT per clip with the white balance and exposure steps; the playbook chooses |
 | Adjust: exposure, brightness, contrast, saturation, temperature, tint | **S** | `inspect_footage.py --measure` finds a cast, dark or flat clip, `prepare_footage.py` corrects it from near-neutral pixels (a green bowl fooled grey-world: measured) |
-| Colour match across clips | **S** | `correction: shared`: a BEFORE and an AFTER get the same correction |
+| Colour match across clips | **K** | `match_colour.py` (`/khopmau`): a `.cube` per clip to a reference clip, whole frame or skin; `correction: shared` gives a BEFORE and an AFTER the same correction |
 | HSL, curves, selective colour | **D** | an ffmpeg `curves`/`selectivecolor` step in a `grades.json` look |
 | HDR to SDR | **S** | `prepare_footage.py` tone-maps (iPhone HDR → BT.709) |
 | Denoise, sharpen | **S** | only when dark or very noisy (texture fools the meter); a light unsharp at the end |

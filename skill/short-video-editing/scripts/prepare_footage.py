@@ -4,11 +4,12 @@
     python scripts/prepare_footage.py RAW_CLIPS render/public/clips --playbook real-estate
     python scripts/prepare_footage.py RAW_CLIPS OUT --analysis analysis.json --grade natural --height 1920
     python scripts/prepare_footage.py RAW_CLIPS OUT --fix "CLIP_A:rotate=-1.5,stabilize=on" --fix "CLIP_B:lens=-0.12:0.03"
+    python scripts/prepare_footage.py RAW_CLIPS OUT --keep --grade natural     # corrected clips for an editor (/suafootage)
 
 Per clip, in this order (references/image-processing.md explains each step and its thresholds):
 
   1. tone-map    HLG / PQ (iPhone HDR) to SDR bt709, or the colours come out washed and grey
-  2. frame       scale and centre-crop to 9:16 at --height (2880 default: camera moves to ~1.5x stay sharp)
+  2. frame       scale and centre-crop to 9:16 at --height (2880 default: camera moves to ~1.5x stay sharp); --keep: none
   3. denoise     hqdn3d, light or stronger, when the measurement says grain (dark and noisy)
   4. stabilise   vid.stab two-pass (smoothing 15, optimal zoom so no border shows) when the clip shakes
   5. lens        lenscorrection k1,k2: only by --fix (phones correct their lenses in camera)
@@ -94,10 +95,11 @@ def build_chain(m: dict, fix: dict, grade: dict, gains, gamma, w: int, h: int, s
         f.append(f"lenscorrection=k1={float(k1)}:k2={float(k2 or 0)}"); done.append(f"lens k1={k1} k2={k2 or 0}")
     if fix.get("rotate"):
         a = math.radians(float(fix["rotate"]))
-        z = math.cos(abs(a)) + math.sin(abs(a)) * h / w  # zoom that hides the corners of a rotated 9:16 frame
+        z = math.cos(abs(a)) + math.sin(abs(a)) * max(h / w, w / h)  # zoom that hides the corners of the rotated frame
         f.append(f"rotate={a:.5f}:c=black,scale=ceil(iw*{z:.4f}/2)*2:ceil(ih*{z:.4f}/2)*2,crop={w}:{h}")
         done.append(f"levelled {fix['rotate']}°")
-    f.append(f"fps={m['proxy_fps']}")
+    if m.get("proxy_fps"):
+        f.append(f"fps={m['proxy_fps']}")
     colour = []  # white balance and exposure; with the grade they are baked into one 3D LUT (see colour_lut)
     if gains and fix.get("wb") != "off":
         colour.append(f"colorchannelmixer=rr={gains[0]}:gg={gains[1]}:bb={gains[2]}")
@@ -142,6 +144,9 @@ def main() -> int:
     ap.add_argument("--fix", action="append", default=[], help='per-clip overrides, e.g. "CLIP_A:rotate=-1.5,stabilize=on"')
     ap.add_argument("--slowmo", action="store_true", help="keep 60 fps for 50+ fps sources (for 0.5x slow motion)")
     ap.add_argument("--force", action="store_true", help="rebuild proxies that already exist")
+    ap.add_argument("--keep", action="store_true",
+                    help="corrected clips for an editor, not render proxies: each clip keeps its own shape, size, frame rate, "
+                         "name and sound (AAC 320k); --height and --slowmo are ignored")
     a = ap.parse_args()
 
     pb = playbooks.load(a.playbook) if a.playbook else None
@@ -156,6 +161,8 @@ def main() -> int:
     clips = sorted(p for p in ([a.src] if a.src.is_file() else a.src.rglob("*")) if p.suffix.lower() in VIDEO_EXT)
     if not clips:
         sys.exit(f"no video files in {a.src}")
+    if a.keep and any(c.parent.resolve() == a.dest.resolve() for c in clips):
+        sys.exit("--keep writes clips under their own names: give an output folder other than the source folder")
     known = {c["stem"]: c for c in json.loads(a.analysis.read_text(encoding="utf-8"))["clips"]} if a.analysis else {}
     stab = insp.has_filter("vidstabdetect")
     measures = {}
@@ -165,10 +172,12 @@ def main() -> int:
         if not m or "recommend" not in m:
             print(f"measuring {p.name}")
             m = insp.probe(p)
+            if "error" in m:
+                sys.exit(f"cannot read {p}: {m['error']}")
             m.update(insp.measure(p, m, stab))
         if a.no_correct:
             m = {**m, "recommend": [r for r in m.get("recommend", []) if r == "tonemap"]}
-        m["proxy_fps"] = 60 if a.slowmo and m.get("fps", 0) >= 50 else 30
+        m["proxy_fps"] = None if a.keep else (60 if a.slowmo and m.get("fps", 0) >= 50 else 30)
         measures[stem] = m
 
     w = a.height * 9 // 16
@@ -186,10 +195,11 @@ def main() -> int:
     a.dest.mkdir(parents=True, exist_ok=True)
     prev = a.dest / "corrections.json"
     kept = json.loads(prev.read_text(encoding="utf-8")).get("clips", {}) if prev.is_file() else {}
-    log = {"grade": gname, "correction": "shared" if shared else "per-clip", "height": a.height, "clips": kept}
+    log = {"grade": gname, "correction": "shared" if shared else "per-clip", "height": "source" if a.keep else a.height, "clips": kept}
     for p in clips:
         stem, m = p.stem.upper(), measures[p.stem.upper()]
-        out = a.dest / f"{stem}.mp4"
+        out = a.dest / (f"{p.stem}.mp4" if a.keep else f"{stem}.mp4")
+        cw, ch = (m["width"] // 2 * 2, m["height"] // 2 * 2) if a.keep else (w, a.height)
         if out.exists() and not a.force:
             print(f"keep  {out.name} (exists; --force rebuilds)")
             continue
@@ -207,13 +217,13 @@ def main() -> int:
             want_stab = fix.get("stabilize") == "on" or ("stabilize" in rec and fix.get("stabilize") != "off" and not a.no_correct)
             if want_stab and stab:
                 trf = Path(tmp) / "t.trf"
-                pre = (insp.TONEMAP + "," if m.get("hdr") else "") + f"scale={w}:{a.height}:force_original_aspect_ratio=increase,crop={w}:{a.height}"
+                pre = (insp.TONEMAP + "," if m.get("hdr") else "") + f"scale={cw}:{ch}:force_original_aspect_ratio=increase,crop={cw}:{ch}"
                 run(["ffmpeg", "-hide_banner", "-v", "error", "-y", "-i", str(p), "-an", "-vf",
                      f"{pre},vidstabdetect=result={trf.as_posix()}:shakiness=6:accuracy=12", "-f", "null", "-"])
             elif want_stab:
                 print(f"  ! {p.name}: shake measured but this ffmpeg has no libvidstab; not stabilised")
-            chain, colour, done = build_chain(m, fix if not a.no_correct else {}, grade, gains, gamma, w, a.height, trf)
-            print(f"proxy {p.name} -> {out.name}: " + (", ".join(done) or "no correction") + f"; grade {gname}")
+            chain, colour, done = build_chain(m, fix if not a.no_correct else {}, grade, gains, gamma, cw, ch, trf)
+            print(f"{'clip ' if a.keep else 'proxy'} {p.name} -> {out.name}: " + (", ".join(done) or "no correction") + f"; grade {gname}")
             post = "unsharp=5:5:0.5:5:5:0.0,format=yuv420p"
             if colour[0] or colour[1]:
                 lut = Path(tmp) / "lut.png"
@@ -222,10 +232,11 @@ def main() -> int:
             else:
                 inputs, graph = ["-i", str(p)], f"[0:v]{chain},{post}[out]"
             part = Path(tmp) / out.name  # written aside and moved: a failed encode never leaves a proxy to be "kept"
-            run(["ffmpeg", "-hide_banner", "-v", "error", "-y", *inputs, "-filter_complex", graph, "-map", "[out]", "-an",
-                 "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(part)])
+            sound = ["-map", "0:a:0?", "-c:a", "aac", "-b:a", "320k", "-ar", "48000"] if a.keep else ["-an"]
+            run(["ffmpeg", "-hide_banner", "-v", "error", "-y", *inputs, "-filter_complex", graph, "-map", "[out]", *sound,
+                 "-c:v", "libx264", "-preset", "veryfast", "-crf", "17" if a.keep else "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(part)])
             shutil.move(str(part), out)
-        log["clips"][stem] = {"source": str(p), "fps": m["proxy_fps"], "applied": done, "measured": {
+        log["clips"][stem] = {"source": str(p), "fps": m["proxy_fps"] or m.get("fps"), "applied": done, "measured": {
             k: m.get(k) for k in ("light", "cast", "noise_psnr", "move", "speech", "hdr")}}
     (a.dest / "corrections.json").write_text(json.dumps(log, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"{len(clips)} clip(s) in {a.dest}; corrections.json written. Look at the result: contact_sheet.py {a.dest}")
