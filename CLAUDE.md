@@ -64,6 +64,13 @@ Machine-specific locations are overridable: `SVK_PYTHON` (the venv's python), `W
 (folder holding `faster-whisper-small/`), `SVK_MODEL_DIR` (where `u2net_human_seg.onnx` is looked for first). If drive C: is small, put the venv, model and work folders on
 another drive and set these two variables for the user.
 
+## When the user asks for a rough cut ("cắt thô") of raw takes
+
+`rough_cut.py` (`references/rough-cut.md`): `transcribe` → `plan` → `refine` → `review --sheets` → read `review.md` and **look**
+at the sheets → `edits.json` → again until clean → `export` **once** (`--names vi` for Vietnamese folder names). Never export
+before the review: re-encoding a whole shoot to fix a countdown costs far more than reading a table. Unpacking archives first:
+check every member's size on disk (and the CRC, which Python's `zipfile` checks while reading) before deleting the archives.
+
 ## When the user asks for a video
 
 Follow `docs/WORKFLOW.md` (Vietnamese) and the skill's `SKILL.md`. In short:
@@ -158,6 +165,11 @@ version, with the evidence in that file:
 - `eleven_multilingual_v2` does **not** support Vietnamese. Default is `eleven_turbo_v2_5`.
 - Free ElevenLabs plans can only use `premade` voices (library voices return HTTP 402).
 - `[emotion]` tags only work on `eleven_v3`; other models read them aloud. The scripts strip them.
+- Raw takes with a slate (measured, `references/rough-cut.md`): the operator's "ok, hai, ba" was 15 dB louder than the
+  talent, and Whisper missed the lines after it until the audio was levelled (`dynaudnorm`); an `initial_prompt` made it stop
+  after the countdown; "Bạn" comes back as "Bác", so one number word is not a countdown. Pass-1 word times drift up to 4 s in a
+  70 s take: transcribe each pick again on its own before trusting a cut point. 13 of 64 picks had nobody in frame (voice
+  recorded with the camera on the scenery): only a picture review finds them.
 - Whisper mishears Vietnamese ("túi xách" (handbag) → "tui sách"): captions take **words from the script**,
   **timing from Whisper**. Supplied voice files often differ from the written script — transcribe,
   correct by hand, then align.

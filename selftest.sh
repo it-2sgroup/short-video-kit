@@ -207,6 +207,53 @@ ffmpeg -loglevel error -y -f lavfi -i "aevalsrc=exprs='if(lt(mod(t\,3.2)\,2.4)\,
   && grep -q "| TALK | 3.1" "$TMP/th.md" && "$PY" "$S/pacing_checker.py" "$TMP/th.md" --min 15 >/dev/null 2>&1 \
   && pass "jump cut: pauses removed, scenes carry their source times, talking-head rules pass" || fail "trim_voice --jumpcut / skeleton wrong"
 
+echo "8b. rough_cut.py: slates, retakes, false starts and crew talk out; the last full take picked; export"
+# three takes of a speaker (tone where the words are) and their transcripts written by hand, so no Whisper is needed
+RC="$TMP/rc"; mkdir -p "$RC/raw/SPK" "$RC/work/transcript/SPK"
+for spec in "CLIP_A:6:0.2,1.0;1.5,3.5;4.0,4.6" "CLIP_B:6:0.2,1.0;1.5,4.5" "CLIP_C:8:0.3,1.2;2.5,3.5;4.0,7.0"; do
+  name="${spec%%:*}"; rest="${spec#*:}"; dur="${rest%%:*}"; wins="${rest#*:}"; expr="0"
+  IFS=';' read -ra W <<< "$wins"; for w in "${W[@]}"; do expr="$expr+between(t\,${w%,*}\,${w#*,})"; done
+  ffmpeg -loglevel error -y -f lavfi -i "testsrc=size=180x320:rate=30:d=$dur" -f lavfi -i "aevalsrc='0.4*sin(2*PI*220*t)*($expr)':d=$dur:s=48000" \
+    -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest "$RC/raw/SPK/$name.mp4" 2>/dev/null
+done
+"$PY" - "$RC/work/transcript/SPK" <<'PYEOF'
+import json, sys
+from pathlib import Path
+def seg(text, a, b):
+    ws = text.split(); step = (b - a) / len(ws)
+    return {"start": a, "end": b, "text": text, "words": [{"w": w, "s": round(a + i * step, 3), "e": round(a + (i + 1) * step, 3), "p": 0.9} for i, w in enumerate(ws)]}
+takes = {"CLIP_A.mp4": (6, [seg("ok hai ba", 0.2, 1.0), seg("chỉ cần một chiếc máy tính", 1.5, 3.5), seg("lại luôn", 4.0, 4.6)]),
+         "CLIP_B.mp4": (6, [seg("ok hai ba", 0.2, 1.0), seg("chỉ cần một chiếc máy tính là có ngay phần mềm", 1.5, 4.5)]),
+         "CLIP_C.mp4": (8, [seg("anh ơi tắt luôn đi", 0.3, 1.2), seg("xin chào các bạn", 2.5, 3.5),
+                            seg("xin chào các bạn hôm nay mình giới thiệu tính năng mới", 4.0, 7.0)])}
+for clip, (dur, segs) in takes.items():
+    Path(sys.argv[1], clip + ".json").write_text(json.dumps({"clip": clip, "group": "SPK", "duration": dur, "segments": segs}), encoding="utf-8")
+PYEOF
+"$PY" "$S/rough_cut.py" plan "$RC/raw" --work "$RC/work" >/dev/null 2>&1 && "$PY" - "$RC/work/plan.json" <<'PYEOF' \
+  && pass "slate, 'lại luôn' take, crew talk and false start dropped; the full take picked, its cut after the countdown" \
+  || fail "rough_cut.py plan made the wrong picks"
+import json, sys
+p = {e["clip"]: e for e in json.load(open(sys.argv[1], encoding="utf-8"))["SPK"]}
+st = lambda c: [x["status"] for x in p[c]["chunks"]]
+picks = [(c, s) for c, e in p.items() for s in e["segments"] if s["role"] == "pick"]
+b = [s for c, s in picks if c == "CLIP_B.mp4"]
+ok = (not p["CLIP_A.mp4"]["segments"] and "ng-retake" in st("CLIP_A.mp4")
+      and st("CLIP_C.mp4")[:2] == ["crew-talk", "ng-restart"] and len(picks) == 2 and len(b) == 1
+      and 1.0 + 0.1 <= b[0]["ranges"][0][0] <= 1.5 and 4.5 <= b[0]["ranges"][0][1] <= 5.0
+      and [s["ranges"][0][0] for c, s in picks if c == "CLIP_C.mp4"][0] >= 3.5)
+sys.exit(0 if ok else 1)
+PYEOF
+printf '{"voice_only": {"SPK": ["CLIP_C"]}}' > "$RC/edits.json"
+"$PY" "$S/rough_cut.py" plan "$RC/raw" --work "$RC/work" --edits "$RC/edits.json" >/dev/null 2>&1 \
+  && "$PY" "$S/rough_cut.py" review "$RC/raw" --work "$RC/work" --sheets >/dev/null 2>&1 \
+  && "$PY" "$S/rough_cut.py" export "$RC/raw" --work "$RC/work" --out "$RC/out" --encoder x264 >/dev/null 2>&1 \
+  && [[ -f "$RC/out/SPK/01_selects/L001_CLIP_B.mp4" && -f "$RC/out/SPK/04_voice-only/L002_CLIP_C.mp4" && -f "$RC/work/review_SPK.png" ]] \
+  && grep -q "CLIP_A | - | - " "$RC/out/_log/cut-log.md" \
+  && "$PY" -c "import subprocess,sys; d=lambda f: float(subprocess.run(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',f],capture_output=True,text=True).stdout); \
+sys.exit(0 if abs(d(sys.argv[1]) - d(sys.argv[2])) < 0.1 else 1)" "$RC/out/SPK/00_ROUGH-CUT_SPK.mp4" "$RC/out/SPK/01_selects/L001_CLIP_B.mp4" \
+  && pass "review sheet, selects, voice-only take apart, rough cut = the picks, log names the dropped clip" \
+  || fail "rough_cut.py review/export output wrong"
+
 echo "9. contact_sheet.py"
 printf '{"scenes":[{"start":0,"end":1.5},{"start":1.5,"end":3.0}]}' > "$TMP/mini.json"
 "$PY" "$S/contact_sheet.py" "$TMP/clip.mp4" --project "$TMP/mini.json" --out "$TMP/sheet.png" 2>&1 | grep -q "3 frames" \

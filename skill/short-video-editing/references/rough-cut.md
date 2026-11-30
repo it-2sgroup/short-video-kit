@@ -1,0 +1,112 @@
+# Rough cut of raw talking takes (selects)
+
+A shoot where someone talks to camera comes back as dozens or hundreds of clips: each starts with a slate ("ok, two,
+three"), many end with "again", some are false starts, some are talk with the crew, some were filmed with the camera
+pointing elsewhere. The rough cut is the editor's first pass: **which take of each line, which seconds of it, nothing
+else.** It is not the fine cut: pauses between thoughts stay, nothing is graded, there are no effects, cuts are hard.
+
+`scripts/rough_cut.py` does it in five steps. Reading what it wrote (steps 3 and 4) is part of the job: the rules find
+almost everything, the human eye finds the rest, and it costs minutes before encoding, hours after.
+
+## 1. The steps
+
+```bash
+W=$SVK_DATA/jobs/<job>/work/rough-cut                     # outside the repo
+python scripts/rough_cut.py transcribe RAW --work $W      # Whisper per clip (levelled audio, no prompt): ~1 min of CPU per 5 min of footage
+python scripts/rough_cut.py plan RAW --work $W            # pass 1: the rules below -> plan.json, plan.md
+python scripts/rough_cut.py refine RAW --work $W          # pass 2: each pick transcribed alone, tightened only where justified
+python scripts/rough_cut.py review RAW --work $W --sheets # review.md (words + flags per pick) and review_<speaker>.png (3 frames per pick)
+#   read review.md and LOOK at the sheets; write edits.json; run plan + refine + review again until nothing is flagged
+python scripts/rough_cut.py export RAW --work $W --out OUT [--names vi]   # encode ONCE: hardware encoder when one opens
+```
+
+`RAW` holds one sub-folder per speaker (or the clips directly). Out, per speaker: `00_ROUGH-CUT_<speaker>.mp4` (the picks
+in shooting order), `00_ROUGH-CUT_<speaker>_VOICE.mp4` (voice-only picks), `01_selects/` (one file per line: `L###_<clip>`,
+`_a`/`_b` when a long pause split it, `_t1`/`_t2` when one clip holds two takes of the line), `02_alternates/`, `03_broll/`, `04_voice-only/`, and `_log/cut-log.md` + `.csv`
+(every clip: seconds kept, file, words, why the rest was dropped). `--names vi` gives the folders Vietnamese names
+(`01_take-chon`, `02_take-phu`, `03_canh-khong-thoai`, `04_giong-doc-khong-hinh`).
+
+Without a script the order is the shooting order. With one, the editor reorders the selects; the line numbers make that
+quick.
+
+## 2. The rules (pass 1, per clip)
+
+| Rule | How it is found | Status in plan.md |
+|---|---|---|
+| Slate / countdown | A Whisper segment that starts with cue words containing two numbers ("ok hai ba", "2, 3") or ok / action; also two number words inside the first 10 words of a line | `cue` |
+| Director's cue, retake called | "lại luôn", "lại đi", "làm lại", "cắt", "again", "cut" at the end of a line or right after it | `ng-retake` |
+| False start | A unit whose opening (4 words) comes again within the next 3 units, and what follows is not shorter; then the scan jumps to the retake, so a retake is never marked by a later unit | `ng-restart` |
+| Fragment | A short piece that only repeats the opening of an earlier complete take in the same clip | `ng-fragment` |
+| Stutter at the head | The same word pair twice within 4 words ("chưa đến chưa đến") | `stumble` |
+| Crew talk | A line of at most 12 words matching crew phrases ("anh ơi", "đợi em", "tắt luôn", a question to "anh") | `crew-talk` |
+| Scraps | Fewer than 4 words | `short` |
+| Dead air | A pause longer than 1.6 s inside a take splits it (two ranges); shorter pauses stay | — |
+
+Each kept stretch gets handles: 0.30 s before, 0.45 s after, snapped outward to where the voice energy really starts and
+ends (floor + 8 dB, at most 0.5 s / 0.8 s), but never closer than 0.12 s to a dropped neighbour (the handle once put
+"three" of the countdown back in front of every line).
+
+**Takes of one line:** consecutive segments (within six lines) whose words match (ratio ≥ 0.45 on the whole, or the first
+six words) are takes of one line. The pick is the **last** take with at least 80 % of the most complete take's words (the
+director stops when it is right), counting distinct word pairs so a phrase said three times does not win. A lone remark
+under 8 words is an alternate, not a pick.
+
+**Pass 2 (`refine`):** each pick is transcribed again on its own. Whisper on a 10 s range times words far better than on a
+70 s clip (pass-1 word times drifted by up to 4 s in long takes). The same rules run, but a cut only moves where pass 2
+found something to drop (a slate, a retake, crew talk). Whisper hearing nothing is not a reason to cut: unconditional
+tightening cut 3.7 s of real speech off one take.
+
+## 3. Review before export (the step that saves the hours)
+
+`review.md` lists every pick with its words and flags: `count` (still starts with a countdown), `cue` (ends with ok /
+again), `dup Lnnn` (the same words as another pick, whole text ratio ≥ 0.55 at a similar length: two takes of one line both
+picked), `crew?`. Measured: two takes of one opening line scored 0.58, while versions of a shared CTA (the same
+opening sentence, "Text A…", continued differently for different videos) scored at most 0.47 on the whole text but up to 0.90 on the first six words, so only the
+whole text is used. Takes Whisper heard very differently (0.22-0.29) are found by nobody but the reader: read the picks of
+each opening line side by side. `--sheets` writes three frames per pick: **look** for picks with nobody in frame
+(camera on the river, an empty chair, a lens covered): their voice is usable, their picture is not: `voice_only`.
+
+Then put the decisions in `edits.json` (format in the script's help) and run `plan`, `refine`, `review` again:
+
+| Seen in review | edits.json |
+|---|---|
+| Crew talk the rules missed | `"clips": {"SPK/CLIP.MP4": [[a, b, "drop", "crew-talk"]]}` (drops chunks inside a..b) |
+| A false start inside one long line | `[[a, b, "trim", start_word_time, null]]`: get the word time from pass 2's transcript |
+| Two picks of one line | `[[a, b, "alt"]]` on the one to demote |
+| A take of a different line lost to grouping | `[[a, b, "pick"]]` |
+| Nobody in frame | `"voice_only": {"SPK": ["CLIP"]}` |
+| A silent shot worth keeping | `"broll": {"SPK/CLIP.MP4": [0.0, 3.9, "note"]}` |
+
+## 4. Measured on a real shoot (two speakers, 164 clips, 49 min, Sony XAVC 1080p59.94 vertical)
+
+- **Level the audio before Whisper.** The slate (the operator, near the camera) was −15 dB, the talent on the lavalier
+  −30 dB; Whisper normalises per 30 s window and missed whole lines after the countdown. `dynaudnorm` (in `NORM_AF`)
+  fixed it.
+- **No initial prompt.** With a prompt of product words, Whisper transcribed "ok, hai, ba" and stopped (a 14 s take came
+  back as three words). Without a prompt the line came back. `--prompt` exists; use it only if a test clip proves it helps.
+- **Decode with ffmpeg, not faster-whisper's PyAV path:** an older PyAV raised `open() got an unexpected keyword argument
+  'metadata_errors'`; the script always feeds Whisper an array decoded by ffmpeg.
+- **Whisper `small` misspells Vietnamese** ("phòng mềm" for "phần mềm"): good enough to find and group lines, never
+  captions. Two takes of one line were twice heard too differently to group (fixed in review with `alt`).
+- **"Bác" alone is not a countdown word**: Whisper writes "Bạn" (you) as "Bác"; treating it as "ba" (three) cut the first
+  word of lines. A countdown needs two number words.
+- **Voice-only picks:** 13 of 64 picks had nobody in frame (voice-over recorded with the camera on the scenery, a covered
+  lens). Words cannot find them; only the review sheet does.
+- **Encode once.** The first run exported everything, then reviewed, three times: about an hour of encoding thrown away.
+  Review on the plan costs minutes. `export` uses Intel QSV / NVENC / AMF when one really opens (tested with a 0.2 s
+  encode, since being listed by ffmpeg is not enough), else x264 CRF 16 `fast`.
+- Timing with the tool (16-core CPU, Intel QSV): `plan` 1 min, `refine` seconds when pass 2 exists (about 3 min to
+  transcribe 64 picks), `review --sheets` 45 s, `export` about 10 min for 173 files and 27 min of output plus the joined cuts
+  (x264 CRF 16 took 20-25 min for the same). Transcribing 49 min of raw: about 10 min.
+- One clip can hold two takes of one line (two alternates): they are numbered `_t1`, `_t2`; before that, the second
+  silently overwrote the first, and two encoders writing one file crashed the export. `export` now refuses to start if two
+  ranges would write the same file.
+- Result: 25 min of raw per speaker → 4-7 min of picks; the dropped material was mostly slates, retakes and the walk
+  in/out of frame.
+
+## 5. What it does not do
+
+- It does not listen. "The last complete take" is a rule about words, not performance; say so, and leave alternates.
+- It does not judge focus or shake: a pick may contain a short soft or shaky stretch (`inspect_footage.py --measure`
+  measures shake per clip).
+- It does not know the script's order: with a script, reorder the selects to it.

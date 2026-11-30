@@ -71,6 +71,19 @@ the `reference` playbook: `reference_to_plan.py ref/report.json --out edit-plan.
 into a plan (footage cells `[CLIP]`/`[s]` and the words are yours; a cell marked "look" is something the tool could not decide), then `pacing_checker.py edit-plan.md --reference ref/report.json`. Text slots are `textbox` rows (the sample's box, measured wrapping); `plan_to_project.py` prints a layout check (overlaps, captions, head, right rail).
 The logo and the product the client puts on a card belong to the client: ask for the vector file and for consent. Do not use the sample video's music or footage.
 
+### 1c. Raw talking takes → a rough cut ("cắt thô")
+```bash
+W=$SVK_DATA/jobs/<job>/work/rough-cut
+python3 scripts/rough_cut.py transcribe RAW --work $W          # RAW = one sub-folder per speaker
+python3 scripts/rough_cut.py plan RAW --work $W [--edits edits.json]
+python3 scripts/rough_cut.py refine RAW --work $W
+python3 scripts/rough_cut.py review RAW --work $W --sheets      # read review.md, LOOK at review_<speaker>.png
+python3 scripts/rough_cut.py export RAW --work $W --out OUT --names vi   # once, after the review is clean
+```
+Review before encoding: a countdown left, two picks of one line (`dup`), crew talk, a pick with nobody in frame (`voice_only`)
+go into `edits.json`, then `plan` + `refine` + `review` again. Exporting first and reviewing after cost an hour of re-encoding
+on the first job. Details: `references/rough-cut.md`.
+
 ### 2. Prepare the footage (correction + colour)
 ```bash
 python3 scripts/new_remotion_project.py ~/renders/batch1 --playbook real-estate --proxies /path/to/clips   # --install the first time (ask first: ~300 MB)

@@ -5,6 +5,11 @@ Versions follow [Semantic Versioning](https://semver.org/): the number lives in 
 MAJOR: a plan, `project.json` or script interface changes in a way that breaks existing plans. MINOR: a new playbook,
 technique, script or option. PATCH: a fix or a documentation change. Releasing: see "Releasing a version" in `README.md`.
 
+## [1.5.0] - 2026-11-29
+
+### Added
+- `scripts/rough_cut.py`: the rough cut (selects) of raw talking takes, from one sub-folder per speaker: `transcribe` (Whisper on levelled audio, no prompt), `plan` (slate/countdown, retakes, false starts, fragments, head stutters, crew talk and dead air out; handles snapped to the voice and kept 0.12 s off dropped neighbours; the takes of each line grouped and the last complete one picked), `refine` (each pick transcribed alone and tightened only where something is dropped), `review` (words and flags per pick, `--sheets` three frames per pick to find picks with nobody in frame), `export` (selects, alternates, b-roll, voice-only picks, the joined rough cut and a cut log; Intel QSV / NVENC / AMF when one really opens, else x264). The human's decisions go in `edits.json`. `references/rough-cut.md` (rules, thresholds, the review, pitfalls measured on a 164-clip shoot); selftest group 8b.
+
 ## [1.4.1] - 2026-11-29
 
 ### Added

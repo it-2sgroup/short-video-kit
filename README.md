@@ -58,6 +58,8 @@ music ─► process_audio ─► suggest_cuts --music ────────�
   an expander; music levelling; a −14 LUFS / −1 dBTP master with a phone copy (`process_audio.py`).
 - **Cutting**: on pauses of the voice or on beats of the music (built-in beat detection), jump cuts for
   talking heads, speed changes and speed ramps (`suggest_cuts.py`, `trim_voice.py --jumpcut`).
+- **Rough cut of raw takes** ("cắt thô"): slates, retakes, false starts and crew talk out, the last complete take of each
+  line picked, alternates kept, a review before encoding, selects + a joined rough cut + a cut log (`rough_cut.py`).
 - **Rules enforced in code** per playbook: hook within 3 s, scene lengths, runtime (`pacing_checker.py`);
   no footage reused across a batch, counting fast scenes (`footage_overlap_checker.py`).
 - **Word-accurate Vietnamese captions**: timing from Whisper, spelling from the script; karaoke, pop
@@ -231,8 +233,8 @@ Nothing about the video that revealed a technique (client, footage, slogans) is 
     │                              typography, layout and motion graphics, captions, sync, footage ingest, voiceover,
     │                              audio and music, audio processing, sound design, before/after, campaign data, Remotion,
     │                              HyperFrames flow, CapCut techniques, adding techniques (how the kit grows), technique
-    │                              backlog, transition pack, subject effects, reference analysis, editor
-    ├── scripts/                   doctor, playbook, inspect_footage, contact_sheet, prepare_footage, trim_voice, process_audio,
+    │                              backlog, transition pack, subject effects, reference analysis, editor, rough cut
+    ├── scripts/                   doctor, playbook, inspect_footage, contact_sheet, prepare_footage, trim_voice, rough_cut, process_audio,
     │                              make_voiceover, make_sfx, make_music, match_voice_takes, align_captions, suggest_cuts, plan_scenes, pacing_checker,
     │                              footage_overlap_checker, plan_to_project, plan_text, new_remotion_project, project_to_hyperframes,
     │                              analyze_reference (+ ref_measure), montage, mix_report, find_cutaways, find_occluders, reverse_clip, match_cut, skin_check, person_matte, object_cutout, agency_plan, reference_to_plan, layout_check, concept, directions, style_ledger, finish_video,

@@ -143,3 +143,23 @@ docs/PROMPT-VIDEO.md (sections 2–6).
 | "ai voice audio" (AI voice audio) | An AI voice: which plan? ElevenLabs' free plan is not for commercial use; posting to a real channel is commercial use. AI footage also needs an "AI-generated content" label. | Write down where each thing comes from in section B; Claude puts it in the publishing checklist. |
 | "Áp dụng mọi kỹ thuật … tuyệt đối không được lỗi" (Apply every technique … there must absolutely be no errors) | Not checkable, and "every technique" can be overused (the kit says to use what the playbook says, not everything). | Replace with measurable criteria (section E) and the sample-then-multiply workflow. |
 | "Bắt đầu làm đi!!!" (Start now!!!) together with "nghiên cứu kĩ trước" (research carefully first) | Two requests pulling in opposite directions: both take inventory and start right away. | Section F: the inventory and the budget are steps 1–2 (no waiting), stopping only at the listed conditions. |
+
+---
+
+## Rough cut of a two-presenter shoot (Sismo AUTONUOI, 2026-11-29)
+
+Source: 14 Google Drive zip parts (26 GB) of Sony XAVC 1080p59.94 vertical takes, already split by presenter (Nguyệt 83 clips /
+25 min, Yến 81 clips / 24 min): presenters holding a laptop and reading lines about the Auto nuôi Facebook automation tool,
+lavalier mic, the operator counting "ok, hai, ba" before each take. Unzipped into `D:\Source video thô Sismo\source 2\autonuoi`
+(sizes and CRC checked, then the zips deleted at the user's request), rough cut into `...\autonuoi-cattho`.
+
+- Result: Nguyệt 4:15 on camera + 2:41 voice-only, Yến 3:26 + 0:44; 8 clips dropped whole (retakes, crew talk, a camera carried
+  around with a mic test). C4485/C4486 (Nguyệt) are a different script (an English-learning app), kept in her voice-only file.
+- It took about 2.5 hours; it should take 40 minutes. Lost: Whisper restarted three times (PyAV `metadata_errors`, an
+  `initial_prompt` that stopped transcription after the countdown, the countdown 15 dB louder than the talent), and the whole shoot
+  was encoded three times because each review of the exported rough cut found more (countdowns let back in by the handles, two
+  picks of one line, crew talk, a 4 s drift of pass-1 word times in a long take). The user asked why it took two hours; the
+  answer and the fix became `rough_cut.py` with `review` before `export` (1.5.0).
+- 13 of 64 picks had nobody in frame (camera on the river, the railing, an empty chair, a covered lens): only the contact sheets
+  showed it; they went to a voice-only folder.
+- Not verified: nobody listened to compare performances between takes; Whisper `small` text in the log is misspelt.
