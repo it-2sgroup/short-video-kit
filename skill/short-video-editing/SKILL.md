@@ -142,12 +142,14 @@ was researched but not built is in `references/technique-backlog.md`), never fak
 `references/agency-pitch-recipe.md`, step by step. The sample's logo, and any customer work shown on its cards, belong to their owners: ask for the vector
 logo and for consent. Do not copy the sample's music, footage or typeface; the case itself (client, dates, numbers) goes in `docs/CASE-LOG.md`, never in the skill.
 
-### 1c. Raw takes to a rough cut ("cắt thô", selects)
+### 1c. Raw footage to a rough cut ("cắt thô", selects, the `/cattho` command)
 
-A folder of raw talking takes (one sub-folder per speaker) and a request for a rough cut: `rough_cut.py transcribe`, `plan`,
-`refine`, `review --sheets`, then **read `review.md` and look at the sheets** (countdowns left, two picks of one line, crew
-talk, nobody in frame = `voice_only`), fix with `edits.json`, and only then `export` (once; a hardware encoder when one
-opens). Work folder outside the repo. Report the picks, what was dropped and why (`_log/cut-log.md`), the voice-only picks,
+A folder of raw footage (one sub-folder per speaker or subject) and a request for a rough cut: the `cattho` skill (`/cattho`)
+runs the whole loop. By hand: `rough_cut.py transcribe` and `look` (at the same time), `plan` (`--kind silent` for footage
+nobody talks in: product, food, property B-roll, events, music), `refine`, `review --sheets --person`, then **read
+`review.md` and look at the sheets** (countdowns left, two picks of one line, crew talk, nobody in frame = `voice_only`,
+`soft`/`shaky` picks, empty or repeated silent shots), fix with `edits.json`, and only then `export` (once; a hardware
+encoder when one opens). Work folder outside the repo. Report the picks, what was dropped and why (`_log/cut-log.md`), the voice-only picks,
 and that nobody listened to compare performances. Rules, thresholds and pitfalls: `references/rough-cut.md`.
 
 ### 2. Prepare the footage
@@ -303,7 +305,7 @@ Read as the task requires, not all at once.
 | `references/reference-analysis.md` | Reading `analyze_reference.py`'s report: what each key means, its thresholds, what is measured and what Claude must read from the evidence images. |
 | `references/editor.md` | Fixing a project by hand in the browser: `editor.py`, the timeline, what is saved where. |
 | `references/agency-pitch-recipe.md` | A service or agency pitch, or any "recreate this sample" job where a presenter talks to camera and the voice is cut from their takes: every step, tool and flag, and the pitfalls met. |
-| `references/rough-cut.md` | Raw talking takes to a rough cut (selects): `rough_cut.py`'s steps, the rules (slate, retake, false start, crew talk, last full take), the review before export, `edits.json`, pitfalls measured. |
+| `references/rough-cut.md` | Raw footage to a rough cut (selects; talking takes and silent shots): `rough_cut.py`'s steps, the rules (slate, retake, false start, crew talk, last full take), the review before export, `edits.json`, pitfalls measured. |
 | `references/policy.md` | **Before any batch or any footage that is not the user's own**: originality, duplicates, Douyin, how many videos footage supports. |
 | `references/claims-and-compliance.md` | Writing any script or on-screen claim; category law (real estate, food, cosmetics, finance); before/after rules; the rewrite table. |
 | `references/platforms.md` | TikTok vs Reels vs Shorts: formats, safe zones, ranking signals, music by platform, the publishing checklist. |

@@ -71,13 +71,15 @@ the `reference` playbook: `reference_to_plan.py ref/report.json --out edit-plan.
 into a plan (footage cells `[CLIP]`/`[s]` and the words are yours; a cell marked "look" is something the tool could not decide), then `pacing_checker.py edit-plan.md --reference ref/report.json`. Text slots are `textbox` rows (the sample's box, measured wrapping); `plan_to_project.py` prints a layout check (overlaps, captions, head, right rail).
 The logo and the product the client puts on a card belong to the client: ask for the vector file and for consent. Do not use the sample video's music or footage.
 
-### 1c. Raw talking takes → a rough cut ("cắt thô")
+### 1c. Raw footage → a rough cut ("cắt thô", lệnh `/cattho`)
+Gõ `/cattho <thư mục source>` là đủ: skill `cattho` chạy toàn bộ vòng dưới đây cho mọi loại footage. Làm tay:
 ```bash
-W=$SVK_DATA/jobs/<job>/work/rough-cut
-python3 scripts/rough_cut.py transcribe RAW --work $W          # RAW = one sub-folder per speaker
-python3 scripts/rough_cut.py plan RAW --work $W [--edits edits.json]
+W=$SVK_DATA/jobs/<job>/rough-cut
+python3 scripts/rough_cut.py transcribe RAW --work $W          # RAW = one sub-folder per speaker / subject (skip when nobody talks)
+python3 scripts/rough_cut.py look RAW --work $W                # the picture of every clip, beside transcribe
+python3 scripts/rough_cut.py plan RAW --work $W [--edits edits.json] [--kind silent]
 python3 scripts/rough_cut.py refine RAW --work $W
-python3 scripts/rough_cut.py review RAW --work $W --sheets      # read review.md, LOOK at review_<speaker>.png
+python3 scripts/rough_cut.py review RAW --work $W --sheets --person   # read review.md, LOOK at review_<group>.png and _broll.png
 python3 scripts/rough_cut.py export RAW --work $W --out OUT --names vi   # once, after the review is clean
 ```
 Review before encoding: a countdown left, two picks of one line (`dup`), crew talk, a pick with nobody in frame (`voice_only`)

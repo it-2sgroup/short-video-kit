@@ -1,22 +1,25 @@
 #!/usr/bin/env python3
-"""Rough cut (selects) of raw talking takes: which take of each line, which seconds of it, nothing else.
+"""Rough cut (selects) of raw footage of any kind: which take of each line, which seconds of each shot, nothing else.
 
-An editor's rough cut of a shoot where someone talks to camera: drop the slate/countdown ("ok, two, three"), the
-director's "again", false starts, talk with the crew between takes, the dead air before and after; keep each line's best
-take (the last complete one) with a little handle on both sides, and keep the other takes of the line as alternates.
-No grade, no effects, hard cuts. Full method, thresholds and the pitfalls met: references/rough-cut.md.
+An editor's rough cut. Where someone talks to camera: drop the slate/countdown ("ok, two, three"), the director's "again",
+false starts, talk with the crew between takes, the dead air before and after; keep each line's best take (the last
+complete one) with a little handle on both sides, and keep the other takes of the line as alternates. Where nobody talks
+(product, food, property B-roll; events, travel, music): keep every usable stretch of picture, dropping the record-button
+head and tail, black or blown frames, soft (focus hunting), shaking and whip-panning stretches. No grade, no effects, hard
+cuts. Full method, thresholds and the pitfalls met: references/rough-cut.md. The /cattho skill runs the whole loop.
 
     python scripts/rough_cut.py transcribe RAW --work WORK           # Whisper, one JSON per clip (WORK/transcript/)
-    python scripts/rough_cut.py plan       RAW --work WORK [--edits edits.json]
+    python scripts/rough_cut.py look       RAW --work WORK [--jobs 4]   # the picture, every clip (WORK/look/); run it beside transcribe
+    python scripts/rough_cut.py plan       RAW --work WORK [--edits edits.json] [--kind auto|talk|silent]
     python scripts/rough_cut.py refine     RAW --work WORK           # pass 2: each chosen range transcribed alone, tightened
-    python scripts/rough_cut.py review     RAW --work WORK [--sheets]   # READ THIS before exporting: text + pictures of the picks
+    python scripts/rough_cut.py review     RAW --work WORK [--sheets] [--person]   # READ THIS before exporting
     python scripts/rough_cut.py export     RAW --work WORK --out OUT [--encoder auto|qsv|nvenc|amf|x264] [--names en|vi]
 
-RAW holds one sub-folder per speaker (or the clips directly). WORK keeps transcripts, plan.json, plan.md, review.md: put it
-outside the repo (e.g. $SVK_DATA/jobs/<job>/work/rough-cut). OUT gets, per speaker: 00_ROUGH-CUT_<speaker>.mp4 (the picks
-in shooting order), 00_ROUGH-CUT_<speaker>_VOICE.mp4 (picks whose picture is unusable, marked in edits.json), 01_selects/,
-02_alternates/, 03_broll/, 04_voice-only/, and OUT/_log/cut-log.md + .csv (every clip: kept seconds, file, words, why the
-rest was dropped).
+RAW holds one sub-folder per speaker or subject (or the clips directly). WORK keeps transcripts, look, plan.json, plan.md,
+review.md: put it outside the repo (e.g. $SVK_DATA/jobs/<job>/rough-cut). `--kind silent` needs no transcript. OUT gets, per
+group: 00_ROUGH-CUT_<group>.mp4 (the picks in shooting order), 00_ROUGH-CUT_<group>_VOICE.mp4 (picks whose picture is
+unusable, marked in edits.json), 00_ROUGH-CUT_<group>_BROLL.mp4 (the silent shots), 01_selects/, 02_alternates/, 03_broll/,
+04_voice-only/, and OUT/_log/cut-log.md + .csv (every clip: kept seconds, file, words, why the rest was dropped).
 
 edits.json holds the human's decisions after reading plan.md / review.md (all keys optional):
     {"clips": {"SPEAKER/CLIP_A.MP4": [[0.7, 5.5, "drop", "crew-talk"],   # chunks inside a..b are dropped
@@ -24,7 +27,8 @@ edits.json holds the human's decisions after reading plan.md / review.md (all ke
                                       [21.9, 24.3, "alt"],               # keep, but only as an alternate
                                       [58.0, 70.0, "pick"]]},            # keep as a pick even if another take wins
      "voice_only": {"SPEAKER": ["CLIP_B"]},          # nobody in frame: the voice is usable, the picture is not
-     "broll": {"SPEAKER/CLIP_C.MP4": [0.0, 3.9, "silent cutaway"]},
+     "broll": {"SPEAKER/CLIP_C.MP4": [0.0, 3.9, "silent cutaway"],   # or a list of [a, b, note]; [] = no shot from this clip
+               "SPEAKER/CLIP_E.MP4": []},
      "notes": {"SPEAKER/CLIP_D.MP4": "camera carried, mic test"}}
 
 Needs ffmpeg/ffprobe; transcribe/refine need faster-whisper (the kit's venv) and the Whisper model (WHISPER_MODEL_DIR,
@@ -70,9 +74,20 @@ RETAKE = re.compile(r"\b(lại luôn|lại đi|lại nha|lại nhé|làm lại|q
 CREW = re.compile(r"(anh ơi|kìa anh|hả anh|không anh|được chứ|đợi em|đợi xí|để xí|em xin|đúng rồi anh|tiếp luôn|tiếp quay|"
                   r"câu cuối|quay cuối|nói đi|tắt rồi|tắt luôn|kìa trời|lại nhanh|một phút|1 phút|hả\?$|anh\?$|"
                   r"is it rolling|are we rolling|hold on|wait a sec)")
-NAMES = {"en": {"sel": "01_selects", "alt": "02_alternates", "broll": "03_broll", "vo": "04_voice-only", "vo_sfx": "_VOICE"},
+NAMES = {"en": {"sel": "01_selects", "alt": "02_alternates", "broll": "03_broll", "vo": "04_voice-only", "vo_sfx": "_VOICE",
+                "br_sfx": "_BROLL"},
          "vi": {"sel": "01_take-chon", "alt": "02_take-phu", "broll": "03_canh-khong-thoai", "vo": "04_giong-doc-khong-hinh",
-                "vo_sfx": "_GIONG-DOC"}}
+                "vo_sfx": "_GIONG-DOC", "br_sfx": "_CANH"}}
+
+# The picture (any footage, with or without speech): measured on a 256 x 256 grey copy at 10 frames a second.
+LOOK_FPS, LOOK_PX = 10, 256
+HEAD, TAIL = 0.5, 0.7    # the press of the record button and the reach to stop it
+MIN_SHOT = 1.5           # a usable stretch shorter than this is not a shot
+DARK, BLOWN = 0.07, 0.93 # mean luma: lens covered / black, or blown out
+SOFT = 0.45              # detail under this share of the clip's own 90th percentile: focus hunting or motion blur
+WHIP = 0.08              # the frame moves more than 8 % of its width in 1/10 s: a whip pan, unusable
+SHAKE = 0.012            # mean jerk (motion minus its 1 s average) over 1 s, in frame widths per 1/10 s
+BAD = {"D": "dark", "B": "blown", "S": "soft", "W": "whip", "J": "shaky", "E": "head/tail"}
 
 
 # ---------------------------------------------------------------- small helpers
@@ -141,6 +156,109 @@ def snap(db, t: float, direction: int, limit: float) -> float:
             break
         i = j
     return i * WIN
+
+
+def runs(mask, fps: float, min_len: float, gap: float = 0.3) -> list[list[float]]:
+    """True stretches of a per-frame mask as [start, end] seconds; gaps up to `gap` closed, stretches under `min_len` dropped."""
+    out = []
+    for i, ok in enumerate(mask):
+        if not ok:
+            continue
+        t = i / fps
+        if out and t - out[-1][1] <= gap + 1e-6:
+            out[-1][1] = t + 1 / fps
+        else:
+            out.append([t, t + 1 / fps])
+    return [[round(a, 2), round(b, 2)] for a, b in out if b - a >= min_len]
+
+
+def look_clip(clip: Path) -> dict:
+    """Per frame (10 fps): light, detail, motion. Usable = not dark/blown, sharp for this clip, no whip pan, no shake,
+    away from the record button. The camera's motion is the median of a 3 x 3 grid of phase correlations between
+    consecutive grey frames, so a subject moving in part of the frame (a dancer, a hand, a laptop) is not read as shake."""
+    import numpy as np
+    n, m = LOOK_PX, LOOK_PX // 3
+    win = np.outer(np.hanning(m), np.hanning(m)).astype(np.float32)
+    p = subprocess.Popen(["ffmpeg", "-v", "error", "-threads", "0", "-i", str(clip), "-an", "-vf",
+                          f"fps={LOOK_FPS},scale={n}:{n},format=gray", "-f", "rawvideo", "-"], stdout=subprocess.PIPE)
+    luma, detail, vx, vy, prev = [], [], [], [], None
+    while True:
+        buf = p.stdout.read(n * n)
+        if len(buf) < n * n:
+            break
+        f = np.frombuffer(buf, np.uint8).reshape(n, n).astype(np.float32)
+        luma.append(float(f.mean()) / 255)
+        detail.append(float(np.abs(4 * f[1:-1, 1:-1] - f[:-2, 1:-1] - f[2:, 1:-1] - f[1:-1, :-2] - f[1:-1, 2:]).mean()))
+        tiles = f[:3 * m, :3 * m].reshape(3, m, 3, m).transpose(0, 2, 1, 3).reshape(9, m, m)
+        spec = np.fft.rfft2((tiles - tiles.mean((1, 2), keepdims=True)) * win)
+        if prev is None:
+            vx.append(0.0)
+            vy.append(0.0)
+        else:
+            r = prev * np.conj(spec)
+            c = np.fft.irfft2(r / (np.abs(r) + 1e-9), s=(m, m)).reshape(9, -1)
+            y, x = np.unravel_index(np.argmax(c, 1), (m, m))
+            vx.append(float(np.median(np.where(x < m / 2, x, x - m))) / n)
+            vy.append(float(np.median(np.where(y < m / 2, y, y - m))) / n)
+        prev = spec
+    p.wait()
+    if not luma:
+        return {"fps": LOOK_FPS, "frames": 0, "bad": "", "ranges": [], "why": {}}
+    L, Dt, X, Y = map(np.array, (luma, detail, vx, vy))
+    k = LOOK_FPS   # 1 s
+    smooth = lambda v: np.convolve(v, np.ones(k + 1) / (k + 1), mode="same")
+    jerk = np.hypot(X - smooth(X), Y - smooth(Y))
+    shake = np.convolve(jerk, np.ones(k) / k, mode="same")
+    ref = float(np.percentile(Dt, 90)) or 1.0
+    t = np.arange(len(L)) / LOOK_FPS
+    dur = len(L) / LOOK_FPS
+    code = np.full(len(L), ".", dtype="<U1")
+    for mask, c in ((shake > SHAKE, "J"), (np.hypot(X, Y) > WHIP, "W"), (Dt < SOFT * ref, "S"),
+                    (L > BLOWN, "B"), (L < DARK, "D"), ((t < HEAD) | (t > dur - TAIL), "E")):
+        code[mask] = c   # later rules win: the most basic reason is the one reported
+    bad = "".join(code)
+    why = {BAD[c]: round(bad.count(c) / LOOK_FPS, 1) for c in BAD if c in bad}
+    return {"fps": LOOK_FPS, "frames": len(L), "bad": bad, "ranges": runs([c == "." for c in bad], LOOK_FPS, MIN_SHOT),
+            "why": why, "detail_p90": round(ref, 2), "luma": round(float(L.mean()), 3),
+            "shake": [round(float(v), 4) for v in shake], "speed": [round(float(v), 4) for v in np.hypot(X, Y)]}
+
+
+def look_path(work: Path, g: str, clip: Path) -> Path:
+    return work / "look" / g / f"{clip.name}.json"
+
+
+def cmd_look(a) -> None:
+    ensure_venv("numpy")
+    todo = [(g, c) for g, cs in clips_of(a.raw).items() for c in cs if a.force or not look_path(a.work, g, c).exists()]
+
+    def one(gc):
+        g, c = gc
+        d = look_clip(c)
+        dst = look_path(a.work, g, c)
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_text(json.dumps(d), encoding="utf-8")
+        return f"{g}/{c.name}: usable {sum(q - p for p, q in d['ranges']):.1f}s of {d['frames'] / LOOK_FPS:.1f}s  {d['why']}"
+
+    with ThreadPoolExecutor(max_workers=a.jobs) as ex:
+        for i, line in enumerate(ex.map(one, todo), 1):
+            print(f"{i}/{len(todo)} {line}", flush=True)
+
+
+def load_look(work: Path, g: str, clip_name: str) -> dict | None:
+    p = work / "look" / g / f"{clip_name}.json"
+    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
+
+
+def bad_share(lk: dict | None, ranges) -> dict:
+    """Seconds of each picture problem inside the ranges (head/tail of the clip not counted: a pick's handle may sit there)."""
+    if not lk:
+        return {}
+    out: dict[str, float] = {}
+    for p, q in ranges:
+        for ch in lk["bad"][int(p * lk["fps"]):int(q * lk["fps"])]:
+            if ch not in ".E":
+                out[BAD[ch]] = out.get(BAD[ch], 0) + 1 / lk["fps"]
+    return {k: round(v, 1) for k, v in out.items()}
 
 
 def clips_of(raw: Path) -> dict[str, list[Path]]:
@@ -361,6 +479,32 @@ def load_edits(path: Path | None) -> dict:
     return e
 
 
+def subtract(ranges, holes, min_len: float) -> list[list[float]]:
+    out = []
+    for p, q in ranges:
+        pieces = [[p, q]]
+        for h0, h1 in holes:
+            nxt = []
+            for x, y in pieces:
+                if h1 <= x or h0 >= y:
+                    nxt.append([x, y])
+                    continue
+                if h0 > x:
+                    nxt.append([x, h0])
+                if h1 < y:
+                    nxt.append([h1, y])
+            pieces = nxt
+        out += [[round(x, 2), round(y, 2)] for x, y in pieces if y - x >= min_len]
+    return out
+
+
+def broll_of(edit) -> list[list]:
+    """edits.json "broll" value: [] (none), [a, b, "note"], or a list of those."""
+    if not edit:
+        return []
+    return [list(edit)] if isinstance(edit[0], (int, float)) else [list(x) for x in edit]
+
+
 def cmd_plan(a) -> None:
     ensure_venv("numpy")
     edits = load_edits(a.edits)
@@ -370,16 +514,30 @@ def cmd_plan(a) -> None:
         out = []
         for clip in clips:
             jf = a.work / "transcript" / g / f"{clip.name}.json"
-            if not jf.exists():
-                sys.exit(f"no transcript {jf}: run `rough_cut.py transcribe` first")
-            d = json.loads(jf.read_text(encoding="utf-8"))
+            if a.kind == "silent":   # music, events, ambience: the sound is not speech, only the picture counts
+                d = {"duration": ffprobe_duration(clip), "segments": []}
+            elif not jf.exists():
+                sys.exit(f"no transcript {jf}: run `rough_cut.py transcribe` first (or `plan --kind silent` for footage without speech)")
+            else:
+                d = json.loads(jf.read_text(encoding="utf-8"))
             key = f"{g}/{clip.name}"
             info, segs = analyse(d, clip, edits.get("clips", {}).get(key, []))
             e = {"clip": clip.name, "duration": d["duration"], "text": " ".join(s["text"] for s in d["segments"]),
                  "chunks": info, "segments": segs}
             if key in edits.get("broll", {}):
-                b = edits["broll"][key]
-                e["broll"], e["note"] = [b[0], b[1]], (b[2] if len(b) > 2 else "")
+                bl = broll_of(edits["broll"][key])
+                e["broll"] = [[b[0], b[1]] for b in bl]
+                e["note"] = "; ".join(str(b[2]) for b in bl if len(b) > 2)
+            elif not segs and a.kind != "talk":
+                # no line kept: the clip is a shot. Its usable picture, minus anyone talking (lips moving in a cutaway)
+                lp = look_path(a.work, g, clip)
+                if not lp.exists():
+                    lp.parent.mkdir(parents=True, exist_ok=True)
+                    lp.write_text(json.dumps(look_clip(clip)), encoding="utf-8")
+                lk = json.loads(lp.read_text(encoding="utf-8"))
+                holes = [(c["s"] - 0.3, c["e"] + 0.3) for c in info]
+                e["broll"] = subtract(lk["ranges"], holes, MIN_SHOT)
+                e["picture"] = lk["why"]
             if key in edits.get("notes", {}):
                 e["note"] = edits["notes"][key]
             vo = set(edits.get("voice_only", {}).get(g, []))
@@ -414,7 +572,9 @@ def cmd_plan(a) -> None:
     for g, out in plan.items():
         picks = [s for e in out for s in e["segments"] if s["role"] == "pick"]
         secs = sum(q - p for s in picks for p, q in s["ranges"])
-        print(f"{g}: {len(out)} clips, {sum(e['duration'] for e in out) / 60:.1f} min raw -> {len(picks)} picks, {secs / 60:.1f} min")
+        br = [r for e in out for r in e.get("broll", [])]
+        print(f"{g}: {len(out)} clips, {sum(e['duration'] for e in out) / 60:.1f} min raw -> {len(picks)} picks, {secs / 60:.1f} min"
+              f"; {len(br)} silent shots, {sum(q - p for p, q in br) / 60:.1f} min")
     print(f"wrote {a.work / 'plan.md'}: read it, then `refine`")
 
 
@@ -431,9 +591,9 @@ def write_plan_md(plan: dict, path: Path) -> None:
                 extra = (" VOICE-ONLY" if s.get("voice_only") else "") + (f"  [pass 2: {s['pass2']}]" if s.get("pass2") else "")
                 lines.append(f"  => L{s['line']:03d} {s['role']} ({s['takes']} take{'s' if s['takes'] > 1 else ''}) {rr}{extra}")
             if e.get("broll"):
-                lines.append(f"  => b-roll {e['broll'][0]:.2f}-{e['broll'][1]:.2f}")
+                lines.append("  => b-roll " + ", ".join(f"{p:.2f}-{q:.2f}" for p, q in e["broll"]))
             elif not e["segments"]:
-                lines.append("  => nothing usable")
+                lines.append("  => nothing usable" + (f" (picture: {e['picture']})" if e.get("picture") else ""))
         lines.append("")
     path.write_text("\n".join(lines), encoding="utf-8")
 
@@ -511,13 +671,28 @@ def pick_words(work: Path, g: str, e: dict, s: dict) -> str:
     return " ".join(w for t, w in sorted(words) if any(p - 0.05 <= t <= q for p, q in s["ranges"]))
 
 
+def person_probe(model: str | None):
+    """t -> share of 3 frames with a person, using person_matte.py's model; None when the model is missing."""
+    ensure_venv("numpy", "onnxruntime")
+    import onnxruntime as ort
+    import person_matte as pm
+    try:
+        session = ort.InferenceSession(str(pm.find_model(None if model == "auto" else model)), providers=["CPUExecutionProvider"])
+    except SystemExit as err:
+        print(f"--person skipped: {err}", file=sys.stderr)
+        return None
+    return lambda clip, ts: sum((pm.matte(session, pm.grab(clip, t)) > 127).mean() > 0.02 for t in ts) / len(ts)
+
+
 def cmd_review(a) -> None:
     plan = load_plan(a.work)
     md = ["# Rough-cut review (read before `export`)\n",
           "Each pick in the order it will be joined. FLAGS: `count` (starts with a countdown), `cue` (ends with ok/again), "
           "`dup Lnnn` (same words as another pick: two takes of one line both picked), `crew?` (sounds like talk with the "
-          "crew). Fix with edits.json, run `plan` + `refine` again. With --sheets, LOOK at the pictures: nobody in frame "
-          "means `voice_only`.\n"]
+          "crew), `soft`/`shaky`/`dark`/`whip` N s (picture problems inside the pick, from `look`), `nobody?` (no person "
+          "found in 3 frames, --person). Fix with edits.json, run `plan` + `refine` again. With --sheets, LOOK at the "
+          "pictures: nobody in frame means `voice_only`.\n"]
+    person = person_probe(a.person) if a.person else None
     flagged = 0
     for g, out in plan.items():
         picks = sorted(((s, e) for e in out for s in e["segments"] if s["role"] == "pick"),
@@ -540,15 +715,33 @@ def cmd_review(a) -> None:
                     flags.append(f"dup L{line:03d}")
             if CREW.search(" ".join(w)):
                 flags.append("crew?")
+            for k, v in bad_share(load_look(a.work, g, e["clip"]), s["ranges"]).items():
+                if v >= 0.5:
+                    flags.append(f"{k} {v:.1f}s")
+            if person and not s.get("voice_only"):
+                p0, q0 = s["ranges"][0][0], s["ranges"][-1][1]
+                if person(clip_path(a.raw, g, e["clip"]), [p0 + f * (q0 - p0) for f in (0.15, 0.5, 0.85)]) < 0.5:
+                    flags.append("nobody?")
             texts.append((s["line"], words))
             flagged += bool(flags)
             rr = ", ".join(f"{p:.2f}-{q:.2f}" for p, q in s["ranges"])
             md.append(f"| {i} | L{s['line']:03d} | {e['clip']}{' (voice)' if s.get('voice_only') else ''} | {rr} | "
                       f"{' '.join(flags)} | {words[:160]} |")
-        if a.sheets:
+        if a.sheets and picks:
             sheet = a.work / f"review_{g}.png"
             make_sheet(a.raw, g, picks, sheet)
             md.append(f"\nPictures: `{sheet.name}` (row = # above; 3 frames per pick)")
+        shots = [({"ranges": [r]}, e) for e in out for r in e.get("broll", [])]
+        if shots:
+            md += [f"\n### {g}: {len(shots)} silent shots, {sum(q - p for s, _ in shots for p, q in s['ranges']) / 60:.1f} min\n",
+                   "| # | Clip | Seconds | Picture dropped elsewhere in the clip |", "|---|---|---|---|"]
+            md += [f"| B{i} | {e['clip']} | {s['ranges'][0][0]:.2f}-{s['ranges'][0][1]:.2f} | "
+                   f"{', '.join(f'{k} {v}s' for k, v in (e.get('picture') or {}).items())} |" for i, (s, e) in enumerate(shots, 1)]
+            if a.sheets:
+                sheet = a.work / f"review_{g}_broll.png"
+                make_sheet(a.raw, g, shots, sheet)
+                md.append(f"\nPictures: `{sheet.name}` (row = B# above): LOOK for empty, accidental or repeated shots; "
+                          "drop one with `\"broll\": {\"<group>/<clip>\": []}` or set its range by hand")
     (a.work / "review.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     print(f"wrote {a.work / 'review.md'}: {flagged} pick(s) flagged")
 
@@ -595,7 +788,7 @@ def make_sheet(raw: Path, g: str, picks, out: Path, w: int = 120) -> None:
             subprocess.run(["ffmpeg", "-v", "error", "-y", *ins, "-filter_complex",
                             pads + "".join(f"[p{j}]" for j in range(len(colfiles))) + f"hstack=inputs={len(colfiles)}"
                             if len(colfiles) > 1 else "null", str(out)], check=False)
-    print(f"  {out.name}: {len(picks)} picks, columns of {per} (read down each column, left to right)")
+    print(f"  {out.name}: {len(picks)} rows, columns of {per} (read down each column, left to right)")
 
 
 # ---------------------------------------------------------------- export
@@ -650,20 +843,24 @@ def cmd_export(a) -> None:
     for g, out in plan.items():
         gd = a.out / g
         md += [f"\n## {g}\n", "| Clip | Kept (s) | File | Words (Whisper, unedited) | Dropped |", "|---|---|---|---|---|"]
-        picks, voice = [], []
+        picks, voice, shots = [], [], []
         for e in out:
             src = clip_path(a.raw, g, e["clip"])
             stem = Path(e["clip"]).stem
             dropped = "; ".join(f"{c['s']:.1f}-{c['e']:.1f} {c['status']}" for c in e["chunks"] if c["status"] != "keep")
+            pic = ", ".join(f"{k} {v}s" for k, v in (e.get("picture") or {}).items())
             if e.get("broll"):
-                p, q = e["broll"]
-                dst = gd / names["broll"] / f"{stem}.mp4"
-                jobs.append((src, p, q, dst))
-                md.append(f"| {stem} | {p:.2f}-{q:.2f} | {names['broll']}/{dst.name} | (no speech) {e.get('note', '')} | |")
-                rows.append([g, stem, "broll", "", f"{p:.2f}", f"{q:.2f}", dst.name, e.get("note", "")])
+                for k, (p, q) in enumerate(e["broll"]):
+                    suf = f"_{'abcdefghijklmnopqrstuvwxyz'[k]}" if len(e["broll"]) > 1 else ""
+                    dst = gd / names["broll"] / f"{stem}{suf}.mp4"
+                    jobs.append((src, p, q, dst))
+                    shots.append((len(shots), dst, q - p))
+                    md.append(f"| {stem} | {p:.2f}-{q:.2f} | {names['broll']}/{dst.name} | (no speech) {e.get('note', '')} | "
+                              f"{'; '.join(x for x in (dropped, pic) if x)} |")
+                    rows.append([g, stem, "broll", "", f"{p:.2f}", f"{q:.2f}", dst.name, e.get("note", "") or pic])
                 continue
             if not e["segments"]:
-                why = e.get("note") or dropped or "no speech"
+                why = e.get("note") or "; ".join(x for x in (dropped, pic and "picture: " + pic) if x) or "no speech, no usable picture"
                 md.append(f"| {stem} | - | - | {e['text'][:80]} | whole clip: {why} |")
                 rows.append([g, stem, "dropped", "", "", "", "", why])
                 continue
@@ -686,7 +883,7 @@ def cmd_export(a) -> None:
                 rr = ", ".join(f"{p:.2f}-{q:.2f}" for p, q in s["ranges"])
                 md.append(f"| {stem} | {rr} | {sub}/{', '.join(files)} | L{s['line']:03d} ({s['takes']} takes) "
                           f"{s['text'][:90]} | {dropped} |")
-        assemblies[g] = [(picks, ""), (voice, names["vo_sfx"])]
+        assemblies[g] = [(picks, ""), (voice, names["vo_sfx"]), (shots, names["br_sfx"])]
     dups = {j[3] for j in jobs if sum(1 for o in jobs if o[3] == j[3]) > 1}
     if dups:
         sys.exit("two ranges would write the same file: " + ", ".join(sorted(str(d) for d in dups)))
@@ -699,7 +896,7 @@ def cmd_export(a) -> None:
         for items, suffix in sets:
             if not items:
                 continue
-            items.sort(key=lambda x: (x[0], x[1].name))
+            items.sort(key=lambda x: (x[0], x[1].name))   # lines in order; silent shots in shooting order
             safe = unicodedata.normalize("NFD", g).encode("ascii", "ignore").decode().replace(" ", "-") or "group"
             rc = a.out / g / f"00_ROUGH-CUT_{safe}{suffix}.mp4"
             lst = a.out / g / "_concat.txt"
@@ -727,10 +924,13 @@ def cmd_export(a) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("transcribe", "plan", "refine", "review", "export"):
+    for name in ("transcribe", "look", "plan", "refine", "review", "export"):
         p = sub.add_parser(name)
-        p.add_argument("raw", type=Path, help="raw clips: one sub-folder per speaker, or the clips directly")
+        p.add_argument("raw", type=Path, help="raw clips: one sub-folder per speaker/subject, or the clips directly")
         p.add_argument("--work", type=Path, required=True, help="working folder (outside the repo)")
+        if name == "look":
+            p.add_argument("--jobs", type=int, default=4, help="clips measured at once (default 4; 4K: 2)")
+            p.add_argument("--force", action="store_true", help="measure again even if the JSON exists")
         if name in ("transcribe", "refine"):
             p.add_argument("--model", default="small")
             p.add_argument("--model-dir", help="folder holding faster-whisper-<model>/")
@@ -740,8 +940,13 @@ def main() -> None:
             p.add_argument("--force", action="store_true", help="transcribe again even if the JSON exists")
         if name == "plan":
             p.add_argument("--edits", type=Path, help="edits.json: the human's decisions")
+            p.add_argument("--kind", default="auto", choices=["auto", "talk", "silent"],
+                           help="auto: lines from speech, clips with no line become silent shots (default); talk: lines only; "
+                                "silent: picture only, the sound is ignored (music, events, ambience)")
         if name == "review":
             p.add_argument("--sheets", action="store_true", help="also a picture per pick (3 frames) to spot nobody in frame")
+            p.add_argument("--person", nargs="?", const="auto", metavar="MODEL",
+                           help="flag picks with nobody in frame (u2net_human_seg model, see person_matte.py)")
         if name == "export":
             p.add_argument("--out", type=Path, required=True)
             p.add_argument("--encoder", default="auto", choices=["auto", "qsv", "nvenc", "amf", "x264"])
@@ -749,7 +954,7 @@ def main() -> None:
             p.add_argument("--jobs", type=int, default=2, help="files encoded at once (default 2; 4K: use 1)")
             p.add_argument("--force", action="store_true", help="re-encode files that already exist")
     a = ap.parse_args()
-    {"transcribe": cmd_transcribe, "plan": cmd_plan, "refine": cmd_refine, "review": cmd_review, "export": cmd_export}[a.cmd](a)
+    {"transcribe": cmd_transcribe, "look": cmd_look, "plan": cmd_plan, "refine": cmd_refine, "review": cmd_review, "export": cmd_export}[a.cmd](a)
 
 
 if __name__ == "__main__":

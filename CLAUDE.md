@@ -64,9 +64,11 @@ Machine-specific locations are overridable: `SVK_PYTHON` (the venv's python), `W
 (folder holding `faster-whisper-small/`), `SVK_MODEL_DIR` (where `u2net_human_seg.onnx` is looked for first). If drive C: is small, put the venv, model and work folders on
 another drive and set these two variables for the user.
 
-## When the user asks for a rough cut ("cắt thô") of raw takes
+## When the user asks for a rough cut ("cắt thô") of raw footage, or types /cattho
 
-`rough_cut.py` (`references/rough-cut.md`): `transcribe` → `plan` → `refine` → `review --sheets` → read `review.md` and **look**
+The `cattho` skill (`skill/cattho/SKILL.md`, installed by `setup.sh`) is the whole procedure for any kind of footage.
+`rough_cut.py` (`references/rough-cut.md`): `transcribe` + `look` → `plan` (`--kind silent` when nobody talks) → `refine` →
+`review --sheets --person` → read `review.md` and **look**
 at the sheets → `edits.json` → again until clean → `export` **once** (`--names vi` for Vietnamese folder names). Never export
 before the review: re-encoding a whole shoot to fix a countdown costs far more than reading a table. Unpacking archives first:
 check every member's size on disk (and the CRC, which Python's `zipfile` checks while reading) before deleting the archives.

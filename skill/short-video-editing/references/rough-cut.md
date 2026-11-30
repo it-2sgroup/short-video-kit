@@ -1,28 +1,36 @@
-# Rough cut of raw talking takes (selects)
+# Rough cut of raw footage (selects): talking takes and silent shots
 
 A shoot where someone talks to camera comes back as dozens or hundreds of clips: each starts with a slate ("ok, two,
 three"), many end with "again", some are false starts, some are talk with the crew, some were filmed with the camera
 pointing elsewhere. The rough cut is the editor's first pass: **which take of each line, which seconds of it, nothing
 else.** It is not the fine cut: pauses between thoughts stay, nothing is graded, there are no effects, cuts are hard.
 
-`scripts/rough_cut.py` does it in five steps. Reading what it wrote (steps 3 and 4) is part of the job: the rules find
-almost everything, the human eye finds the rest, and it costs minutes before encoding, hours after.
+Footage where nobody talks (product, food, property, fashion B-roll; events, travel, music) gets the same treatment by
+its picture: every usable stretch of each shot, without the press of the record button, black frames, focus hunting, a
+shaking camera or a whip pan (section 2b).
+
+`scripts/rough_cut.py` does it in six steps; the `/cattho` command (the `cattho` skill, installed by `setup.sh`) runs the
+whole loop for any kind of footage, review included. Reading what it wrote (steps 3 and 4) is part of the job: the rules
+find almost everything, the human eye finds the rest, and it costs minutes before encoding, hours after.
 
 ## 1. The steps
 
 ```bash
 W=$SVK_DATA/jobs/<job>/work/rough-cut                     # outside the repo
 python scripts/rough_cut.py transcribe RAW --work $W      # Whisper per clip (levelled audio, no prompt): ~1 min of CPU per 5 min of footage
-python scripts/rough_cut.py plan RAW --work $W            # pass 1: the rules below -> plan.json, plan.md
+python scripts/rough_cut.py look RAW --work $W            # the picture of every clip (run it at the same time as transcribe)
+python scripts/rough_cut.py plan RAW --work $W            # pass 1: the rules below -> plan.json, plan.md  (--kind silent: no speech)
 python scripts/rough_cut.py refine RAW --work $W          # pass 2: each pick transcribed alone, tightened only where justified
-python scripts/rough_cut.py review RAW --work $W --sheets # review.md (words + flags per pick) and review_<speaker>.png (3 frames per pick)
+python scripts/rough_cut.py review RAW --work $W --sheets --person   # review.md (words + flags per pick, the silent shots) and the sheets
 #   read review.md and LOOK at the sheets; write edits.json; run plan + refine + review again until nothing is flagged
 python scripts/rough_cut.py export RAW --work $W --out OUT [--names vi]   # encode ONCE: hardware encoder when one opens
 ```
 
-`RAW` holds one sub-folder per speaker (or the clips directly). Out, per speaker: `00_ROUGH-CUT_<speaker>.mp4` (the picks
-in shooting order), `00_ROUGH-CUT_<speaker>_VOICE.mp4` (voice-only picks), `01_selects/` (one file per line: `L###_<clip>`,
-`_a`/`_b` when a long pause split it, `_t1`/`_t2` when one clip holds two takes of the line), `02_alternates/`, `03_broll/`, `04_voice-only/`, and `_log/cut-log.md` + `.csv`
+`RAW` holds one sub-folder per speaker or subject (or the clips directly). Out, per group: `00_ROUGH-CUT_<group>.mp4` (the picks
+in shooting order), `00_ROUGH-CUT_<group>_VOICE.mp4` (voice-only picks), `00_ROUGH-CUT_<group>_BROLL.mp4` (`_CANH` with
+`--names vi`: the silent shots in shooting order), `01_selects/` (one file per line: `L###_<clip>`,
+`_a`/`_b` when a long pause split it, `_t1`/`_t2` when one clip holds two takes of the line), `02_alternates/`, `03_broll/`
+(`<clip>.mp4`, or `<clip>_a`, `_b` when the clip holds several usable stretches), `04_voice-only/`, and `_log/cut-log.md` + `.csv`
 (every clip: seconds kept, file, words, why the rest was dropped). `--names vi` gives the folders Vietnamese names
 (`01_take-chon`, `02_take-phu`, `03_canh-khong-thoai`, `04_giong-doc-khong-hinh`).
 
@@ -56,11 +64,38 @@ under 8 words is an alternate, not a pick.
 found something to drop (a slate, a retake, crew talk). Whisper hearing nothing is not a reason to cut: unconditional
 tightening cut 3.7 s of real speech off one take.
 
+## 2b. Silent shots: the picture (`look`)
+
+`look` decodes each clip once at 10 frames a second into a 256 x 256 grey copy and measures, per frame:
+
+| Problem | How it is found | Threshold |
+|---|---|---|
+| Record button | the first 0.5 s and the last 0.7 s of every clip | `HEAD`, `TAIL` |
+| Black / lens covered, blown out | mean luma | < 0.07, > 0.93 |
+| Soft (focus hunting, motion blur, something close in front of the lens) | mean absolute Laplacian against the clip's own 90th percentile | < 45 % |
+| Whip pan | camera motion in one tenth of a second | > 8 % of the frame width |
+| Shaking camera | camera motion minus its 1 s average, averaged over 1 s | > 1.2 % of the frame width |
+
+The camera's motion is the **median of a 3 x 3 grid** of phase correlations between consecutive frames. Measured on a real
+shoot: the whole-frame correlation followed the subject (a presenter laughing and turning, a laptop held up) and called a
+tripod shot shaky; with the grid median those false alarms vanished (shake p95 0.006 on tripod clips) while a camera carried
+in the hand stayed far above the threshold (0.053). Someone walking close past the lens still reads as shake or soft: that
+stretch is unusable anyway.
+
+`plan` (default `--kind auto`) turns every clip that keeps **no line** into silent shots: its usable stretches of at least
+1.5 s, minus anything said in it (0.3 s margin: lips moving in a cutaway are useless). `--kind silent` ignores the sound
+entirely (music, events, ambience; Whisper is not run) and `--kind talk` makes no silent shots. A shot is kept whole however
+long it is: choosing the moment inside it is the fine cut. Picks are never cut by the picture: the review flags them.
+
+Not judged: whether the shot shows the right thing, framing, continuity, two shots of the same framing (look at the sheet).
+Detail is relative to the clip, so a clip soft from start to end passes: the sheet shows it.
+
 ## 3. Review before export (the step that saves the hours)
 
 `review.md` lists every pick with its words and flags: `count` (still starts with a countdown), `cue` (ends with ok /
 again), `dup Lnnn` (the same words as another pick, whole text ratio ≥ 0.55 at a similar length: two takes of one line both
-picked), `crew?`. Measured: two takes of one opening line scored 0.58, while versions of a shared CTA (the same
+picked), `crew?`, `soft` / `shaky` / `dark` / `whip` N s (picture problems inside the pick, from `look`) and, with `--person`
+(the 168 MB person model of `person_matte.py`), `nobody?` (no person in 3 frames: likely a voice-only take). Measured: two takes of one opening line scored 0.58, while versions of a shared CTA (the same
 opening sentence, "Text A…", continued differently for different videos) scored at most 0.47 on the whole text but up to 0.90 on the first six words, so only the
 whole text is used. Takes Whisper heard very differently (0.22-0.29) are found by nobody but the reader: read the picks of
 each opening line side by side. `--sheets` writes three frames per pick: **look** for picks with nobody in frame
@@ -75,7 +110,9 @@ Then put the decisions in `edits.json` (format in the script's help) and run `pl
 | Two picks of one line | `[[a, b, "alt"]]` on the one to demote |
 | A take of a different line lost to grouping | `[[a, b, "pick"]]` |
 | Nobody in frame | `"voice_only": {"SPK": ["CLIP"]}` |
-| A silent shot worth keeping | `"broll": {"SPK/CLIP.MP4": [0.0, 3.9, "note"]}` |
+| A silent shot worth keeping, or a better range | `"broll": {"SPK/CLIP.MP4": [0.0, 3.9, "note"]}` (or a list of such) |
+| A silent shot that is empty, accidental or repeated | `"broll": {"SPK/CLIP.MP4": []}` |
+| A pick flagged `soft` / `shaky` with a clean other take | `[[a, b, "alt"]]` on it, `[[a, b, "pick"]]` on the clean take |
 
 ## 4. Measured on a real shoot (two speakers, 164 clips, 49 min, Sony XAVC 1080p59.94 vertical)
 
@@ -91,7 +128,11 @@ Then put the decisions in `edits.json` (format in the script's help) and run `pl
 - **"Bác" alone is not a countdown word**: Whisper writes "Bạn" (you) as "Bác"; treating it as "ba" (three) cut the first
   word of lines. A countdown needs two number words.
 - **Voice-only picks:** 13 of 64 picks had nobody in frame (voice-over recorded with the camera on the scenery, a covered
-  lens). Words cannot find them; only the review sheet does.
+  lens). Words cannot find them. `review --person` (3 frames per pick through the person model) flagged 12 of the 13 and no
+  other pick, in 1.5 min; the one missed had passers-by in frame. Still look at the sheet.
+- **Picture flags on a talking shoot:** after the grid median, only 8 of 164 clips had a problem, all real: a camera carried
+  while the mic was tested, people walking close past the lens, the operator panning away at the end of a take. `look` took
+  3.7 min for the 49 min of 1080p59.94 with 4 jobs.
 - **Encode once.** The first run exported everything, then reviewed, three times: about an hour of encoding thrown away.
   Review on the plan costs minutes. `export` uses Intel QSV / NVENC / AMF when one really opens (tested with a 0.2 s
   encode, since being listed by ffmpeg is not enough), else x264 CRF 16 `fast`.

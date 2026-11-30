@@ -207,7 +207,7 @@ ffmpeg -loglevel error -y -f lavfi -i "aevalsrc=exprs='if(lt(mod(t\,3.2)\,2.4)\,
   && grep -q "| TALK | 3.1" "$TMP/th.md" && "$PY" "$S/pacing_checker.py" "$TMP/th.md" --min 15 >/dev/null 2>&1 \
   && pass "jump cut: pauses removed, scenes carry their source times, talking-head rules pass" || fail "trim_voice --jumpcut / skeleton wrong"
 
-echo "8b. rough_cut.py: slates, retakes, false starts and crew talk out; the last full take picked; export"
+echo "8b. rough_cut.py: slates, retakes, false starts and crew talk out; the last full take picked; silent footage by its picture; export"
 # three takes of a speaker (tone where the words are) and their transcripts written by hand, so no Whisper is needed
 RC="$TMP/rc"; mkdir -p "$RC/raw/SPK" "$RC/work/transcript/SPK"
 for spec in "CLIP_A:6:0.2,1.0;1.5,3.5;4.0,4.6" "CLIP_B:6:0.2,1.0;1.5,4.5" "CLIP_C:8:0.3,1.2;2.5,3.5;4.0,7.0"; do
@@ -253,6 +253,30 @@ printf '{"voice_only": {"SPK": ["CLIP_C"]}}' > "$RC/edits.json"
 sys.exit(0 if abs(d(sys.argv[1]) - d(sys.argv[2])) < 0.1 else 1)" "$RC/out/SPK/00_ROUGH-CUT_SPK.mp4" "$RC/out/SPK/01_selects/L001_CLIP_B.mp4" \
   && pass "review sheet, selects, voice-only take apart, rough cut = the picks, log names the dropped clip" \
   || fail "rough_cut.py review/export output wrong"
+# footage without speech (--kind silent): a black stretch, a shaking camera and a soft stretch are cut out by the picture alone
+mkdir -p "$RC/raw2/SHOT"
+ffmpeg -loglevel error -y -f lavfi -i "testsrc=size=320x320:rate=30:d=8" -vf "drawbox=x=0:y=0:w=iw:h=ih:color=black:t=fill:enable='between(t,3,5)'" \
+  -c:v libx264 -pix_fmt yuv420p "$RC/raw2/SHOT/SHOT_A.mp4" 2>/dev/null
+ffmpeg -loglevel error -y -f lavfi -i "testsrc=size=400x400:rate=30:d=5" -vf "crop=320:320:'40+40*sin(t*37)':'40+40*cos(t*29)'" \
+  -c:v libx264 -pix_fmt yuv420p "$RC/raw2/SHOT/SHOT_B.mp4" 2>/dev/null
+ffmpeg -loglevel error -y -f lavfi -i "testsrc=size=320x320:rate=30:d=9" -vf "gblur=sigma=10:enable='between(t,3,5)'" \
+  -c:v libx264 -pix_fmt yuv420p "$RC/raw2/SHOT/SHOT_C.mp4" 2>/dev/null
+"$PY" "$S/rough_cut.py" plan "$RC/raw2" --work "$RC/work2" --kind silent >/dev/null 2>&1 && "$PY" - "$RC/work2/plan.json" <<'PYEOF' \
+  && pass "silent footage: black, shaky and soft stretches and the record-button head/tail out, the usable shots kept" \
+  || fail "rough_cut.py --kind silent kept the wrong stretches"
+import json, sys
+p = {e["clip"]: e.get("broll", []) for e in json.load(open(sys.argv[1], encoding="utf-8"))["SHOT"]}
+near = lambda r, a, b: abs(r[0] - a) <= 0.25 and abs(r[1] - b) <= 0.25
+a, b, c = p["SHOT_A.mp4"], p["SHOT_B.mp4"], p["SHOT_C.mp4"]
+sys.exit(0 if len(a) == 2 and near(a[0], 0.5, 3.0) and near(a[1], 5.0, 7.3) and not b
+         and len(c) == 2 and c[0][1] <= 3.1 and c[1][0] >= 4.9 else 1)
+PYEOF
+"$PY" "$S/rough_cut.py" review "$RC/raw2" --work "$RC/work2" --sheets >/dev/null 2>&1 \
+  && "$PY" "$S/rough_cut.py" export "$RC/raw2" --work "$RC/work2" --out "$RC/out2" --encoder x264 --names vi >/dev/null 2>&1 \
+  && [[ -f "$RC/out2/SHOT/03_canh-khong-thoai/SHOT_A_a.mp4" && -f "$RC/out2/SHOT/00_ROUGH-CUT_SHOT_CANH.mp4" && -f "$RC/work2/review_SHOT_broll.png" ]] \
+  && grep -q "SHOT_B | - | - " "$RC/out2/_log/cut-log.md" \
+  && pass "silent shots exported one file each and joined into the _CANH reel; the unusable clip logged as dropped" \
+  || fail "rough_cut.py silent review/export output wrong"
 
 echo "9. contact_sheet.py"
 printf '{"scenes":[{"start":0,"end":1.5},{"start":1.5,"end":3.0}]}' > "$TMP/mini.json"

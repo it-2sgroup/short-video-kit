@@ -11,9 +11,9 @@
 #                                 Only analyze_reference.py needs it (text events and caption style of a reference video)
 #   ./setup.sh --all              everything optional that can be fetched unattended: --ocr, --person-model, --download-ffmpeg if none.
 #                                 Never the ElevenLabs key (--set-key is typed by the person) and never Node or Chrome (see the list printed at the end)
-#   ./setup.sh --no-skill         do not install the skill into ~/.claude/skills
+#   ./setup.sh --no-skill         do not install the skills (short-video-editing, cattho = /cattho) into ~/.claude/skills
 #   ./setup.sh --set-key          type the ElevenLabs key (hidden) and store it, then exit
-#   ./setup.sh --package          build dist/short-video-editing.skill (for the Claude desktop app), then exit
+#   ./setup.sh --package          build dist/short-video-editing.skill and dist/cattho.skill (for the Claude desktop app), then exit
 #
 # Works in bash on macOS, Linux and Windows (Git Bash): the venv's bin/ or Scripts/ is detected.
 #
@@ -88,7 +88,7 @@ if [[ $CHECK -eq 1 ]]; then
   ffmpeg_ok() { command -v ffmpeg && command -v ffprobe; }
   model_ok()  { [[ -f "$MODEL_DIR/faster-whisper-small/model.bin" ]]; }
   node_ok()   { command -v node && [[ "$(node -v | sed 's/^v//; s/\..*//')" -ge 20 ]]; }
-  skill_ok()  { diff -rq -x evals -x __pycache__ "$KIT/skill/short-video-editing" "$HOME/.claude/skills/short-video-editing"; }
+  skill_ok()  { local s; for s in short-video-editing cattho; do diff -rq -x evals -x __pycache__ "$KIT/skill/$s" "$HOME/.claude/skills/$s" || return 1; done; }
   MISSING=0
   chk() { local label="$1" hint="$2"; shift 2
     if "$@" >/dev/null 2>&1; then ok "$label"; else bad "$label  ->  $hint"; MISSING=$((MISSING+1)); fi; }
@@ -98,7 +98,7 @@ if [[ $CHECK -eq 1 ]]; then
   chk "ffmpeg and ffprobe on PATH"          "macOS: brew install ffmpeg | Ubuntu: sudo apt install ffmpeg | Windows: winget install Gyan.FFmpeg, then open a NEW terminal" ffmpeg_ok
   chk "Whisper model"                       "run ./setup.sh (downloads ~460 MB: ask the user first)" model_ok
   chk "Node 20+ (rendering only)"           "install Node 20+ (Windows: winget install OpenJS.NodeJS.LTS, then open a NEW terminal)" node_ok
-  chk "skill installed and identical to this repo" "run ./setup.sh (after every git pull), then start a NEW Claude Code session" skill_ok
+  chk "skills installed and identical to this repo (short-video-editing, /cattho)" "run ./setup.sh (after every git pull), then start a NEW Claude Code session" skill_ok
   KV=$(tr -d '[:space:]' < "$KIT/skill/short-video-editing/VERSION" 2>/dev/null); IV=$(tr -d '[:space:]' < "$HOME/.claude/skills/short-video-editing/VERSION" 2>/dev/null)
   ok "versions: this repo ${KV:-unknown}, installed skill ${IV:-none}"
   DOCTOR="$KIT/skill/short-video-editing/scripts/doctor.py"
@@ -125,7 +125,8 @@ fi
 if [[ $PACKAGE -eq 1 ]]; then
   [[ -n "$PY" ]] || { echo "python not found" >&2; exit 1; }
   mkdir -p "$KIT/dist"
-  "$PY" - "$KIT/skill/short-video-editing" "$KIT/dist/short-video-editing.skill" << 'PY'
+  for s in short-video-editing cattho; do
+  "$PY" - "$KIT/skill/$s" "$KIT/dist/$s.skill" << 'PY'
 import sys, zipfile, pathlib
 src, out = pathlib.Path(sys.argv[1]), sys.argv[2]
 version = (src / "VERSION").read_text(encoding="utf-8").strip() if (src / "VERSION").exists() else "unknown"
@@ -137,6 +138,7 @@ with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
             z.write(p, rel.as_posix())
 print(f"wrote {out} (version {version})")
 PY
+  done
   exit 0
 fi
 
@@ -292,12 +294,14 @@ mkdir -p "$SHARE"; printf '%s\n' "$KIT" > "$SHARE/repo-path"
 # ------------------------------------------------------------------ 6. Skill
 step "6/6  Claude skill"
 if [[ $INSTALL_SKILL -eq 1 ]]; then
-  DEST="$HOME/.claude/skills/short-video-editing"
-  mkdir -p "$HOME/.claude/skills"; rm -rf "$DEST"
-  cp -r "$KIT/skill/short-video-editing" "$DEST"; rm -rf "$DEST/evals"
-  ok "installed to $DEST (version $(tr -d '[:space:]' < "$DEST/VERSION" 2>/dev/null || echo unknown))"
-  echo "      Start a NEW Claude Code session so it loads the skill."
-  echo "      Claude desktop app: ./setup.sh --package, then open dist/short-video-editing.skill and click Save skill."
+  mkdir -p "$HOME/.claude/skills"
+  for s in short-video-editing cattho; do   # cattho = the /cattho command (rough cut of raw footage)
+    DEST="$HOME/.claude/skills/$s"; rm -rf "$DEST"
+    cp -r "$KIT/skill/$s" "$DEST"; rm -rf "$DEST/evals"
+  done
+  ok "installed to $HOME/.claude/skills/{short-video-editing,cattho} (version $(tr -d '[:space:]' < "$HOME/.claude/skills/short-video-editing/VERSION" 2>/dev/null || echo unknown)); /cattho = rough cut"
+  echo "      Start a NEW Claude Code session so it loads the skills."
+  echo "      Claude desktop app: ./setup.sh --package, then open dist/short-video-editing.skill and dist/cattho.skill and click Save skill."
 else warn "skipped (--no-skill)"; fi
 
 echo

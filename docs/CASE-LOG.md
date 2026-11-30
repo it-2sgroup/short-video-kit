@@ -163,3 +163,6 @@ lavalier mic, the operator counting "ok, hai, ba" before each take. Unzipped int
 - 13 of 64 picks had nobody in frame (camera on the river, the railing, an empty chair, a covered lens): only the contact sheets
   showed it; they went to a voice-only folder.
 - Not verified: nobody listened to compare performances between takes; Whisper `small` text in the log is misspelt.
+- 1.6.0 (2026-11-30): the user asked for one command for any footage; `/cattho` and `rough_cut.py look` came from it. Re-run on
+  this shoot: the same 38 + 26 picks, `review --person` found 12 of the 13 voice-only picks by itself, `look` 3.7 min; a first
+  whole-frame motion measure called a presenter laughing and turning "shaky" until the 3 x 3 grid median replaced it.

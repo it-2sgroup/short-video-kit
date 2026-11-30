@@ -58,8 +58,10 @@ music ─► process_audio ─► suggest_cuts --music ────────�
   an expander; music levelling; a −14 LUFS / −1 dBTP master with a phone copy (`process_audio.py`).
 - **Cutting**: on pauses of the voice or on beats of the music (built-in beat detection), jump cuts for
   talking heads, speed changes and speed ramps (`suggest_cuts.py`, `trim_voice.py --jumpcut`).
-- **Rough cut of raw takes** ("cắt thô"): slates, retakes, false starts and crew talk out, the last complete take of each
-  line picked, alternates kept, a review before encoding, selects + a joined rough cut + a cut log (`rough_cut.py`).
+- **Rough cut of raw footage of any kind** ("cắt thô", the `/cattho` command): slates, retakes, false starts and crew talk
+  out, the last complete take of each line picked, alternates kept; footage without speech kept by its picture (record-button
+  head/tail, black, soft, shaking and whip-panning stretches out); a review before encoding; selects + joined rough cuts + a
+  cut log (`rough_cut.py`, skill `cattho`).
 - **Rules enforced in code** per playbook: hook within 3 s, scene lengths, runtime (`pacing_checker.py`);
   no footage reused across a batch, counting fast scenes (`footage_overlap_checker.py`).
 - **Word-accurate Vietnamese captions**: timing from Whisper, spelling from the script; karaoke, pop
@@ -224,6 +226,7 @@ Nothing about the video that revealed a technique (client, footage, slogans) is 
 │   └── niche-data-queries.sql     Reproduces the campaign figures behind the product-demo defaults (private)
 ├── samples/                       Fixtures used by selftest.sh (a product-demo and a real-estate plan, a voice line)
 ├── setup.sh · selftest.sh · requirements.txt · requirements-ocr.txt · .env.example
+├── skill/cattho/SKILL.md          The /cattho command: rough cut of a folder of raw footage of any kind (installed by setup.sh)
 └── skill/short-video-editing/
     ├── SKILL.md                   Universal rules and workflow loaded by Claude
     ├── VERSION                    The kit's version (installed and packaged with the skill)

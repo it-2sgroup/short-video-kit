@@ -16,7 +16,7 @@ two tables, with `**Playbook:**` at the top), passes the checking gates and is r
 raw clips ─► inspect_footage --measure + contact_sheet ─┐
 user request ────────────────────────────────────────────┴─► playbook.py suggest/show ─► playbook
 raw clips ─► prepare_footage (HDR, frame, denoise, stabilise, white balance, exposure, grade) ─► proxy
-raw talking takes ─► rough_cut (transcribe, plan, refine, review, export) ─► selects + alternates + rough cut + cut log
+raw footage (/cattho) ─► rough_cut (transcribe + look, plan, refine, review, export) ─► selects + alternates + silent shots + rough cuts + cut log
 voice ─► trim_voice (cut sentences / jump cut) ─► process_audio voice ─► align_captions ─► captions.srt + words.json
 music ─► process_audio music ─► suggest_cuts --music (beats)          voice ─► suggest_cuts (pauses)
             ─► playbook.py skeleton ─► plan_scenes ─► edit-plan.md (Scenes + Overlays)
@@ -37,6 +37,7 @@ short-video-kit/
 ├── .gitignore · .gitattributes
 ├── docs/                     Documents for readers
 ├── samples/                  Sample data for the selftest
+├── skill/cattho/SKILL.md     The /cattho command: the rough cut of a folder of raw footage of any kind (section 6b)
 └── skill/short-video-editing/   ← this is the "skill" that Claude loads
     ├── SKILL.md              General rules + the 9-step workflow (analyse → playbook → edit → master → report)
     ├── playbooks/            One JSON per genre (machine-read rules) + one MD (craft); README = how to choose and add a genre
@@ -54,7 +55,7 @@ short-video-kit/
 | `README.md` | Overview, system requirements, installation (including Windows), usage, third-party licences, known limits, how to release a version. |
 | `CHANGELOG.md` | What changed in each version (the newest entry must equal `skill/short-video-editing/VERSION`; selftest group 15 checks it). |
 | `LICENSE` | The proprietary notice; third-party components keep their own licences (README). |
-| `setup.sh` | Installs everything under `$HOME`: the Python venv, libraries, the Whisper model (~460 MB), the ElevenLabs key (if `.env.local` exists), copies the skill into `~/.claude/skills`. Safe to re-run. Options: `--check` (report only), `--set-key` (hidden key entry), `--no-model`, `--person-model` (also downloads the 168 MB person-segmentation model for the agency workflow; ask the user first), `--ocr` (RapidOCR + OpenCV ~85 MB for analyze_reference.py; ask first), `--all` (every optional thing that can be downloaded without typing: OCR, the person model, static ffmpeg), `--no-skill`, `--download-ffmpeg` (Linux), `--package` (packs a `.skill` for the desktop app). |
+| `setup.sh` | Installs everything under `$HOME`: the Python venv, libraries, the Whisper model (~460 MB), the ElevenLabs key (if `.env.local` exists), copies the two skills (`short-video-editing`, `cattho`) into `~/.claude/skills`. Safe to re-run. Options: `--check` (report only), `--set-key` (hidden key entry), `--no-model`, `--person-model` (also downloads the 168 MB person-segmentation model for the agency workflow; ask the user first), `--ocr` (RapidOCR + OpenCV ~85 MB for analyze_reference.py; ask first), `--all` (every optional thing that can be downloaded without typing: OCR, the person model, static ffmpeg), `--no-skill`, `--download-ffmpeg` (Linux), `--package` (packs a `.skill` per skill for the desktop app). |
 | `selftest.sh` | 16 groups of checks that cost no credits (group 15 guards packaging: version, changelog, version pins, lockfile, a document for every script and live counts in the README): tools; inspecting clips; playbooks (every playbook/variant valid, its skeleton passes its own pacing rules, every component/grade/theme/caption style is used by at least one playbook) and the per-playbook pacing rules; caption alignment; the ElevenLabs key; compiling plans (a product review + a property tour with speed ramps and information graphics); footage overlap (counting sped-up scenes too); cutting on pauses and on beats; voice cutting and jump cut; contact sheets; project skeleton building; sound effects; voice cleanup + master; measuring and correcting footage. `--render [DIR]` adds group 14: typechecking the template and rendering stills (including the information graphics). |
 | `requirements.txt` | `faster-whisper==1.2.1` (exact), `numpy>=2,<3` and `onnxruntime>=1.18,<2` (compatible ranges). |
 | `requirements-ocr.txt` | `rapidocr` and `opencv-python-headless` (version-pinned). Optional. Group 1 of `selftest.sh` checks that every third-party package the scripts import is in some `requirements*.txt` file. |
@@ -116,7 +117,7 @@ The nine playbooks: `product-demo` (+`unboxing`, `listicle`), `real-estate` (+`v
 | `transitions.md` | The catalogue of 11 transitions, transition families per playbook, the maths of centring on the cut point, shaders on Windows. |
 | `camera-moves.md` | Push/pull/pan/roll/hold, footage that already moves is kept still, the shot-size scale, movement per shot type in each playbook. |
 | `image-processing.md` | HDR, white balance (neutral pixels), exposure, the grades, stabilisation, denoising, lens distortion correction, straightening; measured thresholds, ffmpeg pitfalls, speed. |
-| `rough-cut.md` | Raw talking takes to a rough cut: the steps of `rough_cut.py`, every rule and threshold, the review before export, `edits.json`, what was measured on a real shoot and what the tool does not do. |
+| `rough-cut.md` | Raw footage to a rough cut (talking takes and silent shots, the picture rules of `look`): the steps of `rough_cut.py`, every rule and threshold, the review before export, `edits.json`, what was measured on a real shoot and what the tool does not do. |
 | `agency-pitch-recipe.md` | The full step-by-step recipe for a presenter's service-intro video: voice–take matching, cutaways, the silhouette flash, skin light, plan, sound, render, delivery, the pitfalls met. |
 | `typography.md` | Fonts with Vietnamese support, the no-outlined-boxes rule, 5 title styles, "big" text for agency ads (`phrase`, `pill`, `arc`, `script`, `tag`), 4 colour themes (cool, warm, luxe, crimson). |
 | `layout-and-motion-graphics.md` | Safe zones, layout per genre, the catalogue of 20 graphic components and their content keys, motion conventions. |
@@ -157,7 +158,7 @@ venv); the rest only need Python 3 and ffmpeg (a build with all the filters: `do
 | `process_audio.py` | `voice`: measures the noise floor/voice level, denoises with a noise profile when needed, EQ, de-ess, compression following the voice level, expander, −16 LUFS; `music`: levels to −14 LUFS; `master`: the whole video to −14 LUFS, peak ≤ −1 dBTP, AAC, `--phone` a light copy; `measure`. | audio/video → processed copy |
 | `contact_sheet.py` | A contact image of frames: one row per raw clip; or the middle of every scene + every cut point of a rendered video. | clips/video → `.png` |
 | `trim_voice.py` | `--silences` lists pauses and cut points; `--keep a-b,c-d` joins the kept segments; `--jumpcut` (talking head) drops every long pause, merges/splits segments by the playbook's scene length, writes the joined voice + `--scenes-out` (each scene has its source time). | voice/video → shorter voice, scenes |
-| `rough_cut.py` | The rough cut of raw talking takes (selects): `transcribe` (Whisper on levelled audio, no prompt), `plan` (drops slates, retakes, false starts, fragments, crew talk, dead air > 1.6 s; handles snapped to the voice and kept off dropped neighbours; groups the takes of each line and picks the last complete one), `refine` (each pick transcribed alone, tightened only where something is dropped), `review` (words + flags per pick, `--sheets` 3 frames per pick to spot nobody in frame), `export` (selects, alternates, b-roll, voice-only, the joined rough cut, `cut-log.md/.csv`; QSV/NVENC/AMF when one opens, else x264). The human's decisions go in `edits.json`. Needs the venv for `transcribe`/`refine`. | raw clips → selects, rough cut, log |
+| `rough_cut.py` | The rough cut of raw footage of any kind (selects): `transcribe` (Whisper on levelled audio, no prompt), `look` (the picture at 10 fps: record-button head/tail, black, blown, soft, whip pan, shake from the median of a 3 x 3 grid of phase correlations; clips with no line become silent shots, `plan --kind silent` for footage without speech; `review --person` flags picks with nobody in frame), `plan` (drops slates, retakes, false starts, fragments, crew talk, dead air > 1.6 s; handles snapped to the voice and kept off dropped neighbours; groups the takes of each line and picks the last complete one), `refine` (each pick transcribed alone, tightened only where something is dropped), `review` (words + flags per pick, `--sheets` 3 frames per pick to spot nobody in frame), `export` (selects, alternates, b-roll, voice-only, the joined rough cut, `cut-log.md/.csv`; QSV/NVENC/AMF when one opens, else x264). The human's decisions go in `edits.json`. Needs the venv for `transcribe`/`refine`. | raw clips → selects, rough cut, log |
 | `_venv.py` | Not a command: the `ensure_venv()` function that scripts needing numpy/onnxruntime call at the top of the file to re-run themselves inside the toolkit's venv (`$SVK_PYTHON` or the venv `setup.sh` made) when the system Python lacks the libraries, as `align_captions.py` already does with faster-whisper. | — |
 | `analyze_reference.py` | Measures a client's SAMPLE video before rebuilding it: splits scenes by frame change (scene count, shortest scene, scenes/minute), continuous-motion runs of 4+ frames (= transitions, length in frames), single-frame flashes, the edge/centre colour of each scene, loudness (LUFS, peak), the `scenes.png` image, dense images `dense_*.png` (one every n frames) and spectrogram images `spectrum_*.png`. It does not detect effect sounds automatically (tried, not reliable: `docs/DECISIONS.md`). | sample video → `ref/report.md` + `.json` + images |
 | `montage.py` | Joins any images into one labelled image (the time comes from the file name, or `--labels`): images rendered by `stills.mjs`, a sample frame placed beside your own frame. | images → one image |
@@ -215,6 +216,15 @@ Five cases: `full-edit-plan-from-brief` (a full product-review plan, recording t
 genres: ask at most 3 questions with defaults, or choose and give the reason). Each case has `prompt.md`, `case.yaml`, `graders/`. The two new cases were
 run by hand once with a fresh agent (passed; results in `DECISIONS.md`); there is no automatic harness yet.
 
+## 6b. `skill/cattho/`: the `/cattho` command
+
+One `SKILL.md`, a second skill installed beside `short-video-editing` so that typing `/cattho <source folder>` runs the whole rough
+cut of raw footage of any kind: check the machine, unpack archives (deleted only when asked, after checking), inventory and
+contact sheet, choose the kind by measurement (`auto` when people talk, `silent` otherwise), `rough_cut.py transcribe` + `look`,
+`plan`, `refine`, `review --sheets --person`, the review by reading and looking with `edits.json`, `export` once, verification,
+a Vietnamese `DOC-TRUOC.md` and the report. Its defaults (output folder, work folder, groups) and a table of footage kinds are in
+the file; the rules themselves stay in `references/rough-cut.md`.
+
 ## 7. `assets/remotion-template/`: the render template
 
 A single composition, `Short`, reads `project.json` through `--props`. **No video content text is in the code.**
@@ -264,6 +274,7 @@ and where they sit in the toolkit: `references/capcut-techniques.md`.
 | `~/.cache/short-video-kit/models` | The Whisper `small` model (change with `WHISPER_MODEL_DIR`). |
 | `~/.config/short-video-kit/env` | The ElevenLabs key, permission 600. |
 | `~/.claude/skills/short-video-editing` | The installed copy of the skill (re-run `setup.sh` after every `git pull`). |
+| `~/.claude/skills/cattho` | The installed `/cattho` command (same: re-run `setup.sh`). |
 | `<work-folder>/<video>/` | `script.txt`, `captions.srt`, `words.json`, `edit-plan.md` of each video. |
 | `<work-folder>/analysis.json` | Footage measurements (`inspect_footage.py --measure`). |
 | `<work-folder>/render/` | One Remotion project for the whole batch (`public/clips` = corrected proxies + `corrections.json`, `public/audio` = processed voice/music, `public/images`). |

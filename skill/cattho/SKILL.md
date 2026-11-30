@@ -1,0 +1,80 @@
+---
+name: cattho
+description: Rough cut ("cắt thô") of a folder of raw video footage of any kind - presenter takes with slates, interviews and talking heads, product / food / property / fashion B-roll, events, travel, music - into selects an editor can cut from. Unpacks archives, measures and transcribes, drops slates, retakes, false starts, crew talk, dead air, shaky / soft / dark / whip-pan stretches and the record-button head and tail, keeps the best take of each line and every usable silent shot, reviews the result by reading and looking before encoding once, and writes a Vietnamese readme. Use when the user types /cattho, or asks to rough-cut, "cắt thô", "lọc take", "chọn take" or "lọc source" raw footage.
+argument-hint: <thư mục source> [thư mục kết quả] [ghi chú: tên người nói, kịch bản, xoá file nén...]
+---
+
+# /cattho: rough cut of raw footage, any kind
+
+Arguments: `$ARGUMENTS` = the source folder, optionally the output folder and notes (speaker names, a script, "xoá file nén"
+to delete the archives after unpacking). No source folder given: ask for it, that is the only question to ask up front.
+Reply to the user in **Vietnamese**; the folder names of the result are Vietnamese (`--names vi`).
+
+The method, the thresholds and every pitfall already met are in the `short-video-editing` skill:
+**read `references/rough-cut.md` first** (in the repo: `skill/short-video-editing/references/rough-cut.md`; installed:
+`~/.claude/skills/short-video-editing/references/rough-cut.md`). The tool is `scripts/rough_cut.py` next to it. Run it with
+`python -X utf8` on Windows (the script finds the kit's venv itself). What a rough cut is: which take of each line, which
+seconds of each shot, nothing else: no grade, no effects, hard cuts, pauses inside a thought kept (that is the fine cut).
+
+## Defaults (do not ask about these)
+
+| Decision | Default |
+|---|---|
+| Output folder | `<parent of source>/<source name>-cattho` |
+| Work folder (transcripts, plan, review) | `$SVK_DATA/jobs/<slug>/rough-cut` when `SVK_DATA` is set, else `<output>/_work`; never inside the kit repo |
+| Archives (.zip .rar .7z) | unpack into the source folder; delete them **only** when the arguments say so, and only after every member is checked on disk (size, and CRC while reading) |
+| Groups | the sub-folders that exist (one per speaker / subject / day); clips loose in the folder are one group. Speaker names given and clips not sorted: sort them into one sub-folder per person by looking at a contact sheet (moving on the same drive, never copying 4K twice) |
+| Kind | measured, not guessed (step 2) |
+| Order | shooting order; with a script, reorder the picks to it in the readme |
+| Encoder | `export --encoder auto` (hardware when one really opens) |
+
+## Steps
+
+0. **Check the machine**: `python <kit>/scripts/doctor.py` (or `./setup.sh --check` in the repo). Anything to download
+   (Whisper model, person model, packages): name it, its size, and ask. Low disk: say so before 4K work.
+1. **Unpack and inventory**: unpack archives (see defaults), then `inspect_footage.py SRC --measure --json <work>/analysis.json`
+   and `contact_sheet.py SRC --out <work>/clips.png`; **look** at the sheet. Note the count, minutes, resolution, fps, codec.
+2. **Choose the kind** from the measurement (`speech` per clip) and the sheet:
+   - people talking to camera (presenter takes, interview, talking head, testimonial, tutorial with a voice) or mixed: `auto`;
+   - no one talking (product, food, property, fashion B-roll; events, travel, music, ambience): `--kind silent`, no Whisper.
+   Say which and why in one line.
+3. **Measure**: `rough_cut.py look SRC --work W` (picture, every kind) and, unless silent, `rough_cut.py transcribe SRC --work W`.
+   Run them at the same time (look in the background). 4K / HEVC: `look --jobs 2`.
+4. **Plan**: `plan SRC --work W [--kind silent]`, then (not silent) `refine`, then
+   `review --sheets [--person]` (`--person` when the person model is present: it flags picks with nobody in frame).
+5. **Review before encoding (never skip)**: read all of `review.md`; open every `review_<group>.png` and
+   `review_<group>_broll.png` with the Read tool and **look**. Find and fix in `edits.json` (format in the script's help and
+   rough-cut.md section 3):
+   - talk: a countdown or "ok / lại luôn" left in a pick; two takes of one line both picked; crew talk; a pick with nobody in
+     frame (`voice_only`); a false start inside a long line (`trim` at the word time); a lost take of another line (`pick`);
+   - picture: `soft` / `shaky` / `dark` / `whip` flags on a pick (keep it only if no other take of the line is clean; else
+     `alt` it and `pick` the clean one); a silent shot that is empty, accidental (pocket, floor, lens cap) or the same framing as
+     a better one (drop it: `"broll": {"<group>/<clip>": []}`, or set its range by hand).
+   Run `plan` + `refine` + `review` again until nothing real is flagged. Minutes here save hours of encoding.
+6. **Export once**: `export SRC --work W --out OUT --names vi` (`--jobs 1` for 4K).
+7. **Verify**: every file's video and audio durations agree; no two outputs share a name; the joined `00_ROUGH-CUT_*` of a
+   talk group transcribed again holds no countdown, cue, crew talk or repeated line; a contact sheet of each `_CANH` reel looks
+   right. Report any failure as it is.
+8. **Write `OUT/DOC-TRUOC.md`** (Vietnamese): the folder structure, the rules used, what was dropped and why (the log is in
+   `_log/cut-log.md`), voice-only picks, whole clips dropped, and what was not verified: nobody listened to the performance
+   ("the last complete take" is a rule about words), focus on the right subject is not judged, Whisper's words are not captions.
+9. **Report** in Vietnamese, short: kind and why; per group: clips, raw minutes -> minutes of picks and of silent shots;
+   voice-only picks; clips dropped whole; time per step; what was not verified; anything that needs the human.
+
+## Kinds of footage and what changes
+
+| Footage | Kind | What to watch in the review |
+|---|---|---|
+| Presenter takes with slates and retakes | auto | the takes of each line side by side; countdown leaks; voice-only takes |
+| Interview, podcast, long talking head (one long take) | auto | no slates: lines are sentences; dead air over 1.6 s is cut, pauses stay; questions from off camera are crew talk |
+| Tutorial / screen recording with a voice | auto | `soft` means little on a screen; ignore it there |
+| Product, food, property, fashion B-roll | silent | empty or accidental shots; repeated framings; focus on the product, not the background |
+| Events, travel, music, performance | silent | the sound is ignored: say so; a performance is kept whole when its picture is usable |
+| Mixed (talk + B-roll) | auto | clips with no kept line become silent shots: check they are not a presenter waiting between takes |
+
+## When the kit lacks something
+
+A problem the rules miss, or a kind of footage they handle badly: fix it in the kit, not by hand around it -
+`rough_cut.py` + `references/rough-cut.md` (the measurement and the reason) + a selftest case, following
+`references/adding-techniques.md`. Do not commit without the user's yes. Nothing client-specific in the kit (names, footage
+names, slogans): the case goes in the repo's `docs/CASE-LOG.md`.

@@ -5,6 +5,14 @@ Versions follow [Semantic Versioning](https://semver.org/): the number lives in 
 MAJOR: a plan, `project.json` or script interface changes in a way that breaks existing plans. MINOR: a new playbook,
 technique, script or option. PATCH: a fix or a documentation change. Releasing: see "Releasing a version" in `README.md`.
 
+## [1.6.0] - 2026-11-30
+
+### Added
+- `/cattho`: a second skill, `skill/cattho/SKILL.md`, installed (and checked, and packaged) by `setup.sh` beside `short-video-editing`. Typing `/cattho <source folder>` runs the whole rough cut of raw footage of any kind: machine check, archives, inventory, the kind chosen by measurement, transcribe + look, plan, refine, the review by reading and looking, export once, verification, a Vietnamese readme and the report. `doctor.py` warns when it is not installed.
+- `rough_cut.py look`: the picture of every clip at 10 fps (record-button head and tail, black, blown, soft against the clip's own detail, whip pan, shake). Camera motion is the median of a 3 x 3 grid of phase correlations, so a moving subject is not read as shake (measured on a 164-clip shoot: tripod p95 0.006, a camera carried in the hand 0.053, threshold 0.012).
+- `rough_cut.py plan --kind auto|talk|silent`: clips that keep no line become silent shots (their usable picture minus anything said); `silent` ignores the sound and needs no transcript (product, food, property B-roll, events, music). `export` writes them to `03_broll/` (`_a`, `_b` when a clip holds several) and joins them into `00_ROUGH-CUT_<group>_BROLL.mp4` (`_CANH` with `--names vi`); `edits.json` `"broll"` takes a list of ranges or `[]`.
+- `rough_cut.py review`: `soft` / `shaky` / `dark` / `whip` flags on picks, `--person` flags picks with nobody in frame (the person model), a table and a sheet of the silent shots. Selftest group 8b: a silent case (black, shaking, soft stretches).
+
 ## [1.5.0] - 2026-11-29
 
 ### Added
