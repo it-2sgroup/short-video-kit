@@ -5,6 +5,16 @@ Versions follow [Semantic Versioning](https://semver.org/): the number lives in 
 MAJOR: a plan, `project.json` or script interface changes in a way that breaks existing plans. MINOR: a new playbook,
 technique, script or option. PATCH: a fix or a documentation change. Releasing: see "Releasing a version" in `README.md`.
 
+## [1.8.0] - 2026-12-02
+
+### Added
+- `scripts/storyboard_overview.py`: pre-render panoramic **Overview Storyboard** and scene-by-scene review generator that turns `project.json` (plus optional `edit-plan.md`) into one high-resolution full-video card board (`.jpg`/`.png` + interactive `.html`), a **detailed scene-by-scene Storyboard Markdown document (`.md`)**, and a `.json` manifest. Selects component-aware settled timestamps per scene (accounting for `thumbs` `+@"word"` card delays, `compare` sweeps, staggered `checklist`/`specs`/`kickerBar` rows, and `emphAt` beats, while splitting non-overlapping sequential overlays in one scene into `03a`/`03b` so no text animation is hidden), renders 9:16 composited keyframes via `stills.mjs`, and pairs every unobstructed 9:16 frame with its scene #, timing, beat badge, overlay preset + copy, clip/camera/transition, shot note and spoken voice line. Includes `--no-remotion` ffmpeg proxy/slate fallback for offline checks.
+- Hard pre-render Storyboard approval gate across `SKILL.md` (Rule 10 + human decisions + Step 7), `CLAUDE.md`, `AGENTS.md`, `docs/WORKFLOW.md`, `references/{remotion-output,hyperframes-flow,agency-pitch-recipe}.md`, and `plan_to_project.py` / `new_remotion_project.py` CLI output: every agent must generate and present the scene-by-scene Storyboard (`.jpg` + `.md`) and **stop to wait for human approval** before running `npx remotion render` or `npx hyperframes render`. `setup.sh` now installs and checks skills in both `~/.claude/skills` and `~/.gemini/config/skills` when present.
+- `assets/remotion-template/stills.mjs`: reuses a single `openBrowser()` Chromium instance across `selectComposition` and all `renderStill` frames (~3-5x faster multi-still batches), and adds `--html-shot board.html out.jpg [--width W]` for full-board HTML storyboard capture.
+
+### Fixed
+- `scripts/contact_sheet.py` & `scripts/match_colour.py`: use `shutil.copyfile` / `shutil.move` instead of `Path.replace` when moving temporary files out of `tempfile.TemporaryDirectory()`, fixing `WinError 17` on Windows when `TEMP` and `--out` live on different drives.
+
 ## [1.7.0] - 2026-11-30
 
 ### Added

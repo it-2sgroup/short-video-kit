@@ -89,7 +89,13 @@ if [[ $CHECK -eq 1 ]]; then
   ffmpeg_ok() { command -v ffmpeg && command -v ffprobe; }
   model_ok()  { [[ -f "$MODEL_DIR/faster-whisper-small/model.bin" ]]; }
   node_ok()   { command -v node && [[ "$(node -v | sed 's/^v//; s/\..*//')" -ge 20 ]]; }
-  skill_ok()  { local s; for s in $SKILLS; do diff -rq -x evals -x __pycache__ "$KIT/skill/$s" "$HOME/.claude/skills/$s" || return 1; done; }
+  skill_ok()  {
+    local s
+    for s in $SKILLS; do diff -rq -x evals -x __pycache__ "$KIT/skill/$s" "$HOME/.claude/skills/$s" || return 1; done
+    if [[ -d "$HOME/.gemini" ]]; then
+      for s in $SKILLS; do diff -rq -x evals -x __pycache__ "$KIT/skill/$s" "$HOME/.gemini/config/skills/$s" || return 1; done
+    fi
+  }
   MISSING=0
   chk() { local label="$1" hint="$2"; shift 2
     if "$@" >/dev/null 2>&1; then ok "$label"; else bad "$label  ->  $hint"; MISSING=$((MISSING+1)); fi; }
@@ -293,7 +299,7 @@ echo "      The HyperFrames renderer is optional: Node 22+, Chrome, and the firs
 mkdir -p "$SHARE"; printf '%s\n' "$KIT" > "$SHARE/repo-path"
 
 # ------------------------------------------------------------------ 6. Skill
-step "6/6  Claude skill"
+step "6/6  Agent skills"
 if [[ $INSTALL_SKILL -eq 1 ]]; then
   mkdir -p "$HOME/.claude/skills"
   for s in $SKILLS; do
@@ -301,7 +307,15 @@ if [[ $INSTALL_SKILL -eq 1 ]]; then
     cp -r "$KIT/skill/$s" "$DEST"; rm -rf "$DEST/evals"
   done
   ok "installed to $HOME/.claude/skills/{${SKILLS// /,}} (version $(tr -d '[:space:]' < "$HOME/.claude/skills/short-video-editing/VERSION" 2>/dev/null || echo unknown)); commands: /cattho /timeline /phude /lamtieng /suafootage /khopmau /phantich"
-  echo "      Start a NEW Claude Code session so it loads the skills."
+  if [[ -d "$HOME/.gemini" ]]; then
+    mkdir -p "$HOME/.gemini/config/skills"
+    for s in $SKILLS; do
+      DEST="$HOME/.gemini/config/skills/$s"; rm -rf "$DEST"
+      cp -r "$KIT/skill/$s" "$DEST"; rm -rf "$DEST/evals"
+    done
+    ok "installed to $HOME/.gemini/config/skills/{${SKILLS// /,}} (for Antigravity / Gemini agents)"
+  fi
+  echo "      Start a NEW agent session so it loads the updated skills."
   echo "      Claude desktop app: ./setup.sh --package, then open each dist/*.skill and click Save skill."
 else warn "skipped (--no-skill)"; fi
 

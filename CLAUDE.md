@@ -108,6 +108,7 @@ Follow `docs/WORKFLOW.md` (Vietnamese) and the skill's `SKILL.md`. In short:
 5. Plan: `suggest_cuts.py` (pauses, or `--music` for beats) → `playbook.py skeleton <id> --cuts` →
    `plan_scenes.py --plan` → fill Scenes and Overlays; `pacing_checker.py`, `footage_overlap_checker.py`
    (all plans together); `plan_to_project.py --auto-camera --analysis --auto-sfx` (read the sync report);
+   **pre-render Storyboard approval gate** (`storyboard_overview.py RENDER/v1.json --plan edit-plan.md --out work/sheets/storyboard_overview.jpg` — inspect every settled scene card, present both `storyboard_overview.jpg` and the detailed scene-by-scene `storyboard_overview.md` to the user, and **STOP and wait for user approval** before encoding the video unless explicitly told to render immediately);
    render (Remotion, or HyperFrames with `project_to_hyperframes.py`: choose per video, `references/hyperframes-flow.md`
    §1); `process_audio.py master`; `contact_sheet.py VIDEO --project …` and **look** at it.
 6. Report in Vietnamese: playbook and why, runtime, scenes, hook, footage corrections, what the sync report
@@ -121,7 +122,7 @@ Keep work files **outside this repo** (e.g. `<work>/v1/{script.txt,captions.srt,
 
 `skill/short-video-editing/references/agency-pitch-recipe.md` is the full recipe (steps 0-10, every tool and flag, the pitfalls met). In short: `analyze_reference.py sample.mp4 --out ref/` and
 **look** at its sheets before planning; `match_voice_takes.py` when the voice is the takes' own sound; `find_cutaways.py`, `person_matte.py` (needs the 168 MB person model: ask, then
-`./setup.sh --person-model`), `agency_plan.py` for the draft plan; build with `plan_to_project.py`; check with `node stills.mjs` + `montage.py`; render Remotion with `--concurrency=5`;
+`./setup.sh --person-model`), `agency_plan.py` for the draft plan; build with `plan_to_project.py`; generate the detailed scene-by-scene storyboard with `storyboard_overview.py` (plus `node stills.mjs` + `montage.py` on custom cuts), **present `.jpg` + `.md` to the user and STOP for approval**; only then render Remotion with `--concurrency=5`;
 finish with `finish_video.py`; prove with `check_lipsync.py` and `mix_report.py`. A technique the kit lacks is researched and added (component + doc row + selftest), not faked. Say what was not
 verified: nobody has listened to the sound bank or the music, and a sentence guessed from a poor transcript or a logo keyed from a sample frame is the human's to confirm.
 
@@ -162,6 +163,7 @@ version, with the evidence in that file:
 
 ## Decisions that belong to the human — do not make them silently
 
+- **Approving the detailed scene-by-scene Storyboard before full rendering.** After `plan_to_project.py`, ALWAYS run `storyboard_overview.py` (writing panoramic `storyboard_overview.jpg` + detailed per-scene `storyboard_overview.md` + `.html`), inspect every scene card yourself, present both the visual board and scene-by-scene breakdown to the user, and **STOP and wait for the user's explicit approval or scene-number edits (`#01..#N`)** before running `npx remotion render` or `npx hyperframes … render` (unless the user explicitly instructed to render straight away without waiting).
 - **ElevenLabs plan.** Free-plan audio is not licensed for commercial use, ever. Run `--quota` and say
   so before synthesizing anything meant to ship.
 - **Remotion licence.** Free only for individuals or companies of up to 3 employees; $25/seat/month

@@ -75,6 +75,8 @@ Then, in `HF/v1` (**ask before the first `npx`**: it downloads the `hyperframes`
 ```bash
 npx hyperframes@0.9.26 check                       # 0 errors expected; see §5 for the warnings that are normal
 npx hyperframes@0.9.26 snapshot --at 0.5,4.4,9,28  # LOOK at the contact sheet it writes: titles, captions, transitions
+python scripts/storyboard_overview.py RENDER/v1.json --plan edit-plan.md --out RENDER/out/storyboard_overview.jpg --no-remotion
+# --- STOP HERE: present storyboard_overview.jpg + storyboard_overview.md to the user and WAIT for approval ---
 npx hyperframes@0.9.26 render --quality high --output final.mp4
 python scripts/process_audio.py master HF/v1/final.mp4 --out HF/v1/v1_final.mp4 --phone
 python scripts/contact_sheet.py HF/v1/v1_final.mp4 --project RENDER/v1.json --out sheet.png

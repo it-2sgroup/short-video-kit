@@ -43,10 +43,11 @@ Checked mechanically where a tool exists. Do not deliver a plan that breaks them
 8. **A demonstration is never faked**: no hidden cut between a BEFORE and an AFTER, the same grade on
    both, time compression labelled on screen.
 9. **Say what was not verified.** A tool cannot hear: never say "listened" unless someone did.
+10. **Never render a full video before the human approves the detailed scene-by-scene Storyboard.** After compiling `project.json`, always run `storyboard_overview.py` (which produces the panoramic `storyboard_overview.jpg`, the detailed scene-by-scene `storyboard_overview.md`, and `.html`), inspect every scene card yourself, present both the panoramic board and the per-scene breakdown to the user, and **STOP and wait for explicit approval (or scene-number edits `#01..#N`)** before running `npx remotion render` or `npx hyperframes … render` — unless the user explicitly told you in that request to render straight away without waiting for review.
 
 ## Decisions that belong to the human — ask, do not decide silently
 
-Any download (packages, models, music, stock): name, source, size; that includes the first
+**Approving the detailed scene-by-scene Storyboard (`storyboard_overview.py`: `.jpg` + `.md`) before any full video render** — always stop after presenting the storyboard and wait for the user's explicit go-ahead or edits before encoding the MP4. Any download (packages, models, music, stock): name, source, size; that includes the first
 `npx hyperframes` (it fetches the package). The ElevenLabs plan (free-plan audio
 is never commercial). The Remotion licence (free up to 3 employees; HyperFrames is Apache-2.0, so a studio
 above the limit can render with it: `references/hyperframes-flow.md` §1). Third-party footage. The batch size
@@ -241,17 +242,22 @@ python scripts/pacing_checker.py edit-plan.md                       # the playbo
 python scripts/footage_overlap_checker.py plans/v1.md plans/v2.md --clips CLIPS   # every plan of the batch, named
 ```
 
-### 7. Compile and render
+### 7. Compile, STOP for Storyboard approval, then render
 
 ```bash
 python scripts/plan_to_project.py edit-plan.md --out RENDER/v1.json --voice audio/v1.wav --music audio/music.wav \
     --captions captions.srt --words words.json --auto-camera --analysis analysis.json --auto-sfx [--platform reels-ad]
-cd RENDER && node stills.mjs v1.json out/s --cuts          # one bundle: a still after every cut and mid-scene; or --every 0.5 --from 0 --to 8; or seconds
-python scripts/montage.py "out/s_*.jpg" --cols 6 --out out/sheet.jpg      # one labelled sheet: LOOK at every transition, effect and card
-npx remotion render src/index.ts Short out/v1.mp4 --props=v1.json --codec=h264 --crf=18 --concurrency=5
+python scripts/storyboard_overview.py RENDER/v1.json --plan edit-plan.md --out RENDER/out/storyboard_overview.jpg
+# Optional dense cut-edge check for custom shader transitions:
+cd RENDER && node stills.mjs v1.json out/s --cuts && python ../scripts/montage.py "out/s_*.jpg" --cols 6 --out out/cuts_sheet.jpg
+# --- STOP HERE: present storyboard_overview.jpg + storyboard_overview.md to the user and WAIT for approval ---
+# ONLY after the user approves the scene-by-scene Storyboard:
+cd RENDER && npx remotion render src/index.ts Short out/v1.mp4 --props=v1.json --codec=h264 --crf=18 --concurrency=5
 ```
 
-`--concurrency=5`: 8 workers fail with "No frame found at position" on 2880-tall proxies. Read the "wrote …" line of every compile:
+**Mandatory pre-render Storyboard approval gate:** Always run `scripts/storyboard_overview.py` before `npx remotion render` (or `npx hyperframes … render`). It writes four files: the panoramic frame board (`storyboard_overview.jpg`), the **detailed scene-by-scene Storyboard document (`storyboard_overview.md`)**, the interactive zoomable viewer (`.html`), and the card manifest (`.json`), showing **every scene's settled 9:16 composited frame** paired with its scene `#01..#N`, timestamp, beat type, overlay preset + exact copy, source clip + camera + transition, shot description, and spoken voice line (sequential overlays inside one scene split into `03a`/`03b` so nothing is hidden). **Open and inspect every card yourself**, fix any clipping/contrast/layout issue in `edit-plan.md` first, **present both `storyboard_overview.jpg` and `storyboard_overview.md` to the user, and STOP to wait for their approval or edits** before launching the full video render (unless the user explicitly requested immediate rendering without pausing).
+
+`--concurrency=5` (or `3` on heavy `compare` scenes with three simultaneous 2880p streams): 8 workers fail with "No frame found at position" on 2880-tall proxies. Read the "wrote …" line of every compile:
 an argument argparse rejects (`--music-levels -6,-6` needs the `=`) can leave an older project in place, and the video then renders without its music.
 
 Read the **sync report** (cuts inside words, text on cuts, UI-zone collisions, overlaps, flashing
@@ -264,8 +270,10 @@ flags. Sound effects come from `assets/sfx/sfx-map.json` with the playbook's ove
 (`references/hyperframes-flow.md` §1: it does not draw `magnifier`, `thumbs`, `compare`, `ranking`):
 
 ```bash
+python scripts/storyboard_overview.py RENDER/v1.json --plan edit-plan.md --out RENDER/out/storyboard_overview.jpg --no-remotion
 python scripts/project_to_hyperframes.py RENDER/v1.json --out HF/v1 --playbook <id> [--look vignette=0.3,grain=0.05]
-cd HF/v1 && npx hyperframes@0.9.26 check && npx hyperframes@0.9.26 snapshot --at 0.5,4,9   # look at the sheet
+cd HF/v1 && npx hyperframes@0.9.26 check && npx hyperframes@0.9.26 snapshot --at 0.5,4,9   # look at the sheet, show Storyboard & WAIT for user approval
+# ONLY after the user approves the scene-by-scene Storyboard:
 npx hyperframes@0.9.26 render --quality high --output final.mp4                             # then step 8 on final.mp4
 ```
 
@@ -349,8 +357,8 @@ Read as the task requires, not all at once.
    ticked and the pacing output pasted in.
 2. `captions.srt` + `words.json` when there is a voice.
 3. A shot list when footage must be shot (the playbook's "Shots the footage needs").
-4. The render project's `project.json`, the mastered MP4 (+ phone copy), the contact sheet; or editor
-   instructions.
+4. The render project's `project.json`, the pre-render panoramic `storyboard_overview.jpg` (`.html`),
+   the mastered MP4 (+ phone copy), the contact sheet; or editor instructions.
 5. The report (step 9).
 
 ## Honesty about evidence

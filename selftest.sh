@@ -1295,6 +1295,38 @@ assert r2.returncode == 0 and "within 3 frames of the cut" not in r2.stdout, r2.
 proj = json.loads((tmp / "tk_proj.json").read_text(encoding="utf-8"))
 assert len(proj["overlays"]) == len(ovs) and len(proj["sfx"]) >= 6
 PYEOF
+# label: storyboard_overview.py: settled beat timestamps, sequential overlay splitting, HTML + JSON + JPG sheet
+"$PY" -X utf8 - "$TMP" "$S" "$KIT" <<'PYEOF' >"$TMP/sb_ov.log" 2>&1 \
+  && pass "storyboard_overview.py: picks settled timestamps after thumbs delays and compare sweeps, splits sequential overlays into beat cards (01a/01b), and writes overview .jpg + .html + .json" \
+  || { fail "storyboard_overview.py"; tail -12 "$TMP/sb_ov.log" | sed 's/^/        /'; }
+import json, subprocess, sys
+from pathlib import Path
+tmp, s, kit = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
+r1 = subprocess.run([sys.executable, str(s / "storyboard_overview.py"), str(tmp / "tk_proj.json"), "--plan", str(tmp / "tk_plan.md"),
+                     "--out", str(tmp / "sb" / "tk_overview.jpg"), "--no-remotion"], capture_output=True, text=True)
+assert r1.returncode == 0, r1.stderr + r1.stdout
+manifest = json.loads((tmp / "sb" / "tk_overview.json").read_text(encoding="utf-8"))
+tk_proj = json.loads((tmp / "tk_proj.json").read_text(encoding="utf-8"))
+assert len(manifest["cards"]) == len(tk_proj["overlays"]), (len(manifest["cards"]), len(tk_proj["overlays"]))
+assert manifest["cards"][0]["scene_code"] == "01a" and manifest["cards"][1]["scene_code"] == "01b"
+assert (tmp / "sb" / "tk_overview.jpg").stat().st_size > 4000 and (tmp / "sb" / "tk_overview.html").stat().st_size > 2000
+md_txt = (tmp / "sb" / "tk_overview.md").read_text(encoding="utf-8")
+assert "## 1. Bảng tóm tắt toàn bộ các cảnh" in md_txt and "## 2. Chi tiết từng cảnh để duyệt" in md_txt, md_txt[:400]
+assert all(c["voice"] for c in manifest["cards"]), "every beat card carries its spoken words"
+
+r2 = subprocess.run([sys.executable, str(s / "storyboard_overview.py"), str(tmp / "project.json"), "--plan", str(kit / "samples" / "example-edit-plan.md"),
+                     "--out", str(tmp / "sb" / "ex_overview.jpg"), "--no-remotion"], capture_output=True, text=True)
+assert r2.returncode == 0, r2.stderr + r2.stdout
+ex_m = json.loads((tmp / "sb" / "ex_overview.json").read_text(encoding="utf-8"))
+ex_p = json.loads((tmp / "project.json").read_text(encoding="utf-8"))
+thumbs_ov = next(o for o in ex_p["overlays"] if o["component"] == "thumbs")
+thumbs_card = next(c for c in ex_m["cards"] if any(o["preset"].startswith("thumbs") for o in c["overlays"]))
+max_delay = max(float(x.get("delay", 0)) for x in thumbs_ov["props"]["cards"])
+assert thumbs_card["time"] >= round(thumbs_ov["start"] + max_delay + 0.25, 2), (thumbs_card["time"], thumbs_ov["start"], max_delay)
+comp_ov = next(o for o in ex_p["overlays"] if o["component"] == "compare")
+comp_card = next(c for c in ex_m["cards"] if any(o["preset"].startswith("compare") for o in c["overlays"]))
+assert comp_card["time"] >= round(comp_ov["start"] + 1.0, 2), (comp_card["time"], comp_ov["start"])
+PYEOF
 cat >"$TMP/analysis-test.sh" <<'ANALYSISTEST'
 # Not part of selftest.sh. Needs ffmpeg (xfade, geq, zoompan, vidstabdetect) and numpy. Usage: bash analysis-selftest-snippet.sh [REPO] [WORKDIR]
 set -euo pipefail
@@ -1461,6 +1493,10 @@ print(one, two)
 " >"$TMP/tb_px.log" 2>&1; then
     pass "textbox: measured fit (a 27-letter word and a long sentence stay inside their boxes, measured on the rendered pixels)"
   else fail "textbox: measured fit did not hold"; tail -4 "$TMP/tb_render.log" "$TMP/tb_px.log" | sed 's/^/        /'; fi
+  if "$PY" -X utf8 "$S/storyboard_overview.py" "$RENDER_DIR/textbox.json" --render-dir "$RENDER_DIR" --out "$RENDER_DIR/out/tb_overview.jpg" >"$TMP/tb_sb.log" 2>&1 \
+     && [[ -s "$RENDER_DIR/out/tb_overview.jpg" ]] && grep -q "Remotion composited keyframes + Chromium board" "$TMP/tb_sb.log"; then
+    pass "storyboard_overview.py (Remotion + Chromium): rendered settled still and captured full HTML overview sheet"
+  else fail "storyboard_overview.py (Remotion + Chromium)"; tail -6 "$TMP/tb_sb.log" | sed 's/^/        /'; fi
 fi
 
 echo

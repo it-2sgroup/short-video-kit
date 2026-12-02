@@ -149,15 +149,19 @@ python3 scripts/pacing_checker.py v1/edit-plan.md                          # the
 python3 scripts/footage_overlap_checker.py v1/edit-plan.md v0/edit-plan.md --clips /path/to/clips
 ```
 
-### 6. Compile and render
+### 6. Compile, STOP for Storyboard approval, and render
 ```bash
 python3 scripts/plan_to_project.py v1/edit-plan.md --out ~/renders/batch1/v1.json --voice audio/v1.wav --music audio/music.wav \
     --captions captions.srt --words words.json --auto-camera --analysis analysis.json --auto-sfx [--platform reels-ad]
+python3 scripts/storyboard_overview.py ~/renders/batch1/v1.json --plan v1/edit-plan.md --out ~/renders/batch1/out/overview.jpg
+# --- STOP HERE: present overview.jpg + overview.md to the user and WAIT for explicit approval before rendering ---
 cd ~/renders/batch1
-node stills.mjs v1.json out/s --cuts                                  # bundle once: a still after every cut and in the middle of every scene (or --every 0.5 --from 0 --to 8, or list the seconds)
-python3 scripts/montage.py "out/s_*.jpg" --cols 6 --out out/sheet.jpg  # LOOK at every transition, text effect and card on one image
+# Optional cut-centre inspection for custom shader transitions:
+node stills.mjs v1.json out/s --cuts && python3 scripts/montage.py "out/s_*.jpg" --cols 6 --out out/sheet.jpg
+# ONLY after the user approves the scene-by-scene Storyboard:
 npx remotion render src/index.ts Short out/v1.mp4 --props=v1.json --codec=h264 --crf=18 --concurrency=5
 ```
+`storyboard_overview.py` builds the panoramic board (`overview.jpg` + `.html`) AND a **detailed scene-by-scene Storyboard document (`overview.md` + `.json`)** showing every scene's settled 9:16 composited frame paired with its timestamp, beat type, text/graphic preset + copy, clip/camera/transition, shot note and spoken line. Every agent MUST present `.jpg` + `.md` and wait for human approval before encoding the full video.
 `--concurrency=5`: 8 workers report "No frame found at position" with 2880-tall proxies. Read the "wrote …" line after every compile: an argument
 rejected by argparse (`--music-levels -6,-6` must be written with `=`) can leave the old project in place, and the video renders without music.
 Read the **sync report**: cuts in the middle of a word, text appearing/disappearing right at a cut, graphics overlapping the UI zones (TikTok, Reels ads),

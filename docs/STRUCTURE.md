@@ -29,7 +29,7 @@ music ─► process_audio music ─► suggest_cuts --music (beats)          vo
 
 ```
 short-video-kit/
-├── CLAUDE.md                 Instructions for Claude when the repo is opened (Claude reads it first by itself)
+├── CLAUDE.md · AGENTS.md     Instructions for Claude and other AI agents (Antigravity, Codex, Cursor)
 ├── README.md                 Introduction, installation, usage
 ├── setup.sh · selftest.sh    Machine setup and check
 ├── requirements.txt          Python libraries (faster-whisper, numpy, onnxruntime)
@@ -54,7 +54,7 @@ short-video-kit/
 
 | File | Function |
 |---|---|
-| `CLAUDE.md` | Instructions for Claude: check the machine at the start of a session, the setup steps, the workflow when the user asks for a video, what must be asked of the user (downloads, ElevenLabs plan, Remotion licence), lessons paid for the hard way. |
+| `CLAUDE.md` · `AGENTS.md` | Instructions for Claude and other AI agents: check the machine at the start of a session, the setup steps, the workflow when the user asks for a video, the mandatory pre-render scene-by-scene Storyboard approval gate (`storyboard_overview.py`), what must be asked of the user (downloads, ElevenLabs plan, Remotion licence), lessons paid for the hard way. |
 | `README.md` | Overview, system requirements, installation (including Windows), usage, third-party licences, known limits, how to release a version. |
 | `CHANGELOG.md` | What changed in each version (the newest entry must equal `skill/short-video-editing/VERSION`; selftest group 15 checks it). |
 | `LICENSE` | The proprietary notice; third-party components keep their own licences (README). |
@@ -167,6 +167,7 @@ venv); the rest only need Python 3 and ffmpeg (a build with all the filters: `do
 | `_venv.py` | Not a command: the `ensure_venv()` function that scripts needing numpy/onnxruntime call at the top of the file to re-run themselves inside the toolkit's venv (`$SVK_PYTHON` or the venv `setup.sh` made) when the system Python lacks the libraries, as `align_captions.py` already does with faster-whisper. | — |
 | `analyze_reference.py` | Measures a client's SAMPLE video before rebuilding it: splits scenes by frame change (scene count, shortest scene, scenes/minute), continuous-motion runs of 4+ frames (= transitions, length in frames), single-frame flashes, the edge/centre colour of each scene, loudness (LUFS, peak), the `scenes.png` image, dense images `dense_*.png` (one every n frames) and spectrogram images `spectrum_*.png`. It does not detect effect sounds automatically (tried, not reliable: `docs/DECISIONS.md`). | sample video → `ref/report.md` + `.json` + images |
 | `montage.py` | Joins any images into one labelled image (the time comes from the file name, or `--labels`): images rendered by `stills.mjs`, a sample frame placed beside your own frame. | images → one image |
+| `storyboard_overview.py` | Pre-render panoramic Overview Storyboard & detailed scene-by-scene review document: picks the settled keyframe moment for every scene (and splits sequential overlays inside one scene into `03a`/`03b` so no animation is hidden), renders 9:16 stills via `stills.mjs` (or ffmpeg proxy fallback with `--no-remotion`), and writes the dark-grid panoramic board (`.jpg`/`.png` + interactive `.html`) plus a detailed scene-by-scene Markdown storyboard (`.md` + `.json`) for mandatory human approval before full video rendering. | `project.json` (+ `edit-plan.md`) → `overview.jpg`, `.md`, `.html`, `.json` |
 | `mix_report.py` | Measurements for a finished video: size, fps, colour range (flags an error if full-range), duration against the project, LUFS/peak, loudness per 10 s, the voice level and the level in the pauses, whether the music is really in the file (`--nomusic`), the number of effect sounds. Measures only, does not listen. | mp4/wav → report, exit code 1 on error |
 | `layout_check.py` | Where the text of a `project.json` sits: text against text, the captions (and their hide bands), the speaker's head (`face`), TikTok's right rail and the frame edge. A `textbox` has an exact rectangle, `phrase` (with `y`) and `pill` are estimated. Advisory (`--strict` exits 1); `plan_to_project.py` runs it after every build. | `project.json` → warnings |
 | `reference_to_plan.py` | Writes a draft `edit-plan.md` from a sample video's `report.json` (`analyze_reference.py`): one scene per shot (scaled to the new runtime, snapped onto the voice's pauses), the transition into each shot (family, direction, frames), the camera of each shot (push/pull/pan/hold, eased keys, shake), one Overlays row per text event that is not a caption (time, height, ink colour, entry effect; the words come from `--texts` or the spoken words, never from the sample's OCR), a Caption bands row for a caption track, `--genre` for a compliance checklist. Footage cells stay `[CLIP]`/`[s]`; everything uncertain is a note. A draft to be adjusted by hand. | `report.json` → `edit-plan.md` |

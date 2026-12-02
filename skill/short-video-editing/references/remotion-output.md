@@ -37,10 +37,11 @@ python scripts/plan_to_project.py edit-plan.md --out ~/renders/batch/v1.json \
     --voice audio/v1.wav --music audio/music.wav --captions captions.srt --words words.json \
     --auto-camera --analysis analysis.json --auto-sfx [--platform reels-ad]
 
-# 4. Look before rendering, then render
+# 4. Build the scene-by-scene Storyboard, STOP for user approval, then render
+python scripts/storyboard_overview.py ~/renders/batch/v1.json --plan edit-plan.md --out ~/renders/batch/out/storyboard_overview.jpg
+# --- STOP HERE: present storyboard_overview.jpg + storyboard_overview.md to the user and WAIT for approval ---
 cd ~/renders/batch
-npx remotion still src/index.ts Short out/check.png --frame=45 --props=v1.json
-npx remotion render src/index.ts Short out/v1.mp4 --props=v1.json --codec=h264 --crf=18
+npx remotion render src/index.ts Short out/v1.mp4 --props=v1.json --codec=h264 --crf=18 --concurrency=5
 
 # 5. Master the sound, look at the result (scene middles + every cut), check durations
 python <skill>/scripts/process_audio.py master out/v1.mp4 --out out/v1_final.mp4 --phone

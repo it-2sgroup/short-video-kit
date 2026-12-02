@@ -872,6 +872,8 @@ def main() -> int:
     print("Sync report: " + ("clean" if not warns else f"{len(warns)} warning(s)"))
     for w in warns:
         print(f"  ! {w}")
+    print(f"Next (mandatory pre-render gate): python scripts/storyboard_overview.py {a.out} --plan {a.plan} --out {a.out.parent / 'out' / 'storyboard_overview.jpg'} "
+          "-> show .jpg + .md to the user and WAIT for approval before rendering the full video.")
     return 0
 
 

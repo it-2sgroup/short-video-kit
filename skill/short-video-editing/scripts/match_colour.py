@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -215,7 +216,7 @@ def main() -> int:
                          f"[0:v]{pre}format=rgb24[v];[v][1:v]haldclut=interp=tetrahedral,format=yuv420p[o]", "-map", "[o]",
                          "-map", "0:a:0?", "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-c:a", "aac", "-b:a", "320k",
                          "-movflags", "+faststart", str(part)], cwd=tmp)
-                    part.replace(dst)
+                    shutil.move(str(part), str(dst))
                 # measured on the encoded file, the same way as the reference (the predicted value ignores gamut clipping)
                 after_de = delta_e(stats(srgb_to_lab(frames(dst, {**info[p], "hdr": False}, region, sk))), rs)
                 report["clips"][p.name]["deltaE_after"] = round(after_de, 2)
@@ -228,7 +229,7 @@ def main() -> int:
                  "-i", "hald.png", "-filter_complex",
                  f"[0:v]{pre_r}scale=-2:480,format=rgb24[r];[1:v]{pre}scale=-2:480,format=rgb24,split[b][c];"
                  f"[c][2:v]haldclut=interp=tetrahedral[d];[r][b][d]hstack=3", "-frames:v", "1", str(row)], cwd=tmp)
-            row.replace(out / f".row{n:03d}.png")
+            shutil.move(str(row), str(out / f".row{n:03d}.png"))
         how = "measured on the matched clip" if not a.lut_only else "predicted"
         print(f"  {p.name}: colour distance to the reference {before_de:.1f} -> {after_de:.1f} (delta E of the Lab means, {how})")
     rowfiles = sorted(out.glob(".row*.png"))

@@ -180,9 +180,10 @@ python scripts/plan_scenes.py --library library.json --plan edit-plan.md --kinds
 python scripts/pacing_checker.py edit-plan.md
 python scripts/footage_overlap_checker.py plan-a.md plan-b.md --clips CLIPS
 
-# 5. Compile, render, master, look
+# 5. Compile, review Overview Storyboard, render, master, look
 python scripts/plan_to_project.py edit-plan.md --out ~/renders/batch/v1.json --music audio/music.wav \
     --auto-camera --analysis analysis.json --auto-sfx
+python scripts/storyboard_overview.py ~/renders/batch/v1.json --plan edit-plan.md --out ~/renders/batch/out/overview.jpg
 cd ~/renders/batch && npx remotion render src/index.ts Short out/v1.mp4 --props=v1.json
 python <skill>/scripts/process_audio.py master out/v1.mp4 --out out/v1_final.mp4 --phone
 python <skill>/scripts/contact_sheet.py out/v1_final.mp4 --project v1.json --out out/sheet.png
@@ -248,7 +249,7 @@ Nothing about the video that revealed a technique (client, footage, slogans) is 
     ├── scripts/                   doctor, playbook, inspect_footage, contact_sheet, prepare_footage, trim_voice, rough_cut, capcut_draft, burn_captions, match_colour, process_audio,
     │                              make_voiceover, make_sfx, make_music, match_voice_takes, align_captions, suggest_cuts, plan_scenes, pacing_checker,
     │                              footage_overlap_checker, plan_to_project, plan_text, new_remotion_project, project_to_hyperframes,
-    │                              analyze_reference (+ ref_measure), montage, mix_report, find_cutaways, find_occluders, reverse_clip, match_cut, skin_check, person_matte, object_cutout, agency_plan, reference_to_plan, layout_check, concept, directions, style_ledger, finish_video,
+    │                              analyze_reference (+ ref_measure), montage, storyboard_overview, mix_report, find_cutaways, find_occluders, reverse_clip, match_cut, skin_check, person_matte, object_cutout, agency_plan, reference_to_plan, layout_check, concept, directions, style_ledger, finish_video,
     │                              check_lipsync, technique (the technique catalogue), editor (browser timeline editor)
     ├── assets/
     │   ├── edit-plan-template.md  The plan format

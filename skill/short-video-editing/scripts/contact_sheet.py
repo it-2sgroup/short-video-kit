@@ -23,6 +23,7 @@ import argparse
 import json
 import subprocess
 import sys
+import shutil
 import tempfile
 from pathlib import Path
 
@@ -99,7 +100,7 @@ def sheets_of_clips(a: argparse.Namespace) -> None:
             chunk = list(range(first, min(first + per_sheet, len(rows))))
             out = a.out if len(rows) <= per_sheet else a.out.with_name(f"{a.out.stem}_{s}{a.out.suffix}")
             if len(chunk) == 1:
-                (Path(tmp) / f"row{chunk[0]:03d}.png").replace(out)
+                shutil.copyfile(Path(tmp) / f"row{chunk[0]:03d}.png", out)  # tmp may be on another drive
             else:
                 ins = [x for ci in chunk for x in ("-i", str(Path(tmp) / f"row{ci:03d}.png"))]
                 run(*ins, "-filter_complex", f"vstack=inputs={len(chunk)}", "-frames:v", "1", str(out))

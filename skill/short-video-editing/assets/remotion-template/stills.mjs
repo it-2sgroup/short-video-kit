@@ -1,26 +1,87 @@
-// Render many stills of one project from ONE bundle (a `remotion still` call per frame re-bundles every time).
+// Render many stills of one project from ONE bundle and ONE Chromium session
+// (a `remotion still` call per frame re-bundles and re-launches Chrome every time).
 //
 //   node stills.mjs project.json out/d1 1.0 2.5 12.2        -> out/d1_0001.00.jpg, out/d1_0002.50.jpg, out/d1_0012.20.jpg
 //   node stills.mjs project.json out/d1 --every 0.5 --from 0 --to 8        every half second between 0 and 8 s
 //   node stills.mjs project.json out/d1 --cuts                              the middle of every scene and 0.1 s after every cut
+//   node stills.mjs --html-shot board.html out/overview.jpg [--width 1880]  full-board screenshot of an HTML storyboard sheet
 //
-// Times are seconds of the video. Look at them (`python scripts/montage.py "out/d1_*.jpg" --out sheet.jpg`): every transition,
-// every text effect and every card must be seen before the render. Run it from the render project's folder.
+// Times are seconds of the video. For a pre-render full-video overview card sheet with labels, run:
+//   python scripts/storyboard_overview.py RENDER/v1.json --plan edit-plan.md --out out/overview.jpg
+// Run this file from the render project's folder.
 import fs from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { bundle } from "@remotion/bundler";
-import { renderStill, selectComposition } from "@remotion/renderer";
+import { openBrowser, renderStill, selectComposition } from "@remotion/renderer";
 
 const args = process.argv.slice(2);
+const chromiumOptions = { gl: process.env.SVK_GL ?? "swangle" }; // shader transitions need WebGL: software ANGLE works everywhere, SVK_GL=angle uses a GPU
+
+const flag = (name, dflt) => {
+  const i = args.indexOf(name);
+  return i >= 0 ? parseFloat(args[i + 1]) : dflt;
+};
+
+async function shotHtml(browser, htmlFile, outFile, width) {
+  const page = await browser.newPage({ contextId: null });
+  try {
+    await page.setViewport({ width, height: 240, deviceScaleFactor: 1 });
+    await page.goto({ url: pathToFileURL(path.resolve(htmlFile)).href, timeout: 60000 });
+    const height = await page.evaluate(async () => {
+      if (document.fonts?.ready) await document.fonts.ready;
+      const imgs = [...document.images];
+      await Promise.all(
+        imgs.map((im) =>
+          im.complete
+            ? Promise.resolve()
+            : new Promise((resolve) => {
+                im.onload = im.onerror = () => resolve();
+              }),
+        ),
+      );
+      const board = document.getElementById("board");
+      const rectH = board ? Math.ceil(board.getBoundingClientRect().height) : 0;
+      return Math.max(100, rectH || document.documentElement.scrollHeight);
+    });
+    const isPng = outFile.toLowerCase().endsWith(".png");
+    const shot = await page._client().send("Page.captureScreenshot", {
+      format: isPng ? "png" : "jpeg",
+      ...(isPng ? {} : { quality: 91 }),
+      captureBeyondViewport: true,
+      clip: { x: 0, y: 0, width, height, scale: 1 },
+    });
+    const b64 = shot?.data ?? shot?.value?.data;
+    if (!b64) throw new Error("Page.captureScreenshot returned no image data");
+    fs.mkdirSync(path.dirname(path.resolve(outFile)), { recursive: true });
+    fs.writeFileSync(outFile, Buffer.from(b64, "base64"));
+    console.log(`sheet: ${outFile} (${width}x${height})`);
+  } finally {
+    await page.close();
+  }
+}
+
+if (args[0] === "--html-shot") {
+  const [, htmlFile, outFile] = args;
+  if (!htmlFile || !outFile) {
+    console.error("usage: node stills.mjs --html-shot board.html out/overview.jpg [--width 1880]");
+    process.exit(2);
+  }
+  const width = Math.max(400, Math.round(flag("--width", 1880)));
+  const browser = await openBrowser("chrome", { chromiumOptions });
+  try {
+    await shotHtml(browser, htmlFile, outFile, width);
+  } finally {
+    await browser.close({ silent: true });
+  }
+  process.exit(0);
+}
+
 const [project, prefix] = args;
 if (!project || !prefix) {
   console.error("usage: node stills.mjs project.json out/prefix [seconds ...] [--every S --from A --to B] [--cuts]");
   process.exit(2);
 }
-const flag = (name, dflt) => {
-  const i = args.indexOf(name);
-  return i >= 0 ? parseFloat(args[i + 1]) : dflt;
-};
 const props = JSON.parse(fs.readFileSync(project, "utf8"));
 
 // bare numbers are seconds; the number after --every/--from/--to belongs to that flag, not to the list
@@ -43,21 +104,33 @@ if (!times.length) {
 }
 
 const serveUrl = await bundle({ entryPoint: path.resolve("src/index.ts") });
-const composition = await selectComposition({ serveUrl, id: "Short", inputProps: props });
-fs.mkdirSync(path.dirname(prefix), { recursive: true });
-for (const t of times) {
-  const frame = Math.min(composition.durationInFrames - 1, Math.round(t * composition.fps));
-  await renderStill({
-    composition,
+const browser = await openBrowser("chrome", { chromiumOptions });
+try {
+  const composition = await selectComposition({
     serveUrl,
-    output: `${prefix}_${t.toFixed(2).padStart(7, "0")}.jpg`,
-    frame,
+    id: "Short",
     inputProps: props,
-    imageFormat: "jpeg",
-    jpegQuality: 88,
-    chromiumOptions: { gl: process.env.SVK_GL ?? "swangle" },   // shader transitions need WebGL: software ANGLE works everywhere, SVK_GL=angle uses a GPU
-    timeoutInMilliseconds: 120000,   // the template fetches its Google Fonts on the first frame
-    logLevel: "error",
+    puppeteerInstance: browser,
+    chromiumOptions,
   });
+  fs.mkdirSync(path.dirname(prefix), { recursive: true });
+  for (const t of times) {
+    const frame = Math.min(composition.durationInFrames - 1, Math.max(0, Math.round(t * composition.fps)));
+    await renderStill({
+      composition,
+      serveUrl,
+      output: `${prefix}_${t.toFixed(2).padStart(7, "0")}.jpg`,
+      frame,
+      inputProps: props,
+      imageFormat: "jpeg",
+      jpegQuality: 88,
+      puppeteerInstance: browser,
+      chromiumOptions,
+      timeoutInMilliseconds: 120000, // the template fetches its Google Fonts on the first frame
+      logLevel: "error",
+    });
+  }
+  console.log(`stills: ${times.length} in ${path.dirname(prefix)}`);
+} finally {
+  await browser.close({ silent: true });
 }
-console.log(`stills: ${times.length} in ${path.dirname(prefix)}`);
