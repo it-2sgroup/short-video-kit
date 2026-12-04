@@ -43,6 +43,35 @@ first. `export` leaves `_log/source.json` (RAW and WORK) so `/timeline` can star
 Without a script the order is the shooting order. With one, the editor reorders the selects; the line numbers make that
 quick.
 
+**Many clips, many CPUs.** `transcribe` and `refine` take `--jobs N` (default `auto` = min(4, CPUs / 4, free memory in GB)): N worker
+processes, each with its own model and CPUs / N threads (`$SVK_WHISPER_THREADS` sets the threads of one model), the longest clips first,
+a JSON written per clip so a stopped run resumes. A worker that dies for lack of memory (`mkl_malloc: failed to allocate memory`) is
+replaced and its jobs go again with half the workers, down to one. `plan` and `review` take `--jobs` too (clips analysed, sheet rows
+grabbed, at once). `plan` keeps each clip's audio energy in `WORK/energy/`; `review --sheets` makes a row with one ffmpeg (three seeks)
+and reads a frame `look` already grabbed when one lies within 0.4 s. On Windows the scripts put themselves at above-normal priority
+and out of power throttling (section 4: without it a background Whisper stalled).
+
+## 1b. Several projects in one folder
+
+A shoot day can leave clips of several projects in one folder (measured: 437 clips, 126 min, five projects, seven shooting sessions).
+
+```bash
+python scripts/rough_cut.py sessions ROOT --work-root WR [--listen 3]   # clips grouped by shooting session + a labelled sheet per session
+#   LOOK at WR/sessions/session_NN.png (and the lines Whisper heard in the first 50 s of --listen N clips per session): name the projects
+python scripts/rough_cut.py assign ROOT --work-root WR --map projects.json            # dry run: {"Project": ["session:1", "CLIP.MP4"]}
+python scripts/rough_cut.py assign ROOT --work-root WR --map projects.json --apply    # MOVES the clips into ROOT/<project>/ (a rename, no copy)
+python scripts/rough_cut.py batch ROOT --work-root WR [--silent A,B] [--jobs auto]    # look + transcribe of ALL projects through one queue;
+#   a project that has its transcripts and its picture measure goes on to plan -> refine -> review --sheets at once; each ends at its own gate
+python scripts/rough_cut.py batch ROOT --work-root WR --export --out-root OR [--approve A] [--jobs-export 2]   # the approved projects, ONE encoder pool
+```
+
+A session starts after a gap of more than 40 min (`--gap-min`) between modification times. A clip filmed on another day that belongs to a
+project (a voice-over recorded separately: its picture shows the room, not the shoot) is the one case where the picture says nothing:
+`--listen` has Whisper hear its first 50 s, and the human names the project. Each project is a campaign on the Workflow Hub
+(`flow_hub.py`, section 5b of `flow-hub.md`) with its own review gate; `--export` encodes only the projects approved on the Hub (or named in
+`--approve` when the human approved them in the chat) and counts `--jobs-export` over the whole group: a hardware encoder has a limit on
+sessions, so two projects exporting at once must not take twice the sessions.
+
 ## 2. The rules (pass 1, per clip)
 
 | Rule | How it is found | Status in plan.md |
@@ -158,9 +187,39 @@ Then put the decisions in `edits.json` (format in the script's help) and run `pl
 - Result: 25 min of raw per speaker → 4-7 min of picks; the dropped material was mostly slates, retakes and the walk
   in/out of frame.
 
+### Windows 11, many projects at once (measured 04/12/2026: i5-14400 with 16 threads, no NVIDIA GPU, Intel QSV; 437 clips, 126 min, 5 projects)
+
+- **A background Whisper stalled.** Run in the background (`Start-Process`, a hidden PowerShell) faster-whisper stopped: 0 % CPU for minutes,
+  no child process, its compute threads in the *Ready* state while the machine used about 30 % of its CPU; once all five processes at the
+  same time. Raising the class to `AboveNormal` started it again at once (0 to 12.5 s of CPU in 8 s). So `boost_priority()` (`_svk.py`) puts
+  every Whisper process (and each command's main process) at ABOVE_NORMAL and opts it out of power throttling (EcoQoS); an above-normal
+  class is not inherited by children, so each worker raises itself. Checked here: parent and both workers `AboveNormal`, a `transcribe
+  --jobs 2` in the background beside `look --jobs 6` ran to the end.
+- **Threads were not the cause.** `cpu_threads` 16, 8 and 6 stalled beside `look`, 4 did not: the same stall. One 16-thread process never
+  finished the 126 min; five processes of 3 threads (one per project) next to `look --jobs 6` did it in about 28 min. Hence N workers with CPUs / N
+  threads each, and `$SVK_WHISPER_THREADS` for the threads of one model.
+- **Memory limits the workers.** On a 16 GB machine with 3-4 GB free, 4 workers (about 1 GB each: model, audio, MKL scratch) died with `mkl_malloc:
+  failed to allocate memory`, 3 workers died once in two runs. `auto` counts free memory, and the pool replaces a dead worker (selftest kills one).
+- **Timing on that machine** (24 clips of 1080p60, 4.1 GB, 6 min of speech; same plan.json, review.md and sheet byte for byte as before):
+  `transcribe` 212 s with 1 worker, 160 s with 2, 147 s with 3 (the CPU is shared, so the gain is 1.3-1.4x here, not Nx); `refine` of 10 picks
+  93 s then, 32 s with 2 workers; `plan` 5.9 s then, 1.8 s now (first run), 4.3 s then and 0.8 s now (second run, energy cached);
+  `review --sheets` of 10 picks 7.7 s then, 3.2 s now. The 183 s first `plan` of the real shoot (28 clips, busy CPU) came back as 8 s on the second
+  run: the first run decodes every clip's audio once from a cold disk, now in parallel and kept in `WORK/energy/`. It could not be reproduced on
+  warm files, so that figure is not claimed.
+- **Stopping a step on Windows:** `venv\Scripts\python.exe` is a launcher, the work is a child process. Stopping the parent left a 16-thread
+  Whisper running (two processes on one project). Stop the whole tree: `python scripts/_svk.py kill PID` (`taskkill /T /F`).
+- **Where the kit's data lives.** `$SVK_DATA` was set for the user but not in the agent's shell, and the venv and the models sat under
+  `$SVK_DATA/.svk/`: the scripts now read the user-level variable (the registry on Windows) and look in `<data>/share`, `<data>/.svk/share`,
+  `<data>/models` and `<data>/.svk/models` (`python scripts/_svk.py where` lists them). `doctor.py` says when `python` on PATH is the Microsoft Store
+  stub and which Python to run instead.
+
 ## 5. What it does not do
 
 - It does not listen. "The last complete take" is a rule about words, not performance; say so, and leave alternates.
 - It does not judge focus or shake: a pick may contain a short soft or shaky stretch (`inspect_footage.py --measure`
   measures shake per clip).
+- A countdown or cue right before the first word, which pass 1 did not hear, can sit inside the first second of a pick: the review table shows
+  no `count` flag because the words do not contain it (measured: 4 of 5 picks of one speaker, "ok, hai ba" 0.8 s before the line). After
+  `export`, transcribe the joined cut again and read its edges; a pick that starts early gets `"trim"` with the first word's time (`rough_cut.py`
+  then starts 0.06 s before it, with no handle).
 - It does not know the script's order: with a script, reorder the selects to it.

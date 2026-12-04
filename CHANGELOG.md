@@ -5,6 +5,26 @@ Versions follow [Semantic Versioning](https://semver.org/): the number lives in 
 MAJOR: a plan, `project.json` or script interface changes in a way that breaks existing plans. MINOR: a new playbook,
 technique, script or option. PATCH: a fix or a documentation change. Releasing: see "Releasing a version" in `README.md`.
 
+## [1.10.0] - 2026-12-04
+
+### Added
+- `scripts/rough_batch.py` (`rough_cut.py sessions | assign | batch`): a folder holding several projects. `sessions` groups the clips by shooting session with a
+  labelled sheet each (and `--listen N`: Whisper hears the first 50 s of N clips per session), `assign` moves the clips into project folders (dry run unless `--apply`,
+  a rename, a table `_projects.csv`), `batch` makes a campaign per project on the Workflow Hub, runs look and transcribe of all projects through one queue, and takes each project
+  on to plan, refine and review as soon as it is ready, every one stopping at its own gate; `batch --export` encodes the approved projects through one pool of encoder sessions.
+- `rough_cut.py transcribe | refine --jobs N` (default `auto`: min(4, CPUs / 4, free memory in GB)): N Whisper worker processes, each with its own model and CPUs / N threads,
+  longest clips first, resumable, a worker that dies out of memory replaced (jobs go again with half the workers); `$SVK_WHISPER_THREADS` sets the threads of one model. `plan --jobs`
+  analyses clips side by side and keeps each clip's audio energy in `WORK/energy/`; `review --jobs`: sheet rows in parallel, one ffmpeg per row, frames read from `look`'s strip when close enough.
+- `scripts/_svk.py`: `boost_priority()` (Windows: above-normal priority and no EcoQoS for every Whisper process and command), `kill_tree()` / `_svk.py kill PID` (stop a step with its
+  children), `svk_data()` / `share_dirs()` / `model_dirs()` / `venv_pythons()` (also `$SVK_DATA` at user level and `<data>/.svk/`), `auto_jobs()`, `whisper_threads()`.
+- `doctor.py` says when `python` on PATH is the Microsoft Store stub and which Python to run; `flow_hub.py`, `align_captions.py`, `person_matte.py` and `_venv.py` find the venv, models and data
+  folder the same way. Selftest 8c covers `--jobs`, the dying worker, `_svk`, sessions, assign, batch and the export gate.
+
+### Fixed
+- A background Whisper stalled on Windows 11 (0 % CPU for minutes, threads in *Ready*) until its priority was raised (`references/rough-cut.md` section 4, measured). With 4 workers on a machine
+  short of memory, workers died with `mkl_malloc: failed to allocate memory`: `auto` counts free memory and a dead worker is replaced.
+- Measured on 24 clips (same output byte for byte): `refine` 93 s → 32 s (2 workers), `plan` 5.9 s → 1.8 s (first) and 0.8 s (cached), `review --sheets` 7.7 s → 3.2 s.
+
 ## [1.9.0] - 2026-12-02
 
 ### Fixed

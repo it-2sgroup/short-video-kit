@@ -191,6 +191,10 @@ version, with the evidence in that file:
   after the countdown; "Bạn" comes back as "Bác", so one number word is not a countdown. Pass-1 word times drift up to 4 s in a
   70 s take: transcribe each pick again on its own before trusting a cut point. 13 of 64 picks had nobody in frame (voice
   recorded with the camera on the scenery): only a picture review finds them.
+- Windows 11, rough cut of many clips (measured, `references/rough-cut.md` section 4): a background faster-whisper at the default priority stalled (0 % CPU for minutes, threads in
+  *Ready*): the scripts call `boost_priority()` (above-normal, no EcoQoS) and `transcribe`/`refine --jobs` run N worker processes with CPUs / N threads; workers are limited by free memory
+  (`mkl_malloc` failure: the pool replaces a dead worker). `venv\Scripts\python.exe` is a launcher: stop a step with `python scripts/_svk.py kill PID` (the whole tree). A folder of several projects:
+  `rough_cut.py sessions | assign | batch`. A countdown right before the first word can sit inside a pick: transcribe the joined cut again after `export`.
 - Whisper mishears Vietnamese ("túi xách" (handbag) → "tui sách"): captions take **words from the script**,
   **timing from Whisper**. Supplied voice files often differ from the written script — transcribe,
   correct by hand, then align.

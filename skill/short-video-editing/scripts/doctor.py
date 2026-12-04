@@ -26,12 +26,14 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _svk import is_store_stub, model_dirs, share_dirs, svk_data, venv_pythons  # noqa: E402
+
 HOME = Path.home()
-_DEFAULT_SHARE = HOME / ".local" / "share" / "short-video-kit"
-_SVK_DATA_SHARE = Path(os.environ["SVK_DATA"]) / "share" if os.environ.get("SVK_DATA") else None
-SHARE = _SVK_DATA_SHARE if (_SVK_DATA_SHARE and (_SVK_DATA_SHARE / "venv").is_dir() and not (_DEFAULT_SHARE / "venv").is_dir()) else _DEFAULT_SHARE
-KIT_PYTHON = Path(os.environ["SVK_PYTHON"]) if os.environ.get("SVK_PYTHON") else SHARE / "venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
-MODEL_DIR = Path(os.environ.get("WHISPER_MODEL_DIR") or os.environ.get("SVK_MODEL_DIR") or HOME / ".cache" / "short-video-kit" / "models")
+# $SVK_DATA is looked up at user level too (an agent's shell may not have it); the kit's share may sit in <data>/share or <data>/.svk/share
+SHARE = next((s for s in share_dirs() if (s / "venv").is_dir()), share_dirs()[0])
+KIT_PYTHON = SHARE / "venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+MODEL_DIR = next((d for d in model_dirs() if (d / "faster-whisper-small" / "model.bin").exists()), model_dirs()[0])
 KEYFILE = HOME / ".config" / "short-video-kit" / "env"
 REPO_URL = "https://github.com/it-2sgroup/short-video-kit.git"   # private: needs `gh auth login --web`
 
@@ -113,9 +115,9 @@ def setup_hint() -> str:
 
 
 def venv_python() -> str | None:
-    for c in (os.environ.get("SVK_PYTHON"), str(KIT_PYTHON)):
-        if c and Path(c).exists():
-            return c
+    for c in venv_pythons():
+        if c.exists():
+            return str(c)
     return None
 
 
@@ -134,12 +136,20 @@ def check_python(rep: Report) -> None:
         rep.add("python", "Python 3.10+", "ok", f"{v.major}.{v.minor}.{v.micro}")
     else:
         rep.add("python", "Python 3.10+", "missing", f"found {v.major}.{v.minor}", hint("python"))
+    on_path = shutil.which("python")
+    if on_path and is_store_stub(on_path):
+        real = venv_python() or sys.executable
+        rep.add("python", "`python` on PATH is the Microsoft Store stub", "warn", f"{on_path} opens the Store and runs nothing",
+                f"run the scripts with the real Python: {real} (or disable the stub: Settings > Apps > Advanced app settings > App execution aliases)")
+    if os.name == "nt" and not os.environ.get("SVK_DATA") and svk_data():
+        rep.add("python", "$SVK_DATA is set for the user but not in this shell", "warn", f"found {svk_data()} at user level",
+                "the kit's scripts read it from the registry; start a new terminal so the shell has it too")
 
 
 def check_venv(rep: Report) -> None:
     vpy = venv_python()
     if not vpy:
-        rep.add("venv", "kit virtualenv", "missing", f"not found at {KIT_PYTHON} and $SVK_PYTHON is unset",
+        rep.add("venv", "kit virtualenv", "missing", "not found at " + ", ".join(str(p) for p in venv_pythons()),
                 setup_hint())
         return
     for mod, pin in (("faster_whisper", "faster-whisper==1.2.1"), ("numpy", "numpy"), ("onnxruntime", "onnxruntime")):
@@ -193,7 +203,7 @@ def check_model(rep: Report) -> None:
     if f.exists():
         rep.add("model", "Whisper model (captions)", "ok", f"{f.stat().st_size // 2**20} MB at {MODEL_DIR}")
     else:
-        rep.add("model", "Whisper model (captions)", "missing", f"not at {MODEL_DIR}",
+        rep.add("model", "Whisper model (captions)", "missing", "not in " + ", ".join(str(d) for d in model_dirs()[:4]),
                 f"{setup_hint()} downloads ~460 MB (ask the user first)")
     check_person_model(rep)
 
@@ -204,8 +214,7 @@ PERSON_SHA256 = "01eb6a29a5c4d8edb30b56adad9bb3a2a0535338e480724a213e0acfd2d1c73
 
 def check_person_model(rep: Report) -> None:
     """Optional: only the agency-pitch recipe (silhouette flash, beauty light, cutaways away from the person) needs it."""
-    dirs = [os.environ.get("SVK_MODEL_DIR", ""), os.environ.get("WHISPER_MODEL_DIR", ""),
-            str(HOME / ".cache" / "short-video-kit" / "models"), str(HOME / ".local" / "share" / "short-video-kit" / "models")]
+    dirs = [str(d) for d in model_dirs()]
     for d in dirs:
         f = Path(d) / PERSON_MODEL if d else None
         if f and f.is_file():

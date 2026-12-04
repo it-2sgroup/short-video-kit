@@ -62,6 +62,7 @@ HERE = Path(__file__).resolve().parent
 ASSET_DIR = HERE.parent / "assets" / "flow-hub"
 sys.path.insert(0, str(HERE))
 import hub_store as HS  # noqa: E402
+from _svk import svk_data  # noqa: E402
 
 STAGES = [
     {"id": "research", "label": "Nghiên cứu Source", "short": "1. Nghiên cứu"},
@@ -102,9 +103,9 @@ def now_iso() -> str:
 
 
 def default_data_root() -> Path:
-    env = os.environ.get("SVK_DATA")
+    env = svk_data()        # also the user-level variable: an agent's shell may have been started before it was set
     if env:
-        return Path(env).expanduser().resolve()
+        return env.expanduser().resolve()
     if os.name == "nt" and Path("D:/data/short-video-kit").is_dir():
         return Path("D:/data/short-video-kit").resolve()
     return (Path.home() / ".local" / "share" / "short-video-kit").resolve()

@@ -88,6 +88,9 @@ python scripts/flow_hub.py rough status  --campaign <slug>                   # J
 
 API: `GET /api/campaigns/<slug>/rough` (blocks, log, files), `POST /api/campaigns/<slug>/rough` (`action`: `config`, `skip`, `decide`, `source`, `update`); the review sheets are served from `/cfiles/<campaign>/rough-cut/`. The agent task "Cắt thô source video" (`rough_cut`) runs the whole flow up to the review gate.
 
+A folder with several projects (`rough_cut.py sessions|assign|batch`, `rough-cut.md` section 1b) makes one campaign per project, each with its own
+phases, storyboard and review gate; `batch --export` encodes only those approved on the Hub.
+
 ### A rough cut asked for in a chat, and the storyboard of the raw footage
 
 - **From a chat (no campaign yet).** The user types "cắt thô thư mục X" in the chat: the agent runs `flow_hub.py ensure`, then

@@ -79,6 +79,22 @@ When the user asks for the cut in a chat and there is no campaign yet: `flow_hub
 changes, read the note, fix `edits.json`, run `plan` + `refine` + `review` again. After `export` the Hub points the campaign's videos at the
 result folder; if the result is elsewhere, `flow_hub.py rough source --campaign <slug> --path "<folder>"`.
 
+## Many clips, many projects, Windows
+
+- **Speed.** `transcribe` and `refine` run `--jobs auto` Whisper worker processes (min(4, CPUs / 4, free GB)); on Windows the scripts raise their own
+  priority (a background Whisper at the default priority stalled). Do not start your own PowerShell loop to raise priorities, and do not run
+  several `transcribe` of one project: one command, `--jobs`. A run stopped halfway resumes (a JSON per clip).
+- **Stopping a step** (Windows): `python <kit>/scripts/_svk.py kill <PID>` stops the process and its children; killing only the parent leaves a
+  Whisper process running.
+- **A folder holding several projects** (clips of different projects mixed, from several shooting sessions): `rough_cut.py sessions ROOT --work-root WR
+  --listen 3`, **look** at each `WR/sessions/session_NN.png` and read the lines Whisper heard, name the projects with the user (ask: that is a
+  decision of theirs), write `projects.json`, `assign` (dry run, show it, then `--apply`: the clips are moved inside ROOT, never copied), then
+  `batch ROOT --work-root WR [--silent <folders without speech>]`. Every project gets its own campaign and its own review gate on the Hub; read
+  each `review.md` and sheets as in step 5. When the user approves (on the Hub or in the chat), `batch ... --export --out-root OR [--approve A,B]`
+  encodes the approved ones through one pool of encoder sessions. Details and numbers: `references/rough-cut.md` sections 1b and 4.
+- **After the export** transcribe the joined rough cut again and read its first and last words: a countdown that pass 1 missed (the review shows no
+  flag for it) sits there; fix it with `trim` and the first word's time, and export again.
+
 ## Kinds of footage and what changes
 
 | Footage | Kind | What to watch in the review |

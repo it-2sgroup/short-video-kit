@@ -346,6 +346,100 @@ d, e = p["SHOT_D.mp4"], p["SHOT_E.mp4"]
 sys.exit(0 if len(d) == 1 and d[0][0] <= 0.6 and d[0][1] >= 7.2 and len(e) == 1 and e[0][0] <= 0.6 and e[0][1] >= 7.2 else 1)
 PYEOF
 
+echo "8c. rough_cut.py on many clips and many projects: parallel Whisper, cached plan, faster sheets, sessions, batch, one encoder queue"
+# plan and review give the same answer with 1 or 4 workers, and the audio energy is cached for the next plan
+cp "$RC/work/plan.json" "$RC/plan_j_ref.json"
+"$PY" "$S/rough_cut.py" plan "$RC/raw" --work "$RC/work" --edits "$RC/edits.json" --jobs 1 >/dev/null 2>&1 && cp "$RC/work/plan.json" "$RC/plan_j1.json" \
+  && "$PY" "$S/rough_cut.py" plan "$RC/raw" --work "$RC/work" --edits "$RC/edits.json" --jobs 4 >/dev/null 2>&1 \
+  && "$PY" "$S/rough_cut.py" review "$RC/raw" --work "$RC/work" --sheets --jobs 3 >/dev/null 2>&1 \
+  && cmp -s "$RC/plan_j1.json" "$RC/work/plan.json" && cmp -s "$RC/plan_j_ref.json" "$RC/work/plan.json" \
+  && [[ -s "$RC/work/energy/SPK/CLIP_B.mp4.npy" && -s "$RC/work/review_SPK.png" ]] \
+  && pass "plan --jobs 1 and --jobs 4 write the same plan.json; the audio energy is cached; review --sheets --jobs works" \
+  || fail "rough_cut.py plan/review --jobs differ from the sequential result"
+# Whisper worker processes: two clips of one real voice line, 1 and 2 workers, the same words; a stopped run resumes; a worker that dies is replaced
+mkdir -p "$RC/sp"
+for n in A B; do ffmpeg -loglevel error -y -f lavfi -i "testsrc=size=180x320:rate=30" -i "$KIT/samples/line_00.mp3" -shortest -pix_fmt yuv420p "$RC/sp/SP_$n.mp4" 2>/dev/null; done
+"$PY" "$S/rough_cut.py" transcribe "$RC/sp" --work "$RC/tx1" --jobs 1 >/dev/null 2>&1 \
+  && "$PY" "$S/rough_cut.py" transcribe "$RC/sp" --work "$RC/tx2" --jobs 2 >/dev/null 2>&1 \
+  && "$PY" - "$RC/tx1" "$RC/tx2" <<'PYEOF' \
+  && [[ "$("$PY" "$S/rough_cut.py" transcribe "$RC/sp" --work "$RC/tx2" --jobs 2 2>&1 | grep -c 'transcribed 0 clip')" == 1 ]] \
+  && pass "transcribe --jobs 2 (two Whisper worker processes) gives the same words as --jobs 1, and a finished run resumes with nothing to do" \
+  || fail "rough_cut.py transcribe --jobs"
+import json, sys
+from pathlib import Path
+t = lambda d: {f.name: " ".join(s["text"] for s in json.loads(f.read_text(encoding="utf-8"))["segments"]) for f in Path(d).glob("transcript/*/*.json")}
+a, b = t(sys.argv[1]), t(sys.argv[2])
+sys.exit(0 if len(a) == 2 and a == b and all(len(v.split()) >= 5 for v in a.values()) else 1)
+PYEOF
+SVK_TEST_KILL_WORKER_FLAG="$RC/killflag" "$PY" "$S/rough_cut.py" transcribe "$RC/sp" --work "$RC/tx3" --jobs 2 >"$RC/tx3.log" 2>&1 \
+  && [[ -f "$RC/killflag" ]] && grep -q "worker died" "$RC/tx3.log" && [[ "$(ls "$RC"/tx3/transcript/*/*.json | wc -l)" == 2 ]] \
+  && pass "a Whisper worker that dies (out of memory) is replaced: its jobs go again with fewer workers and the run completes" \
+  || { fail "a dying Whisper worker ended the run"; tail -3 "$RC/tx3.log" | sed 's/^/        /'; }
+
+# Windows scheduling and stopping a tree (no-ops elsewhere), where the data and the venv are looked for
+"$PY" - "$S" <<'PYEOF' \
+  && pass "_svk.py: priority above normal (Windows), a process tree killed whole, SVK_WHISPER_THREADS and .svk/ folders honoured" \
+  || fail "_svk.py helpers"
+import os, subprocess, sys, tempfile, time
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+import _svk
+if os.name == "nt":
+    assert _svk.boost_priority() and _svk.priority_class() == 0x8000, _svk.priority_class()
+child = subprocess.Popen([sys.executable, "-c", "import subprocess,sys,time; subprocess.Popen([sys.executable,'-c','import time;time.sleep(60)']); time.sleep(60)"],
+                         **({} if os.name == "nt" else {"start_new_session": True}))
+time.sleep(1.5)
+assert _svk.kill_tree(child.pid)
+time.sleep(0.5)
+assert child.poll() is not None
+os.environ["SVK_WHISPER_THREADS"] = "5"
+assert _svk.whisper_threads(3) == 5
+assert _svk.is_store_stub("C:/Users/u/AppData/Local/Microsoft/WindowsApps/python.exe") == (os.name == "nt") and not _svk.is_store_stub(sys.executable)
+del os.environ["SVK_WHISPER_THREADS"]
+assert _svk.whisper_threads(4) == max(2, (os.cpu_count() or 4) // 4)
+with tempfile.TemporaryDirectory() as td:
+    (Path(td) / ".svk" / "models" / "faster-whisper-small").mkdir(parents=True)
+    (Path(td) / ".svk" / "share" / "venv").mkdir(parents=True)
+    os.environ["SVK_DATA"] = td
+    assert Path(td, ".svk", "models") in _svk.model_dirs() and Path(td, ".svk", "share", "venv", _svk.PY_REL) in _svk.venv_pythons()
+PYEOF
+
+# a folder of several projects: sessions by shooting time, assign by moving, batch with one queue and a gate per project, export through one encoder pool
+MP="$TMP/multi"; mkdir -p "$MP/root"
+for n in 1 2 3 4; do ffmpeg -loglevel error -y -f lavfi -i "testsrc=size=180x320:rate=30:d=3" -c:v libx264 -pix_fmt yuv420p "$MP/root/M$n.mp4" 2>/dev/null; done
+"$PY" - "$MP/root" <<'PYEOF'
+import os, sys, time
+from pathlib import Path
+t0 = time.time() - 86400
+for i, n in enumerate((1, 2, 3, 4)):      # M1, M2 one afternoon; M3, M4 two hours later
+    os.utime(Path(sys.argv[1], f"M{n}.mp4"), (t0 + (i * 300 if i < 2 else 7200 + i * 300),) * 2)
+PYEOF
+printf '{"Du an A": ["session:1"], "Du an B": ["M3.mp4", "M4.mp4"]}' > "$MP/map.json"
+SVK_HUB=off "$PY" "$S/rough_cut.py" sessions "$MP/root" --work-root "$MP/wr" >/dev/null 2>&1 \
+  && SVK_HUB=off "$PY" "$S/rough_cut.py" assign "$MP/root" --work-root "$MP/wr" --map "$MP/map.json" >"$MP/dry.log" 2>&1 \
+  && [[ -f "$MP/root/M1.mp4" ]] && grep -q "dry run" "$MP/dry.log" \
+  && SVK_HUB=off "$PY" "$S/rough_cut.py" assign "$MP/root" --work-root "$MP/wr" --map "$MP/map.json" --apply >/dev/null 2>&1 \
+  && "$PY" - "$MP" <<'PYEOF' \
+  && pass "sessions split a folder by gaps in shooting time (a sheet each), assign moves the clips into project folders only with --apply and keeps a table" \
+  || fail "rough_cut.py sessions / assign"
+import json, sys
+from pathlib import Path
+mp = Path(sys.argv[1])
+s = json.loads((mp / "wr" / "sessions.json").read_text(encoding="utf-8"))["sessions"]
+ok = [len(x["clips"]) for x in s] == [2, 2] and all((mp / "wr" / "sessions" / f"session_{i:02d}.png").stat().st_size > 500 for i in (1, 2))
+ok = ok and sorted(p.name for p in (mp / "root" / "Du an A").iterdir()) == ["M1.mp4", "M2.mp4"] and sorted(p.name for p in (mp / "root" / "Du an B").iterdir()) == ["M3.mp4", "M4.mp4"]
+ok = ok and "M3.mp4" in (mp / "root" / "_projects.csv").read_text(encoding="utf-8-sig") and not (mp / "root" / "M1.mp4").exists()
+sys.exit(0 if ok else 1)
+PYEOF
+SVK_HUB=off "$PY" "$S/rough_cut.py" batch "$MP/root" --work-root "$MP/wr" --kind silent --hub off >"$MP/batch.log" 2>&1 \
+  && [[ -s "$MP/wr/Du an A/review.md" && -s "$MP/wr/Du an B/review.md" && -s "$MP/wr/Du an A/plan.json" ]] && grep -q "waiting for approval" "$MP/batch.log" \
+  && { SVK_HUB=off "$PY" "$S/rough_cut.py" batch "$MP/root" --work-root "$MP/wr" --export --out-root "$MP/out" --hub off --encoder x264 >"$MP/exp0.log" 2>&1; [[ $? == 1 ]]; } \
+  && [[ ! -d "$MP/out/Du an A-cattho" ]] \
+  && SVK_HUB=off "$PY" "$S/rough_cut.py" batch "$MP/root" --work-root "$MP/wr" --export --out-root "$MP/out" --approve "Du an A" --hub off --encoder x264 >"$MP/exp.log" 2>&1 \
+  && [[ -n "$(find "$MP/out/Du an A-cattho" -name '*.mp4' 2>/dev/null)" && ! -d "$MP/out/Du an B-cattho" ]] \
+  && pass "batch: every project measured and planned through one queue and left at its own review gate; export refuses an unapproved project and encodes the approved one" \
+  || { fail "rough_cut.py batch"; tail -5 "$MP/batch.log" | sed 's/^/        /'; tail -3 "$MP/exp.log" | sed 's/^/        /'; }
+
 echo "9. contact_sheet.py"
 printf '{"scenes":[{"start":0,"end":1.5},{"start":1.5,"end":3.0}]}' > "$TMP/mini.json"
 "$PY" "$S/contact_sheet.py" "$TMP/clip.mp4" --project "$TMP/mini.json" --out "$TMP/sheet.png" 2>&1 | grep -q "3 frames" \

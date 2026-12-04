@@ -8,13 +8,14 @@ complete one) with a little handle on both sides, and keep the other takes of th
 head and tail, black or blown frames, soft (focus hunting), shaking and whip-panning stretches. No grade, no effects, hard
 cuts. Full method, thresholds and the pitfalls met: references/rough-cut.md. The /cattho skill runs the whole loop.
 
-    python scripts/rough_cut.py transcribe RAW --work WORK           # Whisper, one JSON per clip (WORK/transcript/)
+    python scripts/rough_cut.py transcribe RAW --work WORK [--jobs auto]   # Whisper, one JSON per clip (WORK/transcript/), N worker processes
     python scripts/rough_cut.py look       RAW --work WORK [--jobs 4]   # the picture, every clip (WORK/look/); run it beside transcribe
     python scripts/rough_cut.py plan       RAW --work WORK [--edits edits.json] [--kind auto|talk|silent]
     python scripts/rough_cut.py refine     RAW --work WORK           # pass 2: each chosen range transcribed alone, tightened
     python scripts/rough_cut.py review     RAW --work WORK [--sheets] [--person]   # READ THIS before exporting
     python scripts/rough_cut.py export     RAW --work WORK --out OUT [--encoder auto|qsv|nvenc|amf|x264] [--names en|vi]
     python scripts/rough_cut.py capcut     RAW --work WORK [--name PROJECT] [--names en|vi]   # CapCut drafts on the ORIGINAL files
+    python scripts/rough_cut.py sessions|assign|batch ROOT --work-root WR ...   # a folder with SEVERAL projects: rough_batch.py (references/rough-cut.md 1b)
 
 RAW holds one sub-folder per speaker or subject (or the clips directly). WORK keeps transcripts, look, plan.json, plan.md,
 review.md: put it outside the repo (e.g. $SVK_DATA/jobs/<job>/rough-cut). `--kind silent` needs no transcript. OUT gets, per
@@ -48,13 +49,16 @@ import re
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
 from difflib import SequenceMatcher
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _svk import auto_jobs, boost_priority, model_dirs, whisper_threads  # noqa: E402
 from _venv import ensure_venv  # noqa: E402
 
 VIDEO_EXT = {".mp4", ".mov", ".mxf", ".mts", ".m4v", ".mkv"}
@@ -148,6 +152,23 @@ def energy(clip: Path, ss=None, to=None):
     n = int(16000 * WIN)
     a = a[: len(a) // n * n].reshape(-1, n)
     return 20 * np.log10(np.sqrt((a ** 2).mean(1)) + 1e-9)
+
+
+def energy_cached(work: Path, g: str, clip: Path):
+    """energy() of a whole clip, kept in WORK/energy/: the first `plan` decodes every clip's audio (slow on a busy or cold disk), later ones read it back."""
+    import numpy as np
+    f = work / "energy" / g / f"{clip.name}.npy"
+    if f.exists():
+        try:
+            return np.load(f)
+        except (OSError, ValueError):
+            pass
+    db = energy(clip)
+    f.parent.mkdir(parents=True, exist_ok=True)
+    tmp = f.with_name(f.stem + f".{os.getpid()}.{threading.get_ident()}.tmp.npy")
+    np.save(tmp, db.astype(np.float32))
+    tmp.replace(f)
+    return db
 
 
 def snap(db, t: float, direction: int, limit: float) -> float:
@@ -280,19 +301,21 @@ def frames_clip(clip: Path, dst: Path, duration: float, step: float | None = Non
 
 
 HUB_RAW: Path | None = None
+HUB_RAW_BY_WORK: dict[str, Path] = {}      # work folder -> raw folder, when several projects run at once (rough_batch.py)
 HUB_SHOWN = False
 
 
-def hub_step(work: Path, phase: str, status: str, message: str, **kw) -> None:
+def hub_step(work: Path, phase: str, status: str, message: str, raw: Path | None = None, **kw) -> None:
     """Tell the Workflow Hub (flow_hub.py) which rough-cut phase moved: on the campaign whose folder holds WORK, or, when the cut was asked for
     in a chat and a Hub is running, on the campaign opened for the raw folder (so the user sees it live). Never fails."""
     global HUB_SHOWN
     try:
         import flow_hub
-        slug = flow_hub.auto_rough(work, phase, status, message, raw=HUB_RAW, **kw)
+        raw = raw or HUB_RAW_BY_WORK.get(str(work)) or HUB_RAW
+        slug = flow_hub.auto_rough(work, phase, status, message, raw=raw, **kw)
         if slug and not HUB_SHOWN:
             HUB_SHOWN = True
-            found = flow_hub.rough_campaign_for(work, HUB_RAW)
+            found = flow_hub.rough_campaign_for(work, raw)
             if found:
                 print(f"Workflow Hub: {flow_hub.hub_url_for(found[0], slug) or slug}", file=sys.stderr)
     except Exception:
@@ -391,11 +414,8 @@ def clip_path(raw: Path, group: str, clip: str) -> Path:
 
 # ---------------------------------------------------------------- Whisper
 def resolve_model(size: str, model_dir: str | None) -> str:
-    cands = [Path(model_dir) / f"faster-whisper-{size}" if model_dir else None,
-             Path(model_dir) if model_dir else None,
-             Path(os.environ["WHISPER_MODEL_DIR"]) / f"faster-whisper-{size}" if os.environ.get("WHISPER_MODEL_DIR") else None,
-             Path(os.environ["SVK_DATA"]) / "models" / f"faster-whisper-{size}" if os.environ.get("SVK_DATA") else None,
-             Path.home() / ".cache" / "short-video-kit" / "models" / f"faster-whisper-{size}"]
+    cands = [Path(model_dir) / f"faster-whisper-{size}" if model_dir else None, Path(model_dir) if model_dir else None] + \
+            [d / f"faster-whisper-{size}" for d in model_dirs()]      # $WHISPER_MODEL_DIR, $SVK_MODEL_DIR, <data>/models, <data>/.svk/models, ~/.cache/...
     for c in cands:
         if c and (c / "model.bin").exists():
             print(f"Using local model: {c}", file=sys.stderr)
@@ -403,13 +423,18 @@ def resolve_model(size: str, model_dir: str | None) -> str:
     return size
 
 
-def load_model(size: str, model_dir: str | None):
+def load_model(size: str, model_dir: str | None, threads: int | None = None):
+    """A faster-whisper model on the CPU. `threads` (default: $SVK_WHISPER_THREADS, else all the CPUs) is what ONE model uses: with several
+    worker processes each gets cpus // workers. The process is put at above-normal priority first (Windows: a background Whisper at the
+    default priority sat in Ready for minutes while the CPU idled, references/rough-cut.md section 4)."""
     from faster_whisper import WhisperModel
+    boost_priority()
     m = resolve_model(size, model_dir)
+    n = threads or whisper_threads(1)
     try:
-        return WhisperModel(m, device="cpu", compute_type="int8", cpu_threads=os.cpu_count() or 4)
+        return WhisperModel(m, device="cpu", compute_type="int8", cpu_threads=n)
     except RuntimeError:   # some MKL builds fail "mkl_malloc" on int8 (seen on Windows 11)
-        return WhisperModel(m, device="cpu", compute_type="int8_float32", cpu_threads=os.cpu_count() or 4)
+        return WhisperModel(m, device="cpu", compute_type="int8_float32", cpu_threads=n)
 
 
 def whisper(model, audio, lang: str, prompt: str | None) -> list[dict]:
@@ -422,24 +447,143 @@ def whisper(model, audio, lang: str, prompt: str | None) -> list[dict]:
             for s in segs]
 
 
+_WORKER_MODEL = None
+
+
+def _tx_init(size: str, model_dir: str | None, threads: int) -> None:
+    global _WORKER_MODEL
+    _WORKER_MODEL = load_model(size, model_dir, threads)
+
+
+def _tx_task(t: dict) -> dict:
+    """One Whisper job (a whole clip, or ss..to of it) in a worker; writes its JSON where it will be read, so a stopped run resumes."""
+    clip, dst = Path(t["clip"]), Path(t["dst"])
+    flag = os.environ.get("SVK_TEST_KILL_WORKER_FLAG")      # selftest only: the first worker to get here dies, as one short of memory does
+    if flag and not Path(flag).exists():
+        Path(flag).write_text("x")
+        os._exit(1)
+    segs = whisper(_WORKER_MODEL, pcm(clip, t.get("ss"), t.get("to")), t["lang"], t.get("prompt"))
+    meta = dict(t["meta"])
+    if meta.get("duration") is None:
+        meta["duration"] = ffprobe_duration(clip)
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    dst.write_text(json.dumps({**meta, "segments": segs}, ensure_ascii=False, indent=1), encoding="utf-8")
+    return {"label": t["label"], "dst": str(dst), "text": " | ".join(x["text"] for x in segs)[:150]}
+
+
+class WhisperPool:
+    """N Whisper workers, each a process with its own model and cpu_threads = cpus // N (one model with every thread did not scale, and a
+    single 16-thread process stopped on Windows). N = 1 runs in this process. Jobs go to the longest first so no worker ends alone.
+    A worker that dies (out of memory: "mkl_malloc: failed to allocate memory") does not end the run: the jobs without a JSON go again
+    with half the workers, down to one."""
+
+    def __init__(self, size: str, model_dir: str | None, jobs: int):
+        self.size, self.model_dir, self.jobs = size, model_dir, max(1, jobs)
+        self.gen, self._lock = 0, threading.Lock()
+        self.ex = self._make()
+
+    def _make(self):
+        if self.jobs == 1:
+            _tx_init(self.size, self.model_dir, whisper_threads(1))
+            return ThreadPoolExecutor(1)
+        import multiprocessing
+        from concurrent.futures import ProcessPoolExecutor
+        return ProcessPoolExecutor(max_workers=self.jobs, mp_context=multiprocessing.get_context("spawn"),
+                                   initializer=_tx_init, initargs=(self.size, self.model_dir, whisper_threads(self.jobs)))
+
+    def _renew(self, gen: int) -> None:
+        with self._lock:
+            if gen != self.gen:         # another caller already replaced the broken pool
+                return
+            self.jobs = max(1, self.jobs // 2)
+            old, self.ex, self.gen = self.ex, self._make(), self.gen + 1
+            old.shutdown(wait=False, cancel_futures=True)
+
+    def run(self, tasks: list[dict], on_done=None) -> None:
+        from concurrent.futures import as_completed
+        from concurrent.futures.process import BrokenProcessPool
+        pending, n, finished = sorted(tasks, key=lambda t: -t["weight"]), len(tasks), 0
+        while pending:
+            gen, ex = self.gen, self.ex
+            futs = {ex.submit(_tx_task, t): t for t in pending}
+            failed = []
+            for f in as_completed(futs):
+                try:
+                    r = f.result()
+                except BrokenProcessPool:
+                    failed.append(futs[f])
+                    continue
+                finished += 1
+                if on_done:
+                    on_done(finished, n, r)
+            pending = []
+            for t in failed:
+                if Path(t["dst"]).exists():         # finished just as its worker went down
+                    finished += 1
+                    if on_done:
+                        on_done(finished, n, {"label": t["label"], "text": "(done)"})
+                else:
+                    pending.append(t)
+            if pending:
+                if self.jobs <= 1:
+                    sys.exit("a Whisper worker keeps dying even alone: free some memory (close other programs) and run the command again, it resumes")
+                print(f"a Whisper worker died (out of memory: mkl_malloc): {len(pending)} job(s) go again with {max(1, self.jobs // 2)} worker(s)",
+                      file=sys.stderr, flush=True)
+                self._renew(gen)
+
+    def close(self) -> None:
+        self.ex.shutdown(wait=True)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc) -> None:
+        self.close()
+
+
+def parse_jobs(v, kind: str = "whisper") -> int:
+    """--jobs: a number, or `auto` (Whisper: min(4, cpus // 4); picture work and frames: about half the CPUs)."""
+    return auto_jobs(kind) if str(v).lower() == "auto" else max(1, int(v))
+
+
+def run_whisper_tasks(tasks: list[dict], a, on_done=None, pool: WhisperPool | None = None) -> None:
+    """Run the jobs through a pool (a given one, or one made for this call), calling on_done(i, n, result) as they end."""
+    if not tasks:
+        return
+    if pool is not None:
+        pool.run(tasks, on_done)
+        return
+    with WhisperPool(a.model, a.model_dir, min(parse_jobs(a.jobs), len(tasks))) as own:
+        own.run(tasks, on_done)
+
+
+def clip_tasks(a, force: bool) -> list[dict]:
+    out = []
+    for g, cs in clips_of(a.raw).items():
+        for clip in cs:
+            dst = a.work / "transcript" / g / f"{clip.name}.json"
+            if dst.exists() and not force:
+                continue
+            out.append({"clip": str(clip), "dst": str(dst), "lang": a.lang, "prompt": a.prompt, "label": f"{g}/{clip.name}",
+                        "meta": {"clip": clip.name, "group": g, "duration": None}, "weight": clip.stat().st_size})
+    return out
+
+
 def cmd_transcribe(a) -> None:
     ensure_venv("faster_whisper", "numpy")
-    model = load_model(a.model, a.model_dir)
-    groups = clips_of(a.raw)
-    todo = [(g, c) for g, cs in groups.items() for c in cs]
-    for i, (g, clip) in enumerate(todo, 1):
-        dst = a.work / "transcript" / g / f"{clip.name}.json"
-        if dst.exists() and not a.force:
-            continue
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        segs = whisper(model, pcm(clip), a.lang, a.prompt)
-        dst.write_text(json.dumps({"clip": clip.name, "group": g, "duration": ffprobe_duration(clip), "segments": segs},
-                                  ensure_ascii=False, indent=1), encoding="utf-8")
-        print(f"{i}/{len(todo)} {g}/{clip.name}: {' | '.join(s['text'] for s in segs)[:150]}", flush=True)
+    tasks = clip_tasks(a, a.force)
+    t0 = time.time()
+
+    def done(i, n, r):
+        print(f"{i}/{n} {r['label']}: {r['text']}", flush=True)
+        hub_step(a.work, "measure", "running", f"Phiên âm {i}/{n}: {r['label']}", progress=round(100 * i / n))
+
+    run_whisper_tasks(tasks, a, done)
+    print(f"transcribed {len(tasks)} clip(s) in {time.time() - t0:.0f} s", flush=True)
 
 
 # ---------------------------------------------------------------- the rules for one take
-def analyse(d: dict, clip: Path, edits=(), ss=None, to=None):
+def analyse(d: dict, clip: Path, edits=(), ss=None, to=None, energy_fn=None):
     """Transcript of one clip (or of ss..to of it, times relative to ss) -> (chunks with a status, kept segments)."""
     dur = (to - ss) if ss is not None else d["duration"]
     units = []   # Whisper segments with the slate peeled off the front and cues off the back
@@ -547,7 +691,7 @@ def analyse(d: dict, clip: Path, edits=(), ss=None, to=None):
     segments = []
     good = [c for c in info if c["status"] == "keep"]
     if good:
-        db = energy(clip, ss, to)
+        db = energy_fn() if energy_fn else energy(clip, ss, to)
         groups, g = [], [good[0]]
         for c in good[1:]:
             if any(g[-1]["e"] <= x["s"] < c["s"] and x["status"] != "keep" for x in info):
@@ -621,40 +765,43 @@ def cmd_plan(a) -> None:
     edits = load_edits(a.edits)
     groups = clips_of(a.raw)
     plan = {}
-    for g, clips in groups.items():
-        out = []
-        for clip in clips:
-            jf = a.work / "transcript" / g / f"{clip.name}.json"
-            if a.kind == "silent":   # music, events, ambience: the sound is not speech, only the picture counts
-                d = {"duration": ffprobe_duration(clip), "segments": []}
-            elif not jf.exists():
-                sys.exit(f"no transcript {jf}: run `rough_cut.py transcribe` first (or `plan --kind silent` for footage without speech)")
-            else:
-                d = json.loads(jf.read_text(encoding="utf-8"))
-            key = f"{g}/{clip.name}"
-            info, segs = analyse(d, clip, edits.get("clips", {}).get(key, []))
-            e = {"clip": clip.name, "duration": d["duration"], "text": " ".join(s["text"] for s in d["segments"]),
-                 "chunks": info, "segments": segs}
-            if key in edits.get("broll", {}):
-                bl = broll_of(edits["broll"][key])
-                e["broll"] = [[b[0], b[1]] for b in bl]
-                e["note"] = "; ".join(str(b[2]) for b in bl if len(b) > 2)
-            elif not segs and a.kind != "talk":
-                # no line kept: the clip is a shot. Its usable picture, minus anyone talking (lips moving in a cutaway)
-                lp = look_path(a.work, g, clip)
-                if not lp.exists():
-                    lp.parent.mkdir(parents=True, exist_ok=True)
-                    lp.write_text(json.dumps(look_clip(clip)), encoding="utf-8")
-                lk = json.loads(lp.read_text(encoding="utf-8"))
-                holes = [(c["s"] - 0.3, c["e"] + 0.3) for c in info]
-                e["broll"] = subtract(lk["ranges"], holes, MIN_SHOT)
-                e["picture"] = lk["why"]
-            if key in edits.get("notes", {}):
-                e["note"] = edits["notes"][key]
-            vo = set(edits.get("voice_only", {}).get(g, []))
-            for s in segs:
-                s["voice_only"] = Path(clip.name).stem in vo or clip.name in vo
-            out.append(e)
+
+    def plan_clip(g: str, clip: Path) -> dict:
+        jf = a.work / "transcript" / g / f"{clip.name}.json"
+        if a.kind == "silent":   # music, events, ambience: the sound is not speech, only the picture counts
+            d = {"duration": ffprobe_duration(clip), "segments": []}
+        elif not jf.exists():
+            sys.exit(f"no transcript {jf}: run `rough_cut.py transcribe` first (or `plan --kind silent` for footage without speech)")
+        else:
+            d = json.loads(jf.read_text(encoding="utf-8"))
+        key = f"{g}/{clip.name}"
+        info, segs = analyse(d, clip, edits.get("clips", {}).get(key, []), energy_fn=lambda: energy_cached(a.work, g, clip))
+        e = {"clip": clip.name, "duration": d["duration"], "text": " ".join(s["text"] for s in d["segments"]),
+             "chunks": info, "segments": segs}
+        if key in edits.get("broll", {}):
+            bl = broll_of(edits["broll"][key])
+            e["broll"] = [[b[0], b[1]] for b in bl]
+            e["note"] = "; ".join(str(b[2]) for b in bl if len(b) > 2)
+        elif not segs and a.kind != "talk":
+            # no line kept: the clip is a shot. Its usable picture, minus anyone talking (lips moving in a cutaway)
+            lp = look_path(a.work, g, clip)
+            if not lp.exists():
+                lp.parent.mkdir(parents=True, exist_ok=True)
+                lp.write_text(json.dumps(look_clip(clip)), encoding="utf-8")
+            lk = json.loads(lp.read_text(encoding="utf-8"))
+            holes = [(c["s"] - 0.3, c["e"] + 0.3) for c in info]
+            e["broll"] = subtract(lk["ranges"], holes, MIN_SHOT)
+            e["picture"] = lk["why"]
+        if key in edits.get("notes", {}):
+            e["note"] = edits["notes"][key]
+        vo = set(edits.get("voice_only", {}).get(g, []))
+        for s in segs:
+            s["voice_only"] = Path(clip.name).stem in vo or clip.name in vo
+        return e
+
+    with ThreadPoolExecutor(max_workers=parse_jobs(a.jobs, "picture")) as ex:     # one ffmpeg per clip: the decoding runs side by side
+        results = {g: list(ex.map(lambda c, g=g: plan_clip(g, c), clips)) for g, clips in groups.items()}
+    for g, out in results.items():
         # takes of one line: consecutive segments (window of 6 lines) whose words match
         lines: list[list[dict]] = []
         for s in (s for e in out for s in e["segments"]):
@@ -722,7 +869,25 @@ def cmd_refine(a) -> None:
     moves only where a dropped chunk (slate, NG, crew talk) justifies it; Whisper hearing nothing is no reason to cut."""
     ensure_venv("faster_whisper", "numpy")
     plan = load_plan(a.work)
-    model = None
+    tasks = []      # every pick's ranges transcribed on their own, through the pool (resumable: a JSON that exists is kept)
+    for g, out in plan.items():
+        for e in out:
+            clip = clip_path(a.raw, g, e["clip"])
+            for s in e["segments"]:
+                for p, q in (s.get("ranges_pass1", s["ranges"]) if s["role"] == "pick" else []):
+                    jf = a.work / "transcript-pass2" / g / f"{Path(e['clip']).stem}_{p:.3f}.json"
+                    if not jf.exists():
+                        tasks.append({"clip": str(clip), "ss": p, "to": q, "dst": str(jf), "lang": a.lang, "prompt": None, "weight": q - p,
+                                      "label": f"{g}/{e['clip']} {p:.1f}-{q:.1f}",
+                                      "meta": {"clip": e["clip"], "in": p, "out": q, "duration": q - p}})
+
+    def done(i, n, r):
+        hub_step(a.work, "plan", "running", f"Tinh chỉnh {i}/{n}: {r['label']}", progress=round(100 * i / n))
+
+    t0 = time.time()
+    run_whisper_tasks(tasks, a, done, pool=getattr(a, "pool", None))      # rough_batch.py passes the pool it already runs
+    if tasks:
+        print(f"pass 2: {len(tasks)} range(s) transcribed in {time.time() - t0:.0f} s", flush=True)
     for g, out in plan.items():
         for e in out:
             clip = clip_path(a.raw, g, e["clip"])
@@ -733,12 +898,6 @@ def cmd_refine(a) -> None:
                 new, notes = [], []
                 for p, q in base:
                     jf = a.work / "transcript-pass2" / g / f"{Path(e['clip']).stem}_{p:.3f}.json"
-                    if not jf.exists():
-                        model = model or load_model(a.model, a.model_dir)
-                        jf.parent.mkdir(parents=True, exist_ok=True)
-                        jf.write_text(json.dumps({"clip": e["clip"], "in": p, "out": q, "duration": q - p,
-                                                  "segments": whisper(model, pcm(clip, p, q), a.lang, None)},
-                                                 ensure_ascii=False, indent=1), encoding="utf-8")
                     d = json.loads(jf.read_text(encoding="utf-8"))
                     info, segs = analyse(d, clip, (), p, q)
                     drop = [c for c in info if c["status"] != "keep"]
@@ -840,7 +999,7 @@ def cmd_review(a) -> None:
                       f"{' '.join(flags)} | {words[:160]} |")
         if a.sheets and picks:
             sheet = a.work / f"review_{g}.png"
-            make_sheet(a.raw, g, picks, sheet)
+            make_sheet(a.raw, g, picks, sheet, work=a.work, jobs=parse_jobs(a.jobs, "picture"))
             md.append(f"\nPictures: `{sheet.name}` (row = # above; 3 frames per pick)")
         shots = [({"ranges": [r]}, e) for e in out for r in e.get("broll", [])]
         if shots:
@@ -850,7 +1009,7 @@ def cmd_review(a) -> None:
                    f"{', '.join(f'{k} {v}s' for k, v in (e.get('picture') or {}).items())} |" for i, (s, e) in enumerate(shots, 1)]
             if a.sheets:
                 sheet = a.work / f"review_{g}_broll.png"
-                make_sheet(a.raw, g, shots, sheet)
+                make_sheet(a.raw, g, shots, sheet, work=a.work, jobs=parse_jobs(a.jobs, "picture"))
                 md.append(f"\nPictures: `{sheet.name}` (row = B# above): LOOK for empty, accidental or repeated shots; "
                           "drop one with `\"broll\": {\"<group>/<clip>\": []}` or set its range by hand")
     (a.work / "review.md").write_text("\n".join(md) + "\n", encoding="utf-8")
@@ -858,27 +1017,60 @@ def cmd_review(a) -> None:
     hub_step(a.work, "review", "waiting_approval", f"Đã có review.md ({flagged} đoạn cần xem): đọc và nhìn các sheet trước khi export")
 
 
-def make_sheet(raw: Path, g: str, picks, out: Path, w: int = 120) -> None:
+def nearest_frame(work: Path | None, g: str, clip: Path, t: float, tol: float = 0.4) -> Path | None:
+    """The frame `look` already grabbed for this clip when one lies within `tol` s of t (no seek into the video), else None."""
+    if work is None:
+        return None
+    ix = frames_dir(work, g, clip) / "index.json"
+    if not ix.exists():
+        return None
+    try:
+        d = json.loads(ix.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    best = min(d.get("frames") or [], key=lambda f: abs(f["t"] - t), default=None)
+    f = frames_dir(work, g, clip) / best["f"] if best and abs(best["t"] - t) <= tol else None
+    return f if f and f.exists() else None
+
+
+def sheet_row(work: Path | None, g: str, clip: Path, times: list[float], out: Path, w: int) -> Path | None:
+    """One row of a sheet: the frames side by side. ONE ffmpeg with a seek per frame (it was one process per frame and one more to join
+    them: 4 per row, in sequence); a frame `look` grabbed near the time is read from its JPEG instead of seeking into the video."""
+    ins, chain = [], []
+    for k, t in enumerate(times):
+        near = nearest_frame(work, g, clip, t)
+        ins += ["-i", str(near)] if near else ["-ss", f"{t:.3f}", "-i", str(clip)]
+        chain.append(f"[{k}:v]scale={w}:-2[s{k}]")
+    fc = ";".join(chain) + ";" + "".join(f"[s{k}]" for k in range(len(times))) + f"hstack=inputs={len(times)}"
+    r = subprocess.run(["ffmpeg", "-v", "error", "-y", *ins, "-filter_complex", fc, "-frames:v", "1", str(out)], capture_output=True)
+    if r.returncode == 0 and out.exists():
+        return out
+    tiles = []      # a seek past the end of the clip fails the one command: take the frames that exist, one by one
+    for k, t in enumerate(times):
+        tp = out.with_name(out.stem + f"_{k}.png")
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{t:.3f}", "-i", str(clip), "-frames:v", "1", "-vf", f"scale={w}:-2", str(tp)],
+                       capture_output=True)
+        if tp.exists():
+            tiles.append(tp)
+    if not tiles:
+        return None
+    subprocess.run(["ffmpeg", "-v", "error", "-y", *sum((["-i", str(t)] for t in tiles), []), "-filter_complex",
+                    "".join(f"[{j}]" for j in range(len(tiles))) + f"hstack=inputs={len(tiles)}" if len(tiles) > 1 else "null", str(out)],
+                   capture_output=True)
+    return out if out.exists() else None
+
+
+def make_sheet(raw: Path, g: str, picks, out: Path, w: int = 120, work: Path | None = None, jobs: int = 4) -> None:
+    t0 = time.time()
     with tempfile.TemporaryDirectory() as td:
-        rows = []
-        for i, (s, e) in enumerate(picks):
+        def build(item):
+            i, (s, e) = item
             clip = clip_path(raw, g, e["clip"])
             p, q = s["ranges"][0][0], s["ranges"][-1][1]
-            tiles = []
-            for k, f in enumerate((0.15, 0.5, 0.85)):
-                t = Path(td) / f"{i:03d}_{k}.png"
-                subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{p + f * (q - p):.3f}", "-i", str(clip),
-                                "-frames:v", "1", "-vf", f"scale={w}:-2", str(t)], check=False)
-                if t.exists():
-                    tiles.append(t)
-            if tiles:
-                row = Path(td) / f"row_{i:03d}.png"
-                ins = sum((["-i", str(t)] for t in tiles), [])
-                subprocess.run(["ffmpeg", "-v", "error", "-y", *ins, "-filter_complex",
-                                f"{''.join(f'[{j}]' for j in range(len(tiles)))}hstack=inputs={len(tiles)}" if len(tiles) > 1
-                                else "null", str(row)], check=False)
-                if row.exists():
-                    rows.append(row)
+            return sheet_row(work, g, clip, [p + f * (q - p) for f in (0.15, 0.5, 0.85)], Path(td) / f"row_{i:03d}.png", w)
+
+        with ThreadPoolExecutor(max_workers=max(1, jobs)) as ex:       # rows are independent: grab them side by side
+            rows = [r for r in ex.map(build, enumerate(picks)) if r]
         # several columns of rows so a long list stays readable
         cols = 4
         per = -(-len(rows) // cols) if rows else 0
@@ -900,7 +1092,7 @@ def make_sheet(raw: Path, g: str, picks, out: Path, w: int = 120) -> None:
             subprocess.run(["ffmpeg", "-v", "error", "-y", *ins, "-filter_complex",
                             pads + "".join(f"[p{j}]" for j in range(len(colfiles))) + f"hstack=inputs={len(colfiles)}"
                             if len(colfiles) > 1 else "null", str(out)], check=False)
-    print(f"  {out.name}: {len(picks)} rows, columns of {per} (read down each column, left to right)")
+    print(f"  {out.name}: {len(picks)} rows, columns of {per} (read down each column, left to right), {time.time() - t0:.0f} s")
 
 
 # ---------------------------------------------------------------- export
@@ -923,10 +1115,25 @@ def pick_encoder(want: str) -> str:
     return "x264"
 
 
+_ENC_SEM: threading.BoundedSemaphore | None = None
+
+
+def set_encode_slots(n: int) -> None:
+    """At most n encodes at once in this process, however many projects are exporting: a hardware encoder (QSV) has a limit on sessions."""
+    global _ENC_SEM
+    _ENC_SEM = threading.BoundedSemaphore(max(1, n))
+
+
+def encoding():
+    return _ENC_SEM or nullcontext()
+
+
 def cmd_export(a) -> None:
     plan = load_plan(a.work)
     names = NAMES[a.names]
     enc = pick_encoder(a.encoder)
+    if _ENC_SEM is None:
+        set_encode_slots(a.jobs)
     V = encoder_args(enc) + ["-pix_fmt", "nv12" if enc == "qsv" else "yuv420p", "-g", "60"]
     A = ["-c:a", "aac", "-b:a", "320k", "-ar", "48000", "-ac", "2"]
     print(f"encoder: {enc}")
@@ -936,10 +1143,11 @@ def cmd_export(a) -> None:
             return
         d = q - p
         tmp = dst.with_name(dst.stem + "_part" + dst.suffix)
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{p:.3f}", "-i", str(src), "-t", f"{d:.3f}",
-                        "-map", "0:v:0", "-map", "0:a:0?", *V,
-                        "-af", f"afade=t=in:d=0.02,afade=t=out:st={max(0.0, d - 0.03):.3f}:d=0.03", *A,
-                        "-map_metadata", "-1", "-movflags", "+faststart", str(tmp)], check=True)
+        with encoding():
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{p:.3f}", "-i", str(src), "-t", f"{d:.3f}",
+                            "-map", "0:v:0", "-map", "0:a:0?", *V,
+                            "-af", f"afade=t=in:d=0.02,afade=t=out:st={max(0.0, d - 0.03):.3f}:d=0.03", *A,
+                            "-map_metadata", "-1", "-movflags", "+faststart", str(tmp)], check=True)
         for attempt in range(10):   # Windows: a scanner or the indexer may hold the new file for a moment
             try:
                 tmp.replace(dst)
@@ -1013,8 +1221,9 @@ def cmd_export(a) -> None:
             rc = a.out / g / f"00_ROUGH-CUT_{safe}{suffix}.mp4"
             lst = a.out / g / "_concat.txt"
             lst.write_text("".join(f"file '{p.as_posix()}'\n" for _, p, _ in items), encoding="utf-8")
-            subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(lst), *V, *A,
-                            "-movflags", "+faststart", str(rc)], check=True)
+            with encoding():
+                subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(lst), *V, *A,
+                                "-movflags", "+faststart", str(rc)], check=True)
             lst.unlink()
             t = 0.0
             md.append(f"\nWhere each line sits in `{g}/{rc.name}`:\n")
@@ -1071,6 +1280,9 @@ def cmd_capcut(a) -> None:
 
 
 def main() -> None:
+    if len(sys.argv) > 1 and sys.argv[1] in ("sessions", "assign", "batch"):      # several projects in one folder: rough_batch.py
+        import rough_batch
+        sys.exit(rough_batch.main(sys.argv[1:]))
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     for name in ("transcribe", "look", "plan", "refine", "review", "export", "capcut"):
@@ -1083,12 +1295,16 @@ def main() -> None:
             p.add_argument("--no-frames", dest="frames", action="store_false", help="do not grab the strip of frames of each clip")
             p.add_argument("--step", type=float, help="seconds between frames of the strip (default: about 24 frames per clip)")
         if name in ("transcribe", "refine"):
+            p.add_argument("--jobs", default="auto", help="Whisper worker processes, each with its own model and cpus // N threads "
+                                                          "(default auto = min(4, cpus // 4); 1 = this process). $SVK_WHISPER_THREADS sets the threads of one model")
             p.add_argument("--model", default="small")
             p.add_argument("--model-dir", help="folder holding faster-whisper-<model>/")
             p.add_argument("--lang", default="vi")
         if name == "transcribe":
             p.add_argument("--prompt", help="Whisper initial prompt (off by default: it can stop Whisper after a slate)")
             p.add_argument("--force", action="store_true", help="transcribe again even if the JSON exists")
+        if name in ("plan", "review"):
+            p.add_argument("--jobs", default="auto", help="clips analysed / sheet rows grabbed at once (default auto = about half the CPUs)")
         if name == "plan":
             p.add_argument("--edits", type=Path, help="edits.json: the human's decisions")
             p.add_argument("--kind", default="auto", choices=["auto", "talk", "silent"],
@@ -1113,6 +1329,7 @@ def main() -> None:
             p.add_argument("--replace", action="store_true", help="a draft of the same name is moved aside, not refused")
             p.add_argument("--dry-run", action="store_true", help="print the drafts, write nothing")
     a = ap.parse_args()
+    boost_priority()        # Windows: above-normal and out of EcoQoS (Whisper workers raise themselves in load_model)
     run_with_hub(a, {"transcribe": cmd_transcribe, "look": cmd_look, "plan": cmd_plan, "refine": cmd_refine, "review": cmd_review,
                      "export": cmd_export, "capcut": cmd_capcut}[a.cmd])
 

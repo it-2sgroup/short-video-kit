@@ -50,10 +50,8 @@ class Word:
     end: float
 
 
-_PY_REL = "Scripts/python.exe" if os.name == "nt" else "bin/python"
-_VENV = Path.home() / ".local" / "share" / "short-video-kit" / "venv"
-KIT_PYTHON = _VENV / _PY_REL
-SVK_DATA_PYTHON = Path(os.environ["SVK_DATA"]) / "share" / "venv" / _PY_REL if os.environ.get("SVK_DATA") else None
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _svk import boost_priority, model_dirs, venv_pythons  # noqa: E402
 
 
 def ensure_deps() -> None:
@@ -71,8 +69,8 @@ def ensure_deps() -> None:
     # A venv's python is a symlink to the system python, so comparing resolved paths cannot tell
     # them apart. Guard against an exec loop with a marker instead of a path comparison.
     if not os.environ.get("SVK_REEXEC"):
-        for candidate in (os.environ.get("SVK_PYTHON"), str(KIT_PYTHON), str(SVK_DATA_PYTHON) if SVK_DATA_PYTHON else None):
-            if candidate and Path(candidate).exists():
+        for candidate in map(str, venv_pythons()):
+            if Path(candidate).exists():
                 os.environ["SVK_REEXEC"] = "1"
                 os.execv(candidate, [candidate] + sys.argv)
     sys.exit(
@@ -99,17 +97,12 @@ def decode(path: Path, sr: int = 16000):
 def resolve_model(size: str) -> str:
     """Prefer a model already on disk over a download.
 
-    Looked up in order: $WHISPER_MODEL_DIR, then ~/.cache/short-video-kit/models. Each is
+    Looked up in order: $WHISPER_MODEL_DIR, $SVK_MODEL_DIR, <data>/models, <data>/.svk/models, ~/.cache/short-video-kit/models (see _svk.model_dirs). Each is
     expected to hold a flat folder named faster-whisper-<size>/ containing model.bin. This lets
     a machine with no internet (or a slow one) run from a copied model, while a machine with
     neither falls through to faster-whisper's normal Hugging Face download.
     """
-    candidates = []
-    env = os.environ.get("WHISPER_MODEL_DIR")
-    if env:
-        candidates.append(Path(env) / f"faster-whisper-{size}")
-    candidates.append(Path.home() / ".cache" / "short-video-kit" / "models" / f"faster-whisper-{size}")
-    for c in candidates:
+    for c in (d / f"faster-whisper-{size}" for d in model_dirs()):
         if (c / "model.bin").exists():
             print(f"Using local model: {c}", file=sys.stderr)
             return str(c)
@@ -118,6 +111,7 @@ def resolve_model(size: str) -> str:
 
 def transcribe(audio, model_size: str, lang: str, prompt: str | None = None) -> list[Word]:
     from faster_whisper import WhisperModel
+    boost_priority()        # Windows: a background Whisper at the default priority stopped for minutes (references/rough-cut.md section 4)
     try:
         model = WhisperModel(resolve_model(model_size), device="cpu", compute_type="int8")
     except RuntimeError:  # some CPUs/MKL builds fail "mkl_malloc" on int8 (seen on Windows 11): int8_float32 loads

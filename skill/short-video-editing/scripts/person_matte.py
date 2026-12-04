@@ -36,8 +36,9 @@ from _venv import ensure_venv  # noqa: E402
 ensure_venv("numpy", "onnxruntime")
 import numpy as np  # noqa: E402
 
-MODEL_DIRS = [os.environ.get("SVK_MODEL_DIR", ""), os.environ.get("WHISPER_MODEL_DIR", ""),
-              str(Path.home() / ".cache/short-video-kit/models"), str(Path.home() / ".local/share/short-video-kit/models")]
+from _svk import model_dirs  # noqa: E402
+
+MODEL_DIRS = [str(d) for d in model_dirs()]
 MODEL_FILE = "u2net_human_seg.onnx"
 MEAN, STD = np.array([0.485, 0.456, 0.406], np.float32), np.array([0.229, 0.224, 0.225], np.float32)
 

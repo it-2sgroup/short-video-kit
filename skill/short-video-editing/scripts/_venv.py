@@ -9,9 +9,8 @@ import os
 import sys
 from pathlib import Path
 
-_PY_REL = "Scripts/python.exe" if os.name == "nt" else "bin/python"
-KIT_PYTHON = Path.home() / ".local" / "share" / "short-video-kit" / "venv" / _PY_REL
-SVK_DATA_PYTHON = Path(os.environ["SVK_DATA"]) / "share" / "venv" / _PY_REL if os.environ.get("SVK_DATA") else None
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _svk import venv_pythons  # noqa: E402
 
 
 def ensure_venv(*modules: str) -> None:
@@ -24,8 +23,8 @@ def ensure_venv(*modules: str) -> None:
         pass
     # a venv's python is a symlink to the system python, so a marker (not a path comparison) stops an exec loop
     if not os.environ.get("SVK_REEXEC"):
-        for candidate in (os.environ.get("SVK_PYTHON"), str(KIT_PYTHON), str(SVK_DATA_PYTHON) if SVK_DATA_PYTHON else None):
-            if candidate and Path(candidate).exists():
+        for candidate in map(str, venv_pythons()):      # $SVK_PYTHON, ~/.local/share/..., <data>/share, <data>/.svk/share (also user-level $SVK_DATA)
+            if Path(candidate).exists():
                 os.environ["SVK_REEXEC"] = "1"
                 os.execv(candidate, [candidate] + sys.argv)
     sys.exit(f"{', '.join(mods)} not installed for this Python. Run the kit's setup.sh (it builds the venv), or set SVK_PYTHON to the venv's python, "

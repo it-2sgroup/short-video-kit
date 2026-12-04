@@ -170,3 +170,15 @@ lavalier mic, the operator counting "ok, hai, ba" before each take. Unzipped int
   shots, other takes) on the original 4K files in seconds; CapCut 9.9.0 listed all six with the right durations after a restart.
   The first template, rebuilt from a hand-made draft of another job, still held that job's file paths (CapCut's proxy list) and a
   muted main track: caught by scanning the template's strings before commit. Not verified at the time: a draft opened and played.
+
+## Rough cuts of 04/12/2026: five projects in one folder, a product shoot, five retakes
+
+- **A folder of five projects (Windows 11, i5-14400 16 threads, no NVIDIA GPU, QSV; 437 clips, 126 min, 1080x1920 29.97p H.264, seven shooting sessions).** Seven sessions became five
+  projects; three "black" clips filmed another day were one project's voice-over (found by listening to their first 50 s). A hidden background Whisper stopped (0 % CPU, threads *Ready*) until
+  `AboveNormal`; five processes x 3 threads next to `look --jobs 6` transcribed all 126 min in about 28 min; one 16-thread process never finished. `review --sheets` took 185 s for 20 takes, the first
+  `plan` 183 s for 28 clips (8 s again). Stopping the parent of a `venv\Scripts\python.exe` left a second 16-thread Whisper on the same project. All of it became `rough_batch.py`, `_svk.py` and `--jobs` (1.10.0).
+- **A product shoot of 7 overhead 4K clips (Saiza, 04/08).** Four of 7 clips were cut to a quarter because a hand scrubbing a shoe filled the frame and `look` read it as a shaking camera
+  (an 8.4 s clip left at 1.9 s). The camera motion is now the median of the 4 slowest tiles and brief shake/soft patches stay in the shot (1.9.0). Final: 6 shots, 39.7 s of 49.3 s.
+- **Five retakes of one hook (presenter Yen, autonuoi folder, first 5 clips C4287-C4292).** The kit grouped the five takes as one line (1 pick, 4 alternates); the user wanted one select per clip.
+  Transcribing the joined cut again found the countdown "ok, hai ba" inside the first 0.8 s of four picks (pass 1 had not heard it, the review showed no flag): fixed with `trim` at the first word, exported
+  again (final 38.8 s). The takes list the services differently (two with five items, two with "gia dung"): which one is the script is the client's to say. Nobody listened to the sound.
