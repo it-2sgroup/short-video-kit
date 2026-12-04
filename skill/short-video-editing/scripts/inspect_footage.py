@@ -365,6 +365,13 @@ def main() -> int:
             "positions. They are not the same thing."
         )
 
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import flow_hub  # noqa: E402
+        hook_target = Path(args.json) if args.json and args.json != "-" else Path(args.targets[0])
+        flow_hub.auto_hook(hook_target, "research", "done", f"Đã khảo sát {len(ok)} clip nguồn" + (" (đo sáng/rung/nhiễu)" if args.measure else ""))
+    except Exception:
+        pass
     return 0
 
 

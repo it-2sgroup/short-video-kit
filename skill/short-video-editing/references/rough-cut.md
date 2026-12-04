@@ -82,11 +82,18 @@ tightening cut 3.7 s of real speech off one take.
 | Whip pan | camera motion in one tenth of a second | > 8 % of the frame width |
 | Shaking camera | camera motion minus its 1 s average, averaged over 1 s | > 1.2 % of the frame width |
 
-The camera's motion is the **median of a 3 x 3 grid** of phase correlations between consecutive frames. Measured on a real
-shoot: the whole-frame correlation followed the subject (a presenter laughing and turning, a laptop held up) and called a
-tripod shot shaky; with the grid median those false alarms vanished (shake p95 0.006 on tripod clips) while a camera carried
-in the hand stayed far above the threshold (0.053). Someone walking close past the lens still reads as shake or soft: that
-stretch is unusable anyway.
+The camera's motion is read from a **3 x 3 grid** of phase correlations between consecutive frames: the median of the **4 slowest
+tiles**. Measured on a real shoot: the whole-frame correlation followed the subject (a presenter laughing and turning, a laptop
+held up) and called a tripod shot shaky; the median of all 9 tiles fixed that (shake p95 0.006 on tripod clips) but still read a
+hand scrubbing a shoe, or a hand pouring, that fills most of an overhead product shot as a shaking camera: on a product shoot
+(7 overhead 4K clips, camera on a stand) 4 of 7 clips were cut to a quarter of their length, 3.6 s of an 8.4 s clip flagged
+"shaky" while the frame was steady. A camera that really shakes moves **every** tile, a subject does not, so the 4 slowest tiles
+keep a subject out of the estimate: the same clips then show 0.003 (0.4 s over the threshold) against 0.03-0.06 for a camera
+jittered by 9-40 px (a synthetic clip with a subject covering most of the frame: median of 9 tiles 3.3 s of "shake", 4 slowest 0 s).
+A shake or soft patch shorter than 1.5 s between good frames (a 0.4 s shake measures about 1.1 s after the 1 s smoothing) is **not
+cut**: it is part of the shot and the fine cut trims it. A rough cut is generous: it removes what is clearly unusable (record-button
+head and tail, dark, blown, whip, a long shaking or soft stretch), not what is merely imperfect. Someone walking close past the lens
+still reads as shake or soft: that stretch is unusable anyway.
 
 `plan` (default `--kind auto`) turns every clip that keeps **no line** into silent shots: its usable stretches of at least
 1.5 s, minus anything said in it (0.3 s margin: lips moving in a cutaway are useless). `--kind silent` ignores the sound

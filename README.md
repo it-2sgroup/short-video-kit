@@ -204,6 +204,7 @@ python skill/short-video-editing/scripts/technique.py check                     
 python skill/short-video-editing/scripts/analyze_reference.py sample.mp4 --out ref/   # measure a reference video's edit techniques
 python skill/short-video-editing/scripts/reference_to_plan.py ref/report.json --out edit-plan.md --words words.json --texts texts.txt   # a first-draft plan with the sample's rhythm, transitions, camera and text slots
 python skill/short-video-editing/scripts/editor.py RENDER_DIR                     # fix a project by hand on a browser timeline
+python skill/short-video-editing/scripts/flow_hub.py serve                        # real-time AI Workflow & Storyboard Hub across all video jobs
 python skill/short-video-editing/scripts/concept.py example > concept.json          # the idea of a video: feeling, tension, motif, one signature move, restraint
 python skill/short-video-editing/scripts/directions.py edit-plan.md --concept concept.json --out-dir dirs   # three different directions + compare.md
 python skill/short-video-editing/scripts/style_ledger.py check edit-plan.md --ledger style-ledger.json     # is this the last video again?
@@ -250,7 +251,7 @@ Nothing about the video that revealed a technique (client, footage, slogans) is 
     │                              make_voiceover, make_sfx, make_music, match_voice_takes, align_captions, suggest_cuts, plan_scenes, pacing_checker,
     │                              footage_overlap_checker, plan_to_project, plan_text, new_remotion_project, project_to_hyperframes,
     │                              analyze_reference (+ ref_measure), montage, storyboard_overview, mix_report, find_cutaways, find_occluders, reverse_clip, match_cut, skin_check, person_matte, object_cutout, agency_plan, reference_to_plan, layout_check, concept, directions, style_ledger, finish_video,
-    │                              check_lipsync, technique (the technique catalogue), editor (browser timeline editor)
+    │                              check_lipsync, technique (the technique catalogue), editor (browser timeline editor), flow_hub (live workflow & storyboard hub)
     ├── assets/
     │   ├── edit-plan-template.md  The plan format
     │   ├── grades.json            15 colour looks (5 used by the playbooks, 9 in the library)

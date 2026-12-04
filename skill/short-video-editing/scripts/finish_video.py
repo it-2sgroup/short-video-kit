@@ -78,6 +78,12 @@ def main() -> int:
              "-crf", "27", "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", str(a.out_dir / f"{a.name}_music_preview720.mp4")], "preview")
     pic.unlink(missing_ok=True)
     print(f"done: {a.out_dir}")
+    try:
+        sys.path.insert(0, str(HERE))
+        import flow_hub  # noqa: E402
+        flow_hub.auto_hook(a.out_dir, "render", "done", f"Đã hoàn tất xuất & chuẩn hóa âm thanh video thành phẩm ({a.name})")
+    except Exception:
+        pass
     return 0
 
 

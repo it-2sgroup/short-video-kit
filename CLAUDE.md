@@ -71,6 +71,7 @@ The `cattho` skill (`skill/cattho/SKILL.md`, installed by `setup.sh`) is the who
 `review --sheets --person` → read `review.md` and **look**
 at the sheets → `edits.json` → again until clean → `export` **once** (`--names vi` for Vietnamese folder names). Never export
 before the review: re-encoding a whole shoot to fix a countdown costs far more than reading a table. Unpacking archives first:
+A campaign on the Workflow Hub runs this as step 2 of 3 (create the campaign → rough cut of the source → videos): the work folder is `$SVK_DATA/campaigns/<campaign>/rough-cut`, each skill step is reported with `flow_hub.py rough update`, the `review` is a human gate (`flow_hub.py rough check-approval --strict` before `export`), and a rough cut asked for in a chat starts with `flow_hub.py ensure` and `flow_hub.py rough start --source RAW` (opens the campaign, prints the Hub link and the work folder), `look` grabs a strip of frames per clip that the Hub shows as a storyboard of the raw footage, and the export updates the source path of the campaign's videos (`skill/short-video-editing/references/flow-hub.md` §5b).
 check every member's size on disk (and the CRC, which Python's `zipfile` checks while reading) before deleting the archives.
 
 ## When the user wants the rough cut in CapCut, or types /timeline
@@ -93,7 +94,7 @@ in words means the same command. Adding one: a folder in `skill/`, its name in `
 
 Follow `docs/WORKFLOW.md` (Vietnamese) and the skill's `SKILL.md`. In short:
 
-1. `./setup.sh --check`. A script PDF: open it with the Read tool (`pages` up to 20 at a time) and copy
+1. `./setup.sh --check` and `python skill/short-video-editing/scripts/flow_hub.py ensure` (starts the real-time AI Workflow & Storyboard Hub at `http://127.0.0.1:8787/` if not already running; give the user this link and call `flow_hub.py update --job <slug> --step <research|concept|footage|audio|plan|compile|storyboard|render> --status <running|waiting_approval|done|error> --message "..."` right as you start and finish **every** step so the server always shows live progress; `references/flow-hub.md`). A script PDF: open it with the Read tool (`pages` up to 20 at a time) and copy
    the spoken lines into one `script.txt` per video (no PDF library is installed).
 2. **Analyse, then choose the playbook**: `inspect_footage.py CLIPS --measure --json analysis.json`,
    `contact_sheet.py CLIPS --out clips.png` (**look** at it), `playbook.py suggest --intent "<the user's

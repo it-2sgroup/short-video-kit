@@ -240,6 +240,11 @@ def main() -> int:
             k: m.get(k) for k in ("light", "cast", "noise_psnr", "move", "speech", "hdr")}}
     (a.dest / "corrections.json").write_text(json.dumps(log, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"{len(clips)} clip(s) in {a.dest}; corrections.json written. Look at the result: contact_sheet.py {a.dest}")
+    try:
+        import flow_hub  # noqa: E402
+        flow_hub.auto_hook(a.dest, "footage", "done", f"Đã xử lý màu & tạo {len(clips)} proxy ({gname})")
+    except Exception:
+        pass
     return 0
 
 

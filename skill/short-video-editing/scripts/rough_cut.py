@@ -91,6 +91,7 @@ DARK, BLOWN = 0.07, 0.93 # mean luma: lens covered / black, or blown out
 SOFT = 0.45              # detail under this share of the clip's own 90th percentile: focus hunting or motion blur
 WHIP = 0.08              # the frame moves more than 8 % of its width in 1/10 s: a whip pan, unusable
 SHAKE = 0.012            # mean jerk (motion minus its 1 s average) over 1 s, in frame widths per 1/10 s
+BRIEF = 1.5              # a shaky or soft patch shorter than this, between good frames, is part of the shot (the fine cut trims it), not a cut. A 0.4 s shake measures ~1.1 s after the 1 s smoothing
 BAD = {"D": "dark", "B": "blown", "S": "soft", "W": "whip", "J": "shaky", "E": "head/tail"}
 
 
@@ -179,7 +180,9 @@ def runs(mask, fps: float, min_len: float, gap: float = 0.3) -> list[list[float]
 def look_clip(clip: Path) -> dict:
     """Per frame (10 fps): light, detail, motion. Usable = not dark/blown, sharp for this clip, no whip pan, no shake,
     away from the record button. The camera's motion is the median of a 3 x 3 grid of phase correlations between
-    consecutive grey frames, so a subject moving in part of the frame (a dancer, a hand, a laptop) is not read as shake."""
+    consecutive grey frames. The camera's own motion is read from the 4 slowest tiles (the median of all 9 read a hand or a shoe filling
+    most of the frame as a shaking camera and cut 8 s clips down to 2 s): a really shaking camera moves every tile, a moving subject does not.
+    Patches of shake or softness shorter than BRIEF between good frames are not cut: a rough cut is generous."""
     import numpy as np
     n, m = LOOK_PX, LOOK_PX // 3
     win = np.outer(np.hanning(m), np.hanning(m)).astype(np.float32)
@@ -202,8 +205,10 @@ def look_clip(clip: Path) -> dict:
             r = prev * np.conj(spec)
             c = np.fft.irfft2(r / (np.abs(r) + 1e-9), s=(m, m)).reshape(9, -1)
             y, x = np.unravel_index(np.argmax(c, 1), (m, m))
-            vx.append(float(np.median(np.where(x < m / 2, x, x - m))) / n)
-            vy.append(float(np.median(np.where(y < m / 2, y, y - m))) / n)
+            tx, ty = np.where(x < m / 2, x, x - m) / n, np.where(y < m / 2, y, y - m) / n
+            slow = np.argsort(np.hypot(tx, ty))[:4]
+            vx.append(float(np.median(tx[slow])))
+            vy.append(float(np.median(ty[slow])))
         prev = spec
     p.wait()
     if not luma:
@@ -220,6 +225,18 @@ def look_clip(clip: Path) -> dict:
     for mask, c in ((shake > SHAKE, "J"), (np.hypot(X, Y) > WHIP, "W"), (Dt < SOFT * ref, "S"),
                     (L > BLOWN, "B"), (L < DARK, "D"), ((t < HEAD) | (t > dur - TAIL), "E")):
         code[mask] = c   # later rules win: the most basic reason is the one reported
+    for c in "JS":      # a brief shake or soft patch inside a good shot stays in it
+        i = 0
+        while i < len(code):
+            if code[i] != c:
+                i += 1
+                continue
+            j = i
+            while j < len(code) and code[j] == c:
+                j += 1
+            if 0 < i and j < len(code) and code[i - 1] == "." and code[j] == "." and (j - i) / LOOK_FPS < BRIEF:
+                code[i:j] = "."
+            i = j
     bad = "".join(code)
     why = {BAD[c]: round(bad.count(c) / LOOK_FPS, 1) for c in BAD if c in bad}
     return {"fps": LOOK_FPS, "frames": len(L), "bad": bad, "ranges": runs([c == "." for c in bad], LOOK_FPS, MIN_SHOT),
@@ -231,21 +248,111 @@ def look_path(work: Path, g: str, clip: Path) -> Path:
     return work / "look" / g / f"{clip.name}.json"
 
 
+FRAMES_MAX, FRAMES_MIN_STEP, FRAME_PX = 24, 1.0, 320   # a strip of at most 24 small frames per clip: enough to see what is on, light to show
+
+
+def frames_dir(work: Path, g: str, clip: Path) -> Path:
+    return work / "frames" / g / clip.name
+
+
+def frames_clip(clip: Path, dst: Path, duration: float, step: float | None = None) -> int:
+    """Grab a strip of frames, evenly spaced (the middle of each slot), as small JPEGs + index.json: the picture the Hub shows for the clip
+    and the human reads while deciding what to cut. Returns how many frames were written."""
+    if duration <= 0:
+        return 0
+    step = step or max(FRAMES_MIN_STEP, round(duration / FRAMES_MAX * 2) / 2)
+    step = min(step, duration / 2) if duration >= 0.5 else duration
+    dst.mkdir(parents=True, exist_ok=True)
+    for old in dst.glob("f_*.jpg"):
+        old.unlink()
+    vf = f"fps=1/{step:.3f},scale={FRAME_PX}:{FRAME_PX}:force_original_aspect_ratio=decrease"
+    r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{step / 2:.3f}", "-i", str(clip), "-an", "-vf", vf, "-q:v", "5",
+                        str(dst / "f_%03d.jpg")], capture_output=True, text=True)
+    files = sorted(dst.glob("f_*.jpg"))
+    if r.returncode and not files:
+        print(f"frames: {clip.name}: {r.stderr.strip()[:200]}", file=sys.stderr)
+        return 0
+    frames = [{"t": round(step / 2 + i * step, 2), "f": f.name} for i, f in enumerate(files) if step / 2 + i * step <= duration + 0.01]
+    for f in files[len(frames):]:
+        f.unlink()
+    (dst / "index.json").write_text(json.dumps({"clip": clip.name, "duration": round(duration, 2), "step": step, "frames": frames}), encoding="utf-8")
+    return len(frames)
+
+
+HUB_RAW: Path | None = None
+HUB_SHOWN = False
+
+
+def hub_step(work: Path, phase: str, status: str, message: str, **kw) -> None:
+    """Tell the Workflow Hub (flow_hub.py) which rough-cut phase moved: on the campaign whose folder holds WORK, or, when the cut was asked for
+    in a chat and a Hub is running, on the campaign opened for the raw folder (so the user sees it live). Never fails."""
+    global HUB_SHOWN
+    try:
+        import flow_hub
+        slug = flow_hub.auto_rough(work, phase, status, message, raw=HUB_RAW, **kw)
+        if slug and not HUB_SHOWN:
+            HUB_SHOWN = True
+            found = flow_hub.rough_campaign_for(work, HUB_RAW)
+            if found:
+                print(f"Workflow Hub: {flow_hub.hub_url_for(found[0], slug) or slug}", file=sys.stderr)
+    except Exception:
+        pass
+
+
+# command -> (hub phase, message while it runs, message and status when it ends); the Hub shows each phase as a block
+HUB_PHASE = {
+    "look": ("measure", "Đang đo hình từng clip", "Đã đo hình và chụp khung hình (còn phiên âm nếu có lời nói)", "idle"),
+    "transcribe": ("measure", "Đang phiên âm bằng Whisper", "Đã đo hình và phiên âm", "done"),
+    "plan": ("plan", "Đang lập kế hoạch cắt", "Đã lập kế hoạch (còn refine nếu có lời nói)", "idle"),
+    "refine": ("plan", "Đang tinh chỉnh từng đoạn đã chọn", "Đã lập kế hoạch và tinh chỉnh", "done"),
+    "review": ("review", "Đang lập review.md và các sheet", None, None),      # cmd_review reports waiting_approval itself
+    "export": ("export", "Đang mã hoá bản cắt thô, một lần", "Đã export bản cắt thô", "done"),
+    "capcut": ("export", "Đang ghi bản nháp CapCut trên file gốc", "Đã ghi bản nháp CapCut (không mã hoá)", "done"),
+}
+
+
+def run_with_hub(a, fn) -> None:
+    global HUB_RAW
+    HUB_RAW = a.raw
+    ph = HUB_PHASE[a.cmd]
+    phase, doing, done, end_status = ph
+    silent_plan = a.cmd == "plan" and getattr(a, "kind", "") == "silent"
+    if a.cmd == "plan":
+        hub_step(a.work, "measure", "done", "Đã đo xong, bắt đầu lập kế hoạch")
+    hub_step(a.work, phase, "running", doing)
+    try:
+        fn(a)
+    except BaseException as e:      # SystemExit with a message is how the script reports a problem
+        if not isinstance(e, SystemExit) or e.code not in (0, None):
+            hub_step(a.work, phase, "error", f"Lỗi ở {a.cmd}: {e if not isinstance(e, SystemExit) else e.code}")
+        raise
+    if done:
+        extra = {"source_path": str(a.out.resolve()), "out_dir": str(a.out.resolve())} if a.cmd == "export" else {}
+        hub_step(a.work, phase, "done" if silent_plan else end_status, done if not silent_plan else "Đã lập kế hoạch (footage không lời)", **extra)
+
+
 def cmd_look(a) -> None:
+    """Measure the picture of every clip (light, sharpness, camera motion) and grab its strip of frames for the Hub's storyboard."""
     ensure_venv("numpy")
-    todo = [(g, c) for g, cs in clips_of(a.raw).items() for c in cs if a.force or not look_path(a.work, g, c).exists()]
+    every = [(g, c) for g, cs in clips_of(a.raw).items() for c in cs]
+    todo = [(g, c) for g, c in every if a.force or not look_path(a.work, g, c).exists() or (a.frames and not (frames_dir(a.work, g, c) / "index.json").exists())]
 
     def one(gc):
         g, c = gc
-        d = look_clip(c)
         dst = look_path(a.work, g, c)
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        dst.write_text(json.dumps(d), encoding="utf-8")
-        return f"{g}/{c.name}: usable {sum(q - p for p, q in d['ranges']):.1f}s of {d['frames'] / LOOK_FPS:.1f}s  {d['why']}"
+        if a.force or not dst.exists():
+            d = look_clip(c)
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            dst.write_text(json.dumps(d), encoding="utf-8")
+        else:
+            d = json.loads(dst.read_text(encoding="utf-8"))
+        n = frames_clip(c, frames_dir(a.work, g, c), d["frames"] / LOOK_FPS, a.step) if a.frames else 0
+        return f"{g}/{c.name}: usable {sum(q - p for p, q in d['ranges']):.1f}s of {d['frames'] / LOOK_FPS:.1f}s  {d['why']}" + (f"  {n} frames" if n else "")
 
     with ThreadPoolExecutor(max_workers=a.jobs) as ex:
         for i, line in enumerate(ex.map(one, todo), 1):
             print(f"{i}/{len(todo)} {line}", flush=True)
+            hub_step(a.work, "measure", "running", f"Đo hình {i}/{len(todo)}: {line.split(':')[0]}", progress=round(100 * i / len(todo)))
 
 
 def load_look(work: Path, g: str, clip_name: str) -> dict | None:
@@ -748,6 +855,7 @@ def cmd_review(a) -> None:
                           "drop one with `\"broll\": {\"<group>/<clip>\": []}` or set its range by hand")
     (a.work / "review.md").write_text("\n".join(md) + "\n", encoding="utf-8")
     print(f"wrote {a.work / 'review.md'}: {flagged} pick(s) flagged")
+    hub_step(a.work, "review", "waiting_approval", f"Đã có review.md ({flagged} đoạn cần xem): đọc và nhìn các sheet trước khi export")
 
 
 def make_sheet(raw: Path, g: str, picks, out: Path, w: int = 120) -> None:
@@ -972,6 +1080,8 @@ def main() -> None:
         if name == "look":
             p.add_argument("--jobs", type=int, default=4, help="clips measured at once (default 4; 4K: 2)")
             p.add_argument("--force", action="store_true", help="measure again even if the JSON exists")
+            p.add_argument("--no-frames", dest="frames", action="store_false", help="do not grab the strip of frames of each clip")
+            p.add_argument("--step", type=float, help="seconds between frames of the strip (default: about 24 frames per clip)")
         if name in ("transcribe", "refine"):
             p.add_argument("--model", default="small")
             p.add_argument("--model-dir", help="folder holding faster-whisper-<model>/")
@@ -1003,8 +1113,8 @@ def main() -> None:
             p.add_argument("--replace", action="store_true", help="a draft of the same name is moved aside, not refused")
             p.add_argument("--dry-run", action="store_true", help="print the drafts, write nothing")
     a = ap.parse_args()
-    {"transcribe": cmd_transcribe, "look": cmd_look, "plan": cmd_plan, "refine": cmd_refine, "review": cmd_review, "export": cmd_export,
-     "capcut": cmd_capcut}[a.cmd](a)
+    run_with_hub(a, {"transcribe": cmd_transcribe, "look": cmd_look, "plan": cmd_plan, "refine": cmd_refine, "review": cmd_review,
+                     "export": cmd_export, "capcut": cmd_capcut}[a.cmd])
 
 
 if __name__ == "__main__":

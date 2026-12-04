@@ -44,6 +44,7 @@ Checked mechanically where a tool exists. Do not deliver a plan that breaks them
    both, time compression labelled on screen.
 9. **Say what was not verified.** A tool cannot hear: never say "listened" unless someone did.
 10. **Never render a full video before the human approves the detailed scene-by-scene Storyboard.** After compiling `project.json`, always run `storyboard_overview.py` (which produces the panoramic `storyboard_overview.jpg`, the detailed scene-by-scene `storyboard_overview.md`, and `.html`), inspect every scene card yourself, present both the panoramic board and the per-scene breakdown to the user, and **STOP and wait for explicit approval (or scene-number edits `#01..#N`)** before running `npx remotion render` or `npx hyperframes … render` — unless the user explicitly told you in that request to render straight away without waiting for review.
+11. **Always push real-time workflow state to the AI Workflow Hub (`flow_hub.py`) at every step.** Start/ensure the live server (`python scripts/flow_hub.py ensure`) at the beginning of a job, share its URL (`http://127.0.0.1:8787/`) with the user, and call `python scripts/flow_hub.py update --job <slug> --step <research|concept|footage|audio|plan|compile|storyboard|render> --status <running|waiting_approval|done|error> --message "…"` whenever entering or finishing each step so the Web UI always reflects the exact live step (`references/flow-hub.md`). For a campaign's raw footage the order is create campaign → rough cut (`/cattho`, report each phase with `flow_hub.py rough update --campaign <slug> --phase <…> --status <…>`, stop at the `review` gate until `flow_hub.py rough check-approval --campaign <slug> --strict` exits 0) → videos (`references/flow-hub.md` §5b). Inside a step, stream what you are doing with `flow_hub.py log --job <slug> --step <step> --message "…" [--progress N]`, raise things the user should look at with `flow_hub.py flag --job <slug> --step <step> --message "…"`, and when the user asks you to "do the Workflow Hub tasks", take queued UI tasks with `flow_hub.py task next` and report them with `flow_hub.py task update --id <id> --status running|done|failed --message "…"`.
 
 ## Decisions that belong to the human — ask, do not decide silently
 
@@ -67,6 +68,7 @@ re-launch themselves in the kit's venv (`$SVK_PYTHON`, or the one `setup.sh` bui
 
 ```bash
 python scripts/doctor.py          # changes nothing; names every missing item and how to install it
+python scripts/flow_hub.py ensure # starts the live AI Workflow & Storyboard Hub on http://127.0.0.1:8787/ if not running
 ```
 
 It checks Python, the venv (faster-whisper, numpy, onnxruntime), ffmpeg **and the filters the scripts call**
@@ -250,7 +252,8 @@ python scripts/plan_to_project.py edit-plan.md --out RENDER/v1.json --voice audi
 python scripts/storyboard_overview.py RENDER/v1.json --plan edit-plan.md --out RENDER/out/storyboard_overview.jpg
 # Optional dense cut-edge check for custom shader transitions:
 cd RENDER && node stills.mjs v1.json out/s --cuts && python ../scripts/montage.py "out/s_*.jpg" --cols 6 --out out/cuts_sheet.jpg
-# --- STOP HERE: present storyboard_overview.jpg + storyboard_overview.md to the user and WAIT for approval ---
+# --- STOP HERE: present storyboard_overview.jpg + storyboard_overview.md (and the live Flow Hub UI) to the user and WAIT for approval ---
+python scripts/flow_hub.py check-approval --job <slug> --version v1 --strict
 # ONLY after the user approves the scene-by-scene Storyboard:
 cd RENDER && npx remotion render src/index.ts Short out/v1.mp4 --props=v1.json --codec=h264 --crf=18 --concurrency=5
 ```
@@ -322,6 +325,7 @@ Read as the task requires, not all at once.
 | `references/subject-effects.md` | Effects shaped by a person matte: silhouette flash, outline, glow, spotlight, colour pop, text behind the subject; the `Subject` plan cell. |
 | `references/reference-analysis.md` | Reading `analyze_reference.py`'s report: what each key means, its thresholds, what is measured and what Claude must read from the evidence images. |
 | `references/editor.md` | Fixing a project by hand in the browser: `editor.py`, the timeline, what is saved where. |
+| `references/flow-hub.md` | Real-time AI Workflow & Storyboard Hub (`flow_hub.py`): live SSE server, 8-stage agent progress updates, and interactive per-scene Storyboard approval. |
 | `references/agency-pitch-recipe.md` | A service or agency pitch, or any "recreate this sample" job where a presenter talks to camera and the voice is cut from their takes: every step, tool and flag, and the pitfalls met. |
 | `references/rough-cut.md` | Raw footage to a rough cut (selects; talking takes and silent shots): `rough_cut.py`'s steps, the rules (slate, retake, false start, crew talk, last full take), the review before export, `edits.json`, pitfalls measured. |
 | `references/capcut-timeline.md` | A rough cut (or any cut) as CapCut drafts on the original files: `rough_cut.py capcut`, `capcut_draft.py` (`write`, `check`, `template`), CapCut's draft folder, what was verified, what to do when CapCut updates. |

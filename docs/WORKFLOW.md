@@ -151,10 +151,12 @@ python3 scripts/footage_overlap_checker.py v1/edit-plan.md v0/edit-plan.md --cli
 
 ### 6. Compile, STOP for Storyboard approval, and render
 ```bash
+python3 scripts/flow_hub.py ensure                                    # ensure the real-time Workflow & Storyboard Hub is live on 127.0.0.1:8787
 python3 scripts/plan_to_project.py v1/edit-plan.md --out ~/renders/batch1/v1.json --voice audio/v1.wav --music audio/music.wav \
     --captions captions.srt --words words.json --auto-camera --analysis analysis.json --auto-sfx [--platform reels-ad]
 python3 scripts/storyboard_overview.py ~/renders/batch1/v1.json --plan v1/edit-plan.md --out ~/renders/batch1/out/overview.jpg
-# --- STOP HERE: present overview.jpg + overview.md to the user and WAIT for explicit approval before rendering ---
+# --- STOP HERE: present overview.jpg + overview.md (and http://127.0.0.1:8787/) to the user and WAIT for explicit approval ---
+python3 scripts/flow_hub.py check-approval --job batch1 --version v1 --strict
 cd ~/renders/batch1
 # Optional cut-centre inspection for custom shader transitions:
 node stills.mjs v1.json out/s --cuts && python3 scripts/montage.py "out/s_*.jpg" --cols 6 --out out/sheet.jpg

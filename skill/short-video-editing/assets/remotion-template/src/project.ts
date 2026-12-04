@@ -186,7 +186,7 @@ export type Project = {
   captionHighlight?: CaptionHighlight;
   captionKeywords?: string[];
   layout?: "feed" | "reels-ad"; // feed = TikTok and organic Reels (default); reels-ad = Meta's ad safe zone
-  overlaysOnly?: boolean; // overlays (and captions) on a transparent frame, no footage or sound: to lay over an edit in CapCut/Premiere
+  overlaysOnly?: boolean | "overlays" | "captions"; // transparent alpha layer(s), no footage or sound: for CapCut/Premiere
   scenes: Scene[];
   overlays?: Overlay[];
   captions?: Caption[];

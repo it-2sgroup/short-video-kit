@@ -6,6 +6,7 @@
 #                                  npm install, which downloads packages and Chromium (~300 MB): ask first.
 set -uo pipefail
 export PYTHONUTF8=1 PYTHONIOENCODING=utf-8  # Windows: the scripts print arrows and Vietnamese, which cp1252 cannot encode
+export SVK_HUB=off  # rough_cut.py would open a campaign on a Workflow Hub running here; the hub test below turns it on for itself
 KIT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 S="$KIT/skill/short-video-editing/scripts"
 # Prefer the kit's venv (setup.sh), then any working Python 3. On Windows "python3" may be the
@@ -315,6 +316,35 @@ PYEOF
   && grep -q "SHOT_B | - | - " "$RC/out2/_log/cut-log.md" \
   && pass "silent shots exported one file each and joined into the _CANH reel; the unusable clip logged as dropped" \
   || fail "rough_cut.py silent review/export output wrong"
+
+# look grabs a strip of frames per clip (the Hub's storyboard of the raw footage): small JPEGs and an index with each frame's time
+"$PY" "$S/rough_cut.py" look "$RC/raw2" --work "$RC/work2" --jobs 1 >/dev/null 2>&1 \
+  && "$PY" - "$RC/work2/frames/SHOT/SHOT_A.mp4" <<'PYEOF' \
+  && pass "look: every clip also gets a strip of frames (JPEGs + index.json with each frame's time) for the Hub's storyboard" \
+  || fail "rough_cut.py look wrote no strip of frames"
+import json, sys
+from pathlib import Path
+d = Path(sys.argv[1])
+ix = json.loads((d / "index.json").read_text(encoding="utf-8"))
+ok = 4 <= len(ix["frames"]) <= 24 and all((d / f["f"]).stat().st_size > 500 for f in ix["frames"])
+ok = ok and ix["frames"][0]["t"] > 0 and ix["frames"][-1]["t"] <= ix["duration"] and abs(ix["duration"] - 8.0) < 0.3
+sys.exit(0 if ok else 1)
+PYEOF
+
+# a rough cut is generous: a subject filling the frame is not a shaking camera, and a brief shake inside a good shot does not split it
+mkdir -p "$RC/raw3/SHOT"
+ffmpeg -loglevel error -y -f lavfi -i "testsrc=size=320x320:rate=30:d=8" -f lavfi -i "testsrc2=size=230x230:rate=30:d=8" \
+  -filter_complex "[0][1]overlay=x='45+40*sin(t*17)':y='45+40*cos(t*13)'" -c:v libx264 -pix_fmt yuv420p "$RC/raw3/SHOT/SHOT_D.mp4" 2>/dev/null
+ffmpeg -loglevel error -y -f lavfi -i "testsrc=size=400x400:rate=30:d=8" -vf "crop=320:320:'40+40*sin(t*37)*between(t,3.5,3.9)':'40+40*cos(t*29)*between(t,3.5,3.9)'" \
+  -c:v libx264 -pix_fmt yuv420p "$RC/raw3/SHOT/SHOT_E.mp4" 2>/dev/null
+"$PY" "$S/rough_cut.py" plan "$RC/raw3" --work "$RC/work3" --kind silent >/dev/null 2>&1 && "$PY" - "$RC/work3/plan.json" <<'PYEOF' \
+  && pass "generous cut: a subject filling the frame is not read as shake, a 0.4 s shake inside a good shot does not split it" \
+  || fail "rough_cut.py cut a shot that was fine (moving subject read as shake, or a brief shake split a shot)"
+import json, sys
+p = {e["clip"]: e.get("broll", []) for e in json.load(open(sys.argv[1], encoding="utf-8"))["SHOT"]}
+d, e = p["SHOT_D.mp4"], p["SHOT_E.mp4"]
+sys.exit(0 if len(d) == 1 and d[0][0] <= 0.6 and d[0][1] >= 7.2 and len(e) == 1 and e[0][0] <= 0.6 and e[0][1] >= 7.2 else 1)
+PYEOF
 
 echo "9. contact_sheet.py"
 printf '{"scenes":[{"start":0,"end":1.5},{"start":1.5,"end":3.0}]}' > "$TMP/mini.json"
@@ -1326,6 +1356,224 @@ assert thumbs_card["time"] >= round(thumbs_ov["start"] + max_delay + 0.25, 2), (
 comp_ov = next(o for o in ex_p["overlays"] if o["component"] == "compare")
 comp_card = next(c for c in ex_m["cards"] if any(o["preset"].startswith("compare") for o in c["overlays"]))
 assert comp_card["time"] >= round(comp_ov["start"] + 1.0, 2), (comp_card["time"], comp_ov["start"])
+PYEOF
+# label: flow_hub.py: live HTTP/SSE workflow hub, CLI step push, storyboard approval & security checks
+"$PY" -X utf8 - "$TMP" "$S" <<'PYEOF' >"$TMP/flowhub.log" 2>&1 \
+  && pass "flow_hub.py: serves live workflow UI, accepts CLI step pushes, records per-scene Storyboard approval/notes, campaigns with several videos and their cattho rough-cut flow (phases, review gate, cut-source path), live log/flag activity, agent tasks queued from the UI and taken by a chat agent, and refuses traversal, foreign hosts and browser bridge registration" \
+  || { fail "flow_hub.py"; tail -12 "$TMP/flowhub.log" | sed 's/^/        /'; }
+import json, os, subprocess, sys, time, urllib.error, urllib.request
+from pathlib import Path
+tmp, s = Path(sys.argv[1]), Path(sys.argv[2])
+jobs = tmp / "hub_data" / "jobs"
+(jobs / "demo-job" / "work" / "v1").mkdir(parents=True, exist_ok=True)
+env = {**{k: v for k, v in os.environ.items() if not k.startswith("ANTIGRAVITY_")}, "SVK_DATA": str(tmp / "hub_data")}
+proc = subprocess.Popen([sys.executable, "-X", "utf8", str(s / "flow_hub.py"), "serve", "--jobs-dir", str(jobs), "--port", "0", "--no-open"],
+                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env)
+try:
+    reg = tmp / "hub_data" / "share" / "flow-hub-server.json"
+    for _ in range(40):
+        if reg.is_file():
+            break
+        time.sleep(0.1)
+    assert reg.is_file(), "flow_hub did not write server registry"
+    base = json.loads(reg.read_text(encoding="utf-8"))["url"]
+    # UI served
+    html = urllib.request.urlopen(base + "/", timeout=3).read().decode("utf-8")
+    assert "SVK Workflow Hub" in html, html[:200]
+    # CLI update pushes live to server and writes flow-state.json
+    r = subprocess.run([sys.executable, "-X", "utf8", str(s / "flow_hub.py"), "update", "--jobs-dir", str(jobs),
+                        "--job", "demo-job", "--step", "storyboard", "--status", "waiting_approval", "--version", "v1",
+                        "--message", "Ready for review"], capture_output=True, text=True, env=env)
+    assert r.returncode == 0 and "pushed to live server" in r.stdout, r.stdout + r.stderr
+    # check-approval --strict fails before approval
+    r_pre = subprocess.run([sys.executable, "-X", "utf8", str(s / "flow_hub.py"), "check-approval", "--jobs-dir", str(jobs),
+                            "--job", "demo-job", "--strict"], capture_output=True, text=True, env=env)
+    assert r_pre.returncode == 1
+    # POST approval with scene note from UI
+    req = urllib.request.Request(
+        base + "/api/jobs/demo-job/approve",
+        data=json.dumps({"decision": "approved", "version": "v1", "scene_notes": {"02": "Make badge brighter"}}).encode("utf-8"),
+        method="POST",
+        headers={"Content-Type": "application/json", "Origin": base},
+    )
+    res = json.loads(urllib.request.urlopen(req, timeout=3).read().decode("utf-8"))
+    assert res["ok"] is True and res["state"]["status"] == "approved"
+    # check-approval --strict now passes and prints the scene note
+    r_ok = subprocess.run([sys.executable, "-X", "utf8", str(s / "flow_hub.py"), "check-approval", "--jobs-dir", str(jobs),
+                           "--job", "demo-job", "--strict"], capture_output=True, text=True, env=env)
+    assert r_ok.returncode == 0 and "Scene #02: Make badge brighter" in r_ok.stdout, r_ok.stdout
+    # capcut_draft.py from-project + flow_hub export_and_open_capcut (into isolated temp drafts dir, no_launch=True)
+    pub = jobs / "demo-job" / "render" / "public"
+    (pub / "clips").mkdir(parents=True, exist_ok=True)
+    (pub / "audio").mkdir(parents=True, exist_ok=True)
+    (pub / "sfx").mkdir(parents=True, exist_ok=True)
+    subprocess.run(["ffmpeg", "-hide_banner", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=360x640:r=30:d=4", "-pix_fmt", "yuv420p", str(pub / "clips" / "CLIP_A.mp4")], check=True)
+    subprocess.run(["ffmpeg", "-hide_banner", "-v", "error", "-y", "-f", "lavfi", "-i", "sine=frequency=440:d=3", str(pub / "audio" / "voice.wav")], check=True)
+    subprocess.run(["ffmpeg", "-hide_banner", "-v", "error", "-y", "-f", "lavfi", "-i", "sine=frequency=880:d=0.3", str(pub / "sfx" / "pop.wav")], check=True)
+    (jobs / "demo-job" / "render" / "v1.json").write_text(json.dumps({
+        "fps": 30, "width": 1080, "height": 1920, "duration": 3.0, "voice": "audio/voice.wav",
+        "sfx": [{"src": "sfx/pop.wav", "at": 0.4, "volumeDb": -12.0}],
+        "captionStyle": "karaoke", "captionKeywords": ["sạch"],
+        "scenes": [{"clip": "CLIP_A", "in": 0.2, "start": 0.0, "end": 3.0, "speed": 1.25, "camera": {"move": "push", "from": 1.05, "to": 1.22}}],
+        "overlays": [{"component": "tripleStack", "start": 0.2, "end": 2.6, "zone": "top", "props": {"kicker": "BƯỚC 1", "main": "TẨY SẠCH", "color": "yellow", "fx": "slam"}}],
+        "captions": [{"start": 0.1, "end": 2.8, "text": "Áo quần sạch mới"}]
+    }, ensure_ascii=False), encoding="utf-8")
+    cc_dir = tmp / "hub_data" / "capcut_drafts"
+    cc_dir.mkdir(parents=True, exist_ok=True)
+    (cc_dir / "root_meta_info.json").write_text(json.dumps({"all_draft_store": []}), encoding="utf-8")
+    sys.path.insert(0, str(s))
+    import flow_hub as FH
+    cc_res = FH.export_and_open_capcut(jobs, "demo-job", version="v1", source_mode="proxy", drafts_override=cc_dir, no_launch=True)
+    assert cc_res["ok"] is True and (Path(cc_res["draft_path"]) / "draft_content.json").is_file(), cc_res
+    dc = json.loads((Path(cc_res["draft_path"]) / "draft_content.json").read_text(encoding="utf-8"))
+    assert [t["type"] for t in dc["tracks"]] == ["video", "audio", "audio", "text", "text"], [t["type"] for t in dc["tracks"]]
+    assert abs(dc["tracks"][0]["segments"][0]["speed"] - 1.25) < 0.01 and len(dc["tracks"][0]["segments"][0]["common_keyframes"]) >= 2
+    assert len(dc["materials"]["texts"]) == 2 and len(dc["tracks"][4]["segments"][0]["common_keyframes"]) >= 2
+    # Security: path traversal & foreign Host header refused
+    def jpost(path, body, origin=True):
+        req = urllib.request.Request(base + path, data=json.dumps(body, ensure_ascii=False).encode("utf-8"), method="POST",
+                                     headers={"Content-Type": "application/json", **({"Origin": base} if origin else {})})
+        return json.loads(urllib.request.urlopen(req, timeout=5).read().decode("utf-8"))
+    def jget(path):
+        return json.loads(urllib.request.urlopen(base + path, timeout=5).read().decode("utf-8"))
+    def cli(*args):
+        r = subprocess.run([sys.executable, "-X", "utf8", str(s / "flow_hub.py"), *args, "--jobs-dir", str(jobs)], capture_output=True, text=True, env=env)
+        assert r.returncode == 0, r.stdout + r.stderr
+        return r.stdout.strip()
+    # Campaign with videos: create through the API, add a new video and move the existing job in
+    camp = jpost("/api/campaigns", {"title": "Chiến dịch thử", "brief": "Brief", "platforms": ["TikTok"]})["campaign"]
+    vid = jpost(f"/api/campaigns/{camp['slug']}/videos", {"title": "Video hai", "brief": "Hook"})["video"]
+    assert (jobs / vid["slug"] / "work" / "brief.md").is_file() and (jobs / vid["slug"] / "raw").is_dir()
+    jpost(f"/api/campaigns/{camp['slug']}/videos", {"job": "demo-job"})
+    snap = jget("/api/state")
+    c0 = next(c for c in snap["campaigns"] if c["slug"] == camp["slug"])
+    assert c0["video_count"] == 2 and set(c0["videos"]) == {"demo-job", vid["slug"]}, c0
+    # Live activity line and a needs-attention flag from the CLI reach the job summary
+    cli("log", "--job", "demo-job", "--step", "compile", "--message", "Biên dịch cảnh 2/3", "--progress", "60")
+    cli("flag", "--job", "demo-job", "--step", "plan", "--message", "Cảnh 1 hơi dài", "--scene", "01", "--action", "fix_scene")
+    dj = jget("/api/jobs/demo-job")
+    assert dj["activity"]["message"] == "Biên dịch cảnh 2/3" and dj["activity"]["progress"] == 60, dj["activity"]
+    assert any(h.get("flag_id") and h["action"] == "fix_scene" for h in dj["hints"]), dj["hints"]
+    assert dj["campaign"] == camp["slug"] and dj["campaign_info"]["title"] == "Chiến dịch thử"
+    # Campaign flow: create -> rough cut of the source (cattho phases, review gate, cut-source path) -> videos
+    cs = camp["slug"]
+    raw = tmp / "raw_footage"
+    (raw / "A").mkdir(parents=True, exist_ok=True)
+    (raw / "A" / "CLIP_A.MP4").write_bytes(b"x")
+    (raw / "CLIP_B.MP4").write_bytes(b"x")
+    cli("rough", "config", "--campaign", cs, "--source", str(raw), "--kind", "silent")
+    cli("rough", "update", "--campaign", cs, "--phase", "inventory", "--status", "done", "--message", "kiểm kê")
+    ro = jget(f"/api/campaigns/{cs}/rough")
+    assert ro["source"]["videos"] == 2 and ro["kind"] == "silent" and ro["status"] == "idle" and ro["current"] == "measure", ro
+    assert [x["id"] for x in ro["phases"]] == ["check", "inventory", "kind", "measure", "plan", "review", "export", "verify", "report"]
+    work = tmp / "hub_data" / "campaigns" / cs / "rough-cut"
+    (work / "look" / "A").mkdir(parents=True, exist_ok=True)
+    (work / "look" / "A" / "CLIP_A.MP4.json").write_text("{}", encoding="utf-8")
+    (work / "plan.json").write_text(json.dumps({"A": [{"clip": "CLIP_A.MP4", "duration": 9.0, "chunks": [], "broll": [[0.0, 2.0]],
+        "segments": [{"role": "pick", "ranges": [[1.0, 4.0]], "voice_only": False}, {"role": "alt", "ranges": [[5.0, 6.0]]}]}]}), encoding="utf-8")
+    (work / "review.md").write_text("# review", encoding="utf-8")
+    (work / "review_A.png").write_bytes(b"\x89PNG")
+    FH.auto_rough(work / "review.md", "review", "waiting_approval", "review sẵn sàng")      # what rough_cut.py does at the end of `review`
+    ro = jget(f"/api/campaigns/{cs}/rough")
+    st = {x["id"]: x["status"] for x in ro["phases"]}
+    assert st["measure"] == "done" and st["plan"] == "done" and st["review"] == "waiting_approval" and ro["status"] == "waiting_approval", st
+    g0 = ro["detail"]["groups"][0]
+    assert (g0["picks"], g0["alternates"], g0["broll"], g0["kept_s"]) == (1, 1, 1, 5.0), g0
+    assert any(x["name"] == "review_A.png" for x in ro["detail"]["sheets"]) and "rough_cut.py" in ro["detail"]["commands"]["review"][0]
+    assert urllib.request.urlopen(base + f"/cfiles/{cs}/rough-cut/review_A.png", timeout=5).status == 200
+    try:
+        urllib.request.urlopen(base + f"/cfiles/{cs}/../../x", timeout=5)
+        raise AssertionError("campaign file traversal was served")
+    except urllib.error.HTTPError as e:
+        assert e.code in (403, 404), e.code
+    gate = subprocess.run([sys.executable, "-X", "utf8", str(s / "flow_hub.py"), "rough", "check-approval", "--campaign", cs, "--strict", "--jobs-dir", str(jobs)],
+                          capture_output=True, text=True, env=env)
+    assert gate.returncode == 1, "export must wait for the human's approval of the review"
+    assert jpost(f"/api/campaigns/{cs}/rough", {"action": "decide", "decision": "approved"})["ok"]
+    cli("rough", "check-approval", "--campaign", cs, "--strict")
+    cut = tmp / "cut_result"
+    cut.mkdir()
+    cli("rough", "update", "--campaign", cs, "--phase", "export", "--status", "done", "--message", "đã export", "--path", str(cut))
+    ro = jget(f"/api/campaigns/{cs}/rough")
+    assert ro["cut_source_dir"] == str(cut) and ro["effective_source"] == str(cut) and {x["id"]: x["status"] for x in ro["phases"]}["review"] == "approved", ro["cut_source_dir"]
+    assert jget("/api/jobs/demo-job")["source_dir"] == str(cut), "videos already in the campaign take the cut source"
+    v3 = jpost(f"/api/campaigns/{cs}/videos", {"title": "Video ba", "playbook": "food-fnb"})["video"]
+    assert str(cut) in (jobs / v3["slug"] / "work" / "brief.md").read_text(encoding="utf-8") and "food-fnb" in (jobs / v3["slug"] / "work" / "brief.md").read_text(encoding="utf-8")
+    assert jget(f"/api/jobs/{v3['slug']}")["source_dir"] == str(cut)
+    assert "food-fnb" in jget("/api/meta")["playbooks"] and len(jget("/api/meta")["rough_phases"]) == 9
+    # A rough cut asked for in a chat has no campaign: with a Hub running, the first report opens one for the source folder (origin rough-chat),
+    # later reports and a second run find the same one, and the work folder may be anywhere
+    os.environ.pop("SVK_HUB", None)
+    chat_raw = tmp / "chat_raw"
+    (chat_raw / "S").mkdir(parents=True)
+    (chat_raw / "S" / "A.MP4").write_bytes(b"x")
+    chat_work = tmp / "chat_work"
+    (chat_work / "look" / "S").mkdir(parents=True)
+    (chat_work / "look" / "S" / "A.MP4.json").write_text(json.dumps({"fps": 10, "frames": 80, "bad": "EEEEE" + "." * 68 + "SSSSSEE", "ranges": [[0.5, 7.3]], "why": {"soft": 0.5}, "luma": 0.4}), encoding="utf-8")
+    (chat_work / "transcript" / "S").mkdir(parents=True)
+    (chat_work / "transcript" / "S" / "A.MP4.json").write_text(json.dumps({"clip": "A.MP4", "duration": 8.0, "segments": [{"start": 1.0, "end": 3.0, "text": "Xin chào"}]}), encoding="utf-8")
+    (chat_work / "frames" / "S" / "A.MP4").mkdir(parents=True)
+    (chat_work / "frames" / "S" / "A.MP4" / "f_001.jpg").write_bytes(b"\xff\xd8\xff")
+    (chat_work / "frames" / "S" / "A.MP4" / "index.json").write_text(json.dumps({"clip": "A.MP4", "duration": 8.0, "step": 4.0, "frames": [{"t": 2.0, "f": "f_001.jpg"}]}), encoding="utf-8")
+    (chat_work / "plan.json").write_text(json.dumps({"S": [{"clip": "A.MP4", "duration": 8.0, "chunks": [{"s": 0.2, "e": 0.8, "text": "ok", "status": "cue"}],
+        "segments": [{"role": "pick", "ranges": [[1.0, 3.0]], "text": "Xin chào", "voice_only": False}]}]}), encoding="utf-8")
+    slug2 = FH.auto_rough(chat_work, "measure", "running", "Đo hình 1/1", progress=100, raw=chat_raw, jobs_dir=jobs)
+    assert slug2 and slug2 != cs, slug2
+    assert FH.auto_rough(chat_work, "plan", "done", "xong", raw=chat_raw, jobs_dir=jobs) == slug2, "the same source finds the same campaign"
+    c2 = jget(f"/api/campaigns/{slug2}")
+    assert c2["origin"] == "rough-chat" and c2["rough_cut"]["source_dir"] == str(chat_raw.resolve()) and c2["rough_cut"]["work_dir"] == str(chat_work.resolve()), c2
+    sm = next(c for c in jget("/api/state")["campaigns"] if c["slug"] == slug2)
+    assert sm["origin"] == "rough-chat" and sm["rough"]["configured"] and sm["rough"]["status"] == "running", sm["rough"]
+    cli("rough", "start", "--source", str(chat_raw))              # the agent's first command in a chat: finds the same campaign
+    assert [c["slug"] for c in jget("/api/state")["campaigns"] if c.get("origin") == "rough-chat"] == [slug2]
+    kl = jget(f"/api/campaigns/{slug2}/rough/clips")
+    ck = kl["groups"][0]["clips"][0]
+    assert kl["clips"] == 1 and kl["frames"] == 1 and ck["name"] == "A.MP4" and ck["duration"] == 8.0, kl
+    assert ck["look"]["usable"] == [[0.5, 7.3]] and {"a": 7.3, "b": 7.8, "code": "S"} in ck["look"]["bad"], ck["look"]
+    assert ck["speech"][0]["text"] == "Xin chào" and ck["plan"]["picks"][0]["ranges"] == [[1.0, 3.0]] and ck["plan"]["dropped"][0]["status"] == "cue" and ck["plan"]["kept_s"] == 2.0, ck
+    assert urllib.request.urlopen(base + ck["frames"][0]["url"], timeout=5).status == 200, "a frame in a work folder outside the campaign is served"
+    try:
+        urllib.request.urlopen(base + f"/cfiles/{slug2}/rough-cut/..%2F..%2Fx.jpg", timeout=5)
+        raise AssertionError("work folder traversal was served")
+    except urllib.error.HTTPError as e:
+        assert e.code in (403, 404), e.code
+    # Agent task from the UI (queue mode), taken and finished by a chat agent through the CLI
+    task = jpost("/api/tasks", {"kind": "fix_scene", "job": "demo-job", "scene": "01", "instruction": "Cắt ngắn còn 2 s", "mode": "queue"})["task"]
+    assert task["status"] == "queued" and task["campaign"] == camp["slug"]
+    prompt = cli("task", "next")
+    assert task["id"] in prompt and "task update --id" in prompt and "#01" in prompt and "Cắt ngắn còn 2 s" in prompt, prompt[:400]
+    cli("task", "update", "--id", task["id"], "--status", "done", "--message", "Đã sửa cảnh 1")
+    t2 = jget(f"/api/tasks/{task['id']}")
+    assert t2["status"] == "done" and t2["message"] == "Đã sửa cảnh 1" and "prompt" in t2
+    # Refusals: unknown task kind, scope missing, bridge credentials from a browser origin
+    for bad in ({"kind": "nope"}, {"kind": "render_final"}, {"kind": "custom", "instruction": ""}):
+        try:
+            jpost("/api/tasks", bad)
+            raise AssertionError(f"task accepted: {bad}")
+        except urllib.error.HTTPError as e:
+            assert e.code == 400, (bad, e.code)
+    try:
+        jpost("/api/bridge", {"address": "localhost:1", "token": "x"})
+        raise AssertionError("bridge accepted a browser request")
+    except urllib.error.HTTPError as e:
+        assert e.code == 403, e.code
+    assert jget("/api/meta")["bridge"]["antigravity"] is False
+    # Security: path traversal & foreign Host header refused
+    for bad_req in [
+        urllib.request.Request(base + "/files/demo-job/../../etc/passwd"),
+        urllib.request.Request(base + "/api/info", headers={"Host": "evil.example"}),
+    ]:
+        try:
+            urllib.request.urlopen(bad_req, timeout=2)
+            raise AssertionError("security check did not refuse bad request")
+        except urllib.error.HTTPError as e:
+            assert 400 <= e.code < 500, e.code
+finally:
+    proc.terminate()
+    try:
+        proc.wait(timeout=3)
+    except Exception:
+        proc.kill()
 PYEOF
 cat >"$TMP/analysis-test.sh" <<'ANALYSISTEST'
 # Not part of selftest.sh. Needs ffmpeg (xfade, geq, zoompan, vidstabdetect) and numpy. Usage: bash analysis-selftest-snippet.sh [REPO] [WORKDIR]

@@ -407,6 +407,16 @@ def main() -> int:
     else:
         print(format_text(report, args.plan, pb))
 
+    try:
+        import flow_hub  # noqa: E402
+        flow_hub.auto_hook(
+            args.plan,
+            "plan",
+            "done" if report.ok else "error",
+            f"Kiểm tra kịch bản ({pb['name']}): {'PASS' if report.ok else 'FAIL'} ({len(scenes)} cảnh)",
+        )
+    except Exception:
+        pass
     return 0 if report.ok else 1
 
 

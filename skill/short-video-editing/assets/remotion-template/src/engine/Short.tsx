@@ -220,8 +220,8 @@ export const Short: React.FC<Project> = (project) => {
   if (project.overlaysOnly) {
     return (
       <AbsoluteFill>
-        {overlayLayer}
-        {captionLayer}
+        {project.overlaysOnly !== "captions" ? overlayLayer : null}
+        {project.overlaysOnly !== "overlays" ? captionLayer : null}
       </AbsoluteFill>
     );
   }

@@ -20,6 +20,12 @@ from any such file, so a cut made elsewhere in the kit can go to CapCut the same
 upright (`--canvas WxH` to force one); the draft's frame rate is the footage's rounded to 24/25/30/50/60, else 30, and every in and
 out point is snapped to that frame grid.
 
+For a compiled Remotion edit (`RENDER/v1.json`), `python scripts/capcut_draft.py from-project RENDER/v1.json --graphics alpha --replace`
+exports a **frame-locked multi-track project (`0` frames drift)**:
+- **Video Track 1 (`Scenes`)**: scene clips locked to exact `[round(sc.start * fps), round(sc.end * fps)]` frame boundaries, with speed and camera push/pull/pan keyframes (`uniform_scale.on = false`).
+- **Video Track 2+ (`Text Anim Alpha`, `Captions Karaoke Alpha`)**: when Remotion dependencies are installed (`--graphics alpha`, default via `--graphics auto`), `alpha.mjs` renders all 62-preset text animations, `thumbs`/`compare` cards, and karaoke captions as transparent **ProRes 4444 (`yuva444p10le`)** passes from a single bundle & Chromium session, slices each overlay and caption block losslessly (`ffmpeg -c copy`) into `<job>/render/out/capcut_alpha/<ver>/`, and caches by content SHA-256 so re-exports finish in ~1 second. Pass `--graphics text` for lightweight native CapCut text boxes when offline, or `--graphics both` to include hidden reference text tracks alongside the Alpha layers.
+- **Audio Tracks (`Voiceover`, `Music`, `SFX 1..N`)**: clamped to exact `project.duration` so trailing silence never stretches the timeline.
+
 ## 2. CapCut's draft folder [M: CapCut 9.9.0, Windows 11]
 
 - Drafts live in `%LOCALAPPDATA%\CapCut\User Data\Projects\com.lveditor.draft\<name>\` (macOS:

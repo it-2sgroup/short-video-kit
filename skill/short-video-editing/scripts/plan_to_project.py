@@ -874,6 +874,16 @@ def main() -> int:
         print(f"  ! {w}")
     print(f"Next (mandatory pre-render gate): python scripts/storyboard_overview.py {a.out} --plan {a.plan} --out {a.out.parent / 'out' / 'storyboard_overview.jpg'} "
           "-> show .jpg + .md to the user and WAIT for approval before rendering the full video.")
+    try:
+        import flow_hub  # noqa: E402
+        flow_hub.auto_hook(
+            a.out,
+            "compile",
+            "done",
+            f"Đã biên dịch {a.out.name}: {len(scenes)} cảnh, {len(overlays)} lớp chữ, {len(project['sfx'])} SFX ({project['duration']}s)",
+        )
+    except Exception:
+        pass
     return 0
 
 

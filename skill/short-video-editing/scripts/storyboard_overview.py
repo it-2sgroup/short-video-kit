@@ -897,6 +897,16 @@ def main() -> int:
     print(f"html: {html_path}")
     print(f"json: {json_path}")
     print("GATE: Present the Overview Storyboard (.jpg + .md) to the user and WAIT for approval before running a full video render.")
+    try:
+        import flow_hub  # noqa: E402
+        flow_hub.auto_hook(
+            out_path,
+            "storyboard",
+            "waiting_approval",
+            f"Đã tạo Storyboard chi tiết ({len(cards)} khung / {len(scenes)} cảnh) — Tạm dừng chờ người dùng duyệt trước khi render!",
+        )
+    except Exception:
+        pass
     for c in cards:
         ov_short = "; ".join(f"{o['preset']}: {o['text'][:38]}" if o["text"] else o["preset"] for o in c["overlays"]) or "(no overlay)"
         print(f"  #{c['card_index']:02d} [S{c['scene_code']}] {c['start']:5.2f}-{c['end']:5.2f}s @{c['time']:5.2f}s  {c['type']:7}  {ov_short}")

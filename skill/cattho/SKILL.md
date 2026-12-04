@@ -50,6 +50,11 @@ seconds of each shot, nothing else: no grade, no effects, hard cuts, pauses insi
    - picture: `soft` / `shaky` / `dark` / `whip` flags on a pick (keep it only if no other take of the line is clean; else
      `alt` it and `pick` the clean one); a silent shot that is empty, accidental (pocket, floor, lens cap) or the same framing as
      a better one (drop it: `"broll": {"<group>/<clip>": []}`, or set its range by hand).
+   **Be generous, do not cut rigidly.** For every shot ask whether the content is still good, not whether a number crossed a threshold: a shot that is
+   steady and shows the product or the action is kept whole (minus the record-button head and tail), even when the measure flagged a patch of it;
+   a clip of 8 s that is fine stays 8 s. Look at the frames of every flagged stretch (the Hub's storyboard shows them) and set the range by hand
+   (`"broll": {"<group>/<clip>": [[a, b, "why"]]}`) when the measure cut something that is fine. The editor does the fine cut: a rough cut that
+   leaves 1 s of an 8 s usable clip is wrong. Drop only what is clearly unusable (empty, accidental, a camera really shaking, whip, dark) or repeated.
    Run `plan` + `refine` + `review` again until nothing real is flagged. Minutes here save hours of encoding.
 6. **Export once**: `export SRC --work W --out OUT --names vi` (`--jobs 1` for 4K). The editor cuts in CapCut: offer the `/timeline`
    command (`rough_cut.py capcut`), the same cut as CapCut projects on the original files, with or instead of the export.
@@ -61,6 +66,18 @@ seconds of each shot, nothing else: no grade, no effects, hard cuts, pauses insi
    ("the last complete take" is a rule about words), focus on the right subject is not judged, Whisper's words are not captions.
 9. **Report** in Vietnamese, short: kind and why; per group: clips, raw minutes -> minutes of picks and of silent shots;
    voice-only picks; clips dropped whole; time per step; what was not verified; anything that needs the human.
+
+## Inside a campaign (Workflow Hub)
+
+When the source belongs to a campaign of the Workflow Hub (`references/flow-hub.md` section 5b: the user gave the folder on the
+campaign page, or a task "Cắt thô source video" says so): use the **work folder the task names**
+(`$SVK_DATA/campaigns/<campaign>/rough-cut`) so `rough_cut.py` reports `measure`, `plan`, `review` and `export` to the Hub by itself,
+and report the other steps by hand: `flow_hub.py rough update --campaign <slug> --phase <check|inventory|kind|measure|plan|review|export|verify|report>
+--status <running|done|error> --message "..."` at the start and the end of each. The Hub draws these as blocks, one per step above.
+When the user asks for the cut in a chat and there is no campaign yet: `flow_hub.py ensure`, then `flow_hub.py rough start --source "<RAW>" [--title "..."]` (it opens the campaign, prints the work folder and the Hub link: give the link to the user; use that work folder). `look` grabs a strip of frames per clip: the Hub shows them with the measured, spoken and kept stretches, so the user sees the footage while you cut. `kind` is `flow_hub.py rough config --campaign <slug> --kind <auto|silent>`. **Step 5 is the human gate**: stop at `review`
+(`waiting_approval`) and export only when `flow_hub.py rough check-approval --campaign <slug> --strict` exits 0; if the user asked for
+changes, read the note, fix `edits.json`, run `plan` + `refine` + `review` again. After `export` the Hub points the campaign's videos at the
+result folder; if the result is elsewhere, `flow_hub.py rough source --campaign <slug> --path "<folder>"`.
 
 ## Kinds of footage and what changes
 

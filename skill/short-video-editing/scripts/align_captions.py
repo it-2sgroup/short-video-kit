@@ -334,6 +334,12 @@ def main() -> int:
     args.out.write_text(srt + "\n", encoding="utf-8")
     print(f"{args.out}  —  {len(groups)} caption group(s), "
           f"last ends at {groups[-1][1]:.1f}s", file=sys.stderr)
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import flow_hub  # noqa: E402
+        flow_hub.auto_hook(args.out, "audio", "done", f"Đã căn phụ đề Whisper ({len(words)} từ, {len(groups)} cụm câu)")
+    except Exception:
+        pass
     return 0
 
 
