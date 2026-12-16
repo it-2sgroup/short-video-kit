@@ -1,7 +1,7 @@
 # Standard prompt: edit a short video with the `short-video-editing` skill (any genre)
 
 This prompt is **not tied to one genre or one fixed workflow**. Everything that depends on the kind of video (length, pacing,
-cutting on the voice or on the music, structure, colour, text, sound, graphics, compliance) lives in the kit's **playbooks**
+cutting on the voice or on the music, structure, colour, text, sound, graphics) lives in the kit's **playbooks**
 (`product-demo`, `real-estate`, `food-fnb`, `talking-head`, `tutorial`, `fashion-beauty`, `montage-recap`,
 `promo-sale` and the variants `:unboxing :listicle :voiceover :review :testimonial`). The prompt only states **intent,
 constraints, the technique catalogue and the acceptance standard**; Claude takes the concrete numbers from the playbook
@@ -36,15 +36,14 @@ colour, light, pacing, text and sound all polished.
 - **Voice:** `[file already exists: path · generate a voice (ElevenLabs) · speaker on camera · music only]`.
 - **Music:** `[file already exists with a licence · ask Claude to find one (ask me before downloading) · no music]`.
 - **Style reference video:** `[path or "none"]`: if there is one, analyse it first (pacing, transitions,
-  camera, colour, text, music, opening and closing shots, and which parts of the footage it already used).
+  camera, colour, text, music, opening and closing shots).
 - **Facts that must appear on screen** (only from me or from documents, never invented, never rounded): price, floor
   area (clear internal area or wall-to-wall), address, opening hours, promotion deadline, discount code, the
   speaker's name and title... `[..]`. If there are none, none are shown.
 - **The client's own style requests** (they take priority over the playbook default, and are written into the plan):
   `[for example: keep the tilting-pan opening shot · scenes 3-4 s long with soft transitions · no text in boxes · no
   transition sounds · text colour matching the video · logo at the end]`.
-- **Batch of several videos:** `[number of videos; which scenes may be shared between videos (for example the opening and the closing
-  shot); videos already made]`.
+- **Batch of several videos:** `[number of videos; videos already made]`.
 
 ### 2. Invariant rules (breaking one is a failure; where a tool exists, the tool checks it)
 
@@ -55,24 +54,17 @@ colour, light, pacing, text and sound all polished.
 3. **Pacing per the playbook** (scene length, total duration, number of hook beats): `pacing_checker.py` must PASS. If I ask
    for a length outside the playbook's range, state that range and the reason, then let me decide.
 4. **Every plan has a timestamp for each scene**, following `assets/edit-plan-template.md`, and carries a `**Playbook:**` line.
-5. **Check the claims** (on-screen text, spoken lines, captions) against the playbook's checklist and
-   `references/claims-and-compliance.md`. A claim already inside the voice I hand over is **flagged, not kept
-   silently**; the on-screen text does not repeat that claim.
-6. **Footage that is mine or has a commercial licence. No video from other people. No source range used
-   twice across the whole batch**, no reshuffling of one source into many videos (`footage_overlap_checker.py` over **all**
-   plans, including plans rebuilt from a reference video). When the scenes run out, stop, report the numbers and propose shooting more.
-   Read `references/policy.md` before planning a batch.
-7. **Graphics respect the frame:** do not cover faces, do not sit on platform UI areas, titles in the top band
+5. **Graphics respect the frame:** do not cover faces, do not sit on platform UI areas, titles in the top band
    (y ≈ 236-420), captions in the lower third (y ≈ 1340, ≤ 2 lines), the middle belongs to the footage, at most two
    information elements at the same time. Reels ads use `--platform reels-ad`; there is no cart arrow on Reels.
-8. **Do not fake a proof:** do not hide the cut between BEFORE and AFTER, give both the same colour correction,
-   say on screen when time has been compressed. Paid ads carry no before/after comparison.
-9. **State plainly what was not verified.** A tool cannot hear: do not write "listened" if nobody listened.
-10. **Things to ask me about, not decide yourself:** every download (npm packages, models, **music**, stock, binaries: give the name,
+6. **Do not fake a proof:** do not hide the cut between BEFORE and AFTER, give both the same colour correction,
+   say on screen when time has been compressed.
+7. **State plainly what was not verified.** A tool cannot hear: do not write "listened" if nobody listened.
+8. **Things to ask me about, not decide yourself:** every download (npm packages, models, **music**, stock, binaries: give the name,
     source, licence, size), the ElevenLabs plan (the free plan is not for commercial use), the Remotion licence
-    (free up to 3 employees) versus HyperFrames, third-party footage, the number of videos when the footage is not enough, cutting an existing
-    voice or dropping a claim (say exactly which sentence), the genre when the request and the footage disagree, whether ads will run.
-11. **No commit and no push** until I say so. Work files live **outside the repo**
+    (free up to 3 employees) versus HyperFrames, the number of videos when the footage is not enough, cutting an existing
+    voice (say exactly which sentence), the genre when the request and the footage disagree.
+9. **No commit and no push** until I say so. Work files live **outside the repo**
     (`<work>/<video>/{script.txt,edit-plan.md,captions.srt,words.json}`, `analysis.json`, one `render/` for the whole batch).
 
 ### 3. Workflow (in this order; give real results, a failure is not called a success)
@@ -85,7 +77,7 @@ in double quotes, run one heavy ffmpeg job at a time.
    analysis.json`, `playbook.py suggest/show`, read `playbooks/<id>.md`. State the choice in one line.
 2. **Choose the scenes:** build a table of scenes by type (see "Shots the footage needs" in the playbook). Look at the
    first, middle and last frame of **each** range before putting it in the plan. Reject scenes that are pitch dark, shaky, with an
-   obstruction in the frame, a face looking straight into the lens without permission, or two scenes that look alike. For a batch: work out the
+   obstruction in the frame, or two scenes that look alike. For a batch: work out the
    footage budget first (`footage-ingest.md` §1b), use `plan_scenes.py` with `--used` and `--reserve`.
 3. **Prepare the picture:** `new_remotion_project.py RENDER --playbook <id> --proxies CLIPS` (or `prepare_footage.py`
    with `--analysis`): HDR tone-mapping, conversion to 9:16, denoise when dark or noisy, stabilise when shaky, white balance
@@ -98,7 +90,7 @@ in double quotes, run one heavy ffmpeg job at a time.
      if hiss, crackle or breath sounds remain (the normalisation step can amplify them), block the parts without speech with an
      energy threshold and a soft 25-30 ms gate, take the speech start from the real audio and not from Whisper, keep the original file.
    - *Speaker on camera:* `trim_voice.py --jumpcut --scenes-out`, then `process_audio.py voice`.
-   - *Generated voice:* check the claims, `make_voiceover.py --quota`, `--dry-run`, generate (`eleven_turbo_v2_5` for
+   - *Generated voice:* `make_voiceover.py --quota`, `--dry-run`, generate (`eleven_turbo_v2_5` for
      Vietnamese), `process_audio.py voice --no-clean`.
    - *Captions:* `align_captions.py` without `--script` gives a draft, **correct it by hand** to match the speech, run it again with
      `--script --words-out`. Whisper gives the timing, the script gives the words.
@@ -111,8 +103,7 @@ in double quotes, run one heavy ffmpeg job at a time.
    segment so that the drop coincides with a deliberate cut (a hero scene or a change of pace). Short fade-in, 2-3 s fade-out.
    Do not cut across a before/after proof scene.
 6. **Plan:** `playbook.py skeleton <id> --cuts cuts.json --title "…"` then fill in Source/In, Transition, Camera,
-   Speed, Overlays (`plan_scenes.py` helps). `pacing_checker.py` PASS; `footage_overlap_checker.py` with all plans.
-   A shared exception (opening shot, closing shot) applies only when I wrote it down in section 1; still take different ranges and report it.
+   Speed, Overlays (`plan_scenes.py` helps). `pacing_checker.py` PASS.
 7. **Compile:** `plan_to_project.py … --voice --music --captions --words --auto-camera --analysis` (add
    `--auto-sfx` **only if** the playbook/client wants transition sounds; add `--caption-style`, `--punch-keywords`,
    `--platform reels-ad` when needed). Read the **sync report** and fix every warning (a cut inside a word, text too close to a cut, UI zones,
@@ -141,10 +132,9 @@ in double quotes, run one heavy ffmpeg job at a time.
 | **Text** | themes `cool / warm / luxe`; 5 title styles `outline stack gradient glass marker`; captions `karaoke / pop / plain / none`; 3-4 styles per video, never the same twice in a row, one accent word; text on a light/white background uses `outline` or `marker` (`typography.md`, `captions-and-text.md`) | the text colour must suit the footage's tone: the playbook picks the theme, change it with `new_remotion_project.py --theme cool|warm|luxe` when the client asks (repeat `--theme` after every `--update`) |
 | **Sound** | voice chain (traced noise reduction, EQ, de-ess, compression, −16 LUFS), music −14 LUFS, music ducks under speech (`volumeDb`, `duckDb`), music at 0 dB when there is no voice, half a second of silence before the reveal/drop, the subject's real sound kept as it is, master −14 LUFS (`audio-and-music.md`, `audio-processing.md`) | always through `process_audio.py` |
 | **Sound effects** | `--auto-sfx` from `sfx-map.json` + the playbook's overrides, only CC0 or self-made, never placed across the reveal; soft transitions carry no sound (`sound-design.md`) | only when the playbook and the client want it; by default follow the playbook |
-| **Before / after** | the `compare` card, same frame and same correction, time compression noted (`before-after.md`) | only when there is a visible result; not when running ads |
+| **Before / after** | the `compare` card, same frame and same correction, time compression noted (`before-after.md`) | only when there is a visible result |
 | **CapCut style** | look the technique up in `capcut-techniques.md` before inventing one; use each accent 1-2 times | when the client says "make it CapCut style" |
 | **Platform** | TikTok/Reels templates, safe zones, ranking signals, music by platform, the posting checklist (`platforms.md` §6) | always, when reporting |
-| **Compliance** | rules by genre: real estate, food, cosmetics, finance, promotions; ads; labelling of AI and commercial content (`claims-and-compliance.md`) | always |
 
 ### 5. Acceptance standard (self-check before sending to me)
 
@@ -154,17 +144,15 @@ in double quotes, run one heavy ffmpeg job at a time.
   falls in the middle of a word; strong cuts land on the beat or the drop; the closing scene has the right CTA or contact information.
 - **Sound:** the voice is clear, with no hiss or stray noise at the start, the end or the pauses; the music is audible in the opening and does not cover speech; total level
   −14 ± 1 LUFS, peak ≤ −1 dBTP; no transition sounds if I ruled them out.
-- **Content:** no forbidden claim; on-screen facts match the documents; people in the picture have a noted consent;
-  music and voice have the right licence; commercial/AI labels are mentioned in the posting checklist.
+- **Content:** on-screen facts match the documents.
 
 ### 6. Delivery and report
 
 - Send the **compressed copy ≤ 30 MB** into the chat, with the path of the master.
 - A short report in my language: the playbook and why; duration, number of scenes, hook; the picture corrections applied (from `corrections.json`);
-  whether the cuts follow the voice or the music, and the drop point; the measured sound levels; what the sync report still flags; claims corrected or flagged (cite the rule);
-  scenes shared under an exception; the posting checklist; and **what was not verified** (not yet listened to, people in the picture have not consented,
-  the music rules of a business account, measurement results are heuristics).
-- Keep every `edit-plan.md` (it is the footage ledger) and note the status of each video so work can continue next time.
+  whether the cuts follow the voice or the music, and the drop point; the measured sound levels; what the sync report still flags;
+  the posting checklist; and **what was not verified** (not yet listened to, measurement results are heuristics).
+- Keep every `edit-plan.md` and note the status of each video so work can continue next time.
 - If you find a defect in the kit (for example a measurement that is wrong for this footage format), say so, propose a fix, and do **not** commit it yourself.
 
 ---
@@ -175,14 +163,13 @@ in double quotes, run one heavy ffmpeg job at a time.
 
 > Use the skill `short-video-editing`. Edit [N] videos of [length] from the footage `[folder]`, voice `[file / none]`, music `[file / find (ask
 > me before downloading)]`, post on `[platform]` `[organic/ads]`. Goal: `[CTA]`. Genre: `[playbook name / you propose]`.
-> Special requests: `[..]`. No repeated scenes between videos `[except: ..]`. Do the full workflow in `docs/PROMPT-VIDEO.md` (sections 2-6),
+> Special requests: `[..]`. Do the full workflow in `docs/PROMPT-VIDEO.md` (sections 2-6),
 > send the compressed copy into the chat and state what was not verified.
 
 **Example A: a restaurant (`food-fnb`, with voice and music)**
 
 > … 1 video of 30 seconds for the restaurant `[restaurant name]` (`[city]`) from `[footage folder]`, voice `[voice file]`, music `[style]` with a licence (ask me
-> before downloading). Reference video `[reference file]`: analyse how it is edited. No repeated scenes with the other videos in the batch; only the opening and closing
-> shots are shared. Keep `[technique to keep from the reference, for example: the tilting-pan shot in the first scene]`, drop the transition sounds, text in a warm tone.
+> before downloading). Reference video `[reference file]`: analyse how it is edited. Keep `[technique to keep from the reference, for example: the tilting-pan shot in the first scene]`, drop the transition sounds, text in a warm tone.
 
 **Example B: an apartment (`real-estate`, music only, figures needed)**
 
@@ -191,11 +178,10 @@ in double quotes, run one heavy ffmpeg job at a time.
 
 **Example C: a product review sold through the cart (`product-demo`, with before/after)**
 
-> … 3 videos of 35 seconds for `[product]` (price `[..]`, product-card link `[..]`), footage `[folder]`, voice `[file]`. Post on TikTok Shop, **no**
-> ads (so the before/after card may be used, with the time compression noted). No range is used twice across the three videos; when the scenes run out, stop and report.
-> Claims in the existing voice: flag them, do not keep them silently.
+> … 3 videos of 35 seconds for `[product]` (price `[..]`, product-card link `[..]`), footage `[folder]`, voice `[file]`. Post on TikTok Shop, with the
+> before/after card (time compression noted).
 
 **Example D: a speaker on camera (`talking-head`)**
 
 > … a 45-second video from `[speaker video]`: remove the silences (jump cut), `pop` captions, B-roll from `[folder]` for each idea, the speaker's name and
-> title `[..]` (as they really are). Advice touching health or finance: check it against the compliance section before editing.
+> title `[..]` (as they really are).

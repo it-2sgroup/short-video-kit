@@ -7,7 +7,7 @@ the plan names the neutral playbook `reference`, and `pacing_checker.py --refere
 numbers instead of a genre's.
 
     python scripts/reference_to_plan.py ref/report.json --out edit-plan.md [--duration 38] [--words words.json]
-        [--texts texts.txt] [--genre product-demo] [--title "Name"]
+        [--texts texts.txt] [--title "Name"]
 
   --duration   runtime of YOUR video; every time of the sample is scaled by duration / sample length (default: the sample's own length,
                scale 1). Transition lengths stay in frames: a 10-frame wipe is a 10-frame wipe.
@@ -16,8 +16,6 @@ numbers instead of a genre's.
   --texts      the lines YOUR on-screen text says, one per line, in the order the sample shows its text. `@12.4 | TEXT` binds a line to the
                slot nearest to that time of the sample. Without --texts and --words a slot keeps its geometry and timing, and the text is
                listed under "Slots without text" for you to write: an OCR string of the sample is never copied into your video.
-  --genre      a playbook id whose compliance checklist is copied into the plan (claims in a product demo are still claims when the
-               rhythm comes from a sample); its numbers (scene length, transitions, camera) are NOT used.
 
 What it writes (see references/reference-analysis.md for how reliable each source is):
   Scenes     one row per shot of the sample: Start/End (scaled, snapped), Transition from `transitions[]` (family, direction, frames),
@@ -36,9 +34,6 @@ import json
 import re
 import sys
 from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import playbook as playbooks  # noqa: E402
 
 FRAME_H = 1920
 BS = chr(92)         # the escape character of the plan tables
@@ -332,7 +327,6 @@ def main() -> int:
     ap.add_argument("--duration", type=float, help="runtime of your video in seconds (default: the sample's)")
     ap.add_argument("--words", type=Path, help="words.json of your voice (align_captions.py --words-out)")
     ap.add_argument("--texts", type=Path, help="your on-screen lines, one per line; '@12.4 | TEXT' binds a line to the sample's slot nearest 12.4 s")
-    ap.add_argument("--genre", help="playbook id whose compliance checklist is copied into the plan")
     ap.add_argument("--title", default="Video made like a reference")
     ap.add_argument("--platform", default="tiktok")
     ap.add_argument("--text-component", choices=["textbox", "phrase"], default="textbox",
@@ -397,9 +391,6 @@ def main() -> int:
                 f"The sample's lower text is a caption track ({len(cap_ids)} short lines): the spoken captions of your voice (`--captions captions.srt`) take this band; set the style with `--caption-style`."]
     elif not (rep.get("text") or {}).get("available"):
         out += ["", "The report has no text events (OCR was off or not installed: `./setup.sh --ocr`, then analyze_reference.py again): read the text of the sample from `scenes.png` and the dense sheets, and add the Overlays rows by hand."]
-    if a.genre:
-        pb = playbooks.load(a.genre)
-        out += ["", "---", "", f"## Compliance check (from `{pb['name']}`; its numbers are not used)", ""] + [f"- [ ] {c}" for c in pb["compliance"]]
     out += ["", "## Pacing check result", "", "```", "```", ""]
     a.out.write_text("\n".join(out), encoding="utf-8", newline="\n")
     print(f"wrote {a.out}: {len(srows)} scenes, {len(orows)} overlay rows, {len(unfilled)} slot(s) without text, "

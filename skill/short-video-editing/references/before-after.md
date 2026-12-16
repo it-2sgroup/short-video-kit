@@ -5,10 +5,7 @@ cleaned, a styling change) lives or dies on one thing: the viewer must *see* the
 after. If the result is hard to read, nothing else in the edit matters. This file collects how
 before/after is edited in practice and how the kit builds it. The examples are product demos
 (product-demo); the method applies to every playbook that shows a change
-(real-estate staging or renovation, fashion styling — never a skin, hair or health result:
-`claims-and-compliance.md` §3 and §6).
-Rules of the platform are in `claims-and-compliance.md` §3. **[D]** documented, **[C]** craft convention,
-**[?]** not verified.
+(real-estate staging or renovation, fashion styling). **[C]** craft convention, **[?]** not verified.
 
 ---
 
@@ -20,14 +17,14 @@ Rules of the platform are in `claims-and-compliance.md` §3. **[D]** documented,
 | **Slider reveal** | A divider sweeps across and uncovers the AFTER (in an editor: keyframe the crop of the BEFORE clip from 0 % to 100 %) | A dramatic change; a "moment" | Premiere Pro tutorial (lensvid) |
 | **Split screen** | Both states on screen at once, each filling half the frame (left/right or top/bottom) | A subtle change the viewer must compare in detail, such as a fading mark | Captions.ai, CapCut |
 | **Freeze and label** | Stop on the result with a short "Before"/"After" label | Giving the eye time to read the result | Template vendors |
-| **Control half** | One half of the item treated, the other left as it was | The strongest proof; it also sidesteps "they swapped the item" | `hook-library.md`, `claims-and-compliance.md` §3 |
+| **Control half** | One half of the item treated, the other left as it was | The strongest proof; it also sidesteps "they swapped the item" | `hook-library.md` |
 | **Show the working time** | Product applied, then the process (rubbing, soaking, waiting), with the dwell time visible | Credibility: the viewer sees the effort and the time the result took | Press interview, craft reading [C] |
 
 What the sources agree on:
 
 - **Locked camera, same angle, lighting and distance** for both states; mark the position on the
   floor or line up a fixed object. A slightly different angle "looks sloppy" and costs credibility
-  (Captions.ai, Premiere/Filmora tutorials, a UGC compliance checklist).
+  (Captions.ai, Premiere/Filmora tutorials).
 - **Label both states** ("Before", "After") so the video reads with the sound off; keep the divider clean.
 - **Show a payoff early**, then explain how it was reached; do not save the whole result for the end.
 - **Let the result register**: hold the final state long enough to read; one guide says a longer hold
@@ -37,14 +34,6 @@ What the sources agree on:
 
 Gaps: no source covered cleaning demos specifically beyond the above, and none was Vietnamese-specific
 (only CapCut and Captions.ai templates and guides). The timing numbers are craft convention, not measurement.
-
-**Policy warning.** TikTok's *advertising* policy lists "product effect comparisons, such as
-before-and-after results" among content ads and landing pages must not include (its example is a
-wrinkle cream) [D: ads.tiktok.com help article "Misleading and false content"]. The page does not say
-whether this covers organic posts, and TikTok's own SMB ad-policy PDF suggests a disclaimer instead
-[?]. Cleaning products may use before/after in listings and organic videos (`claims-and-compliance.md` §3),
-but **ask whether the video will be boosted or run as an ad (Spark Ads) before building the compare
-card around it**.
 
 ---
 
@@ -100,11 +89,11 @@ the line that talks about the result, and end it at least 3 frames before the ne
 - **The same item, the same side, the same camera position and light.** Check on the contact sheet.
 - **BEFORE:** the problem at its worst and unobstructed, hand out of the way, and the product visible if
   possible. **AFTER:** the end of the process, the item held up and the problem's place in view.
-- **Take both frames from ranges the video already shows.** `footage_overlap_checker.py` does not see
+- **Take both frames from ranges the video already shows.** `plan_scenes.py` does not count
   frames used by `compare`, `thumbs` or `magnifier`, so reusing a range already on screen costs no
-  new footage and breaks no budget.
+  new footage.
 - **Label what is staged** ("deliberate test mark") and the time ("after 10 minutes · time
-  shortened"). The result must be typical or its limits disclosed (`claims-and-compliance.md` §3).
+  shortened").
 - **Over a white subject** the scrim and the white border keep the card readable; keep the labels in the
   outlined text style, never a coloured box.
 
@@ -121,5 +110,5 @@ the line that talks about the result, and end it at least 3 frames before the ne
 
 Sources: Captions.ai "before and after transformation videos"; Coinis "before/after TikTok ad
 template"; lensvid "before and after wipe in Premiere Pro"; Filmora and CapCut split-screen guides;
-TikTok Ads help centre "Misleading and false content"; retention-editing blogs for reveal pacing
+retention-editing blogs for reveal pacing
 (craft rules of thumb [C]).

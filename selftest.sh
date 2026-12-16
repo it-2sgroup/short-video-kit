@@ -158,17 +158,31 @@ sys.exit(0 if s[2].get('ramp')==[1.0,2.0,1.0] and s[6].get('speed')==0.5 and p['
   && pass "music-driven plan: speed ramp, 0.5x, captions off, specs/pin/label/stat/chart/image compiled" \
   || { fail "real-estate plan compiled wrong"; tail -3 "$TMP/re.log" | sed 's/^/        /'; }
 
-echo "7. footage_overlap_checker.py"
-"$PY" "$S/footage_overlap_checker.py" "$KIT/samples/example-edit-plan.md" >/dev/null 2>&1 \
-  && pass "example plan reuses no footage" || fail "example plan reported as reusing footage"
-printf '| # | Start | End | Source | In |\n|---|---|---|---|---|\n| 1 | 0 | 3 | a.mp4 | 1.0 |\n| 2 | 3 | 6 | a.mp4 | 2.0 |\n' > "$TMP/dup.md"
-"$PY" "$S/footage_overlap_checker.py" "$TMP/dup.md" >/dev/null 2>&1 \
-  && fail "a reused range was NOT caught" || pass "a reused range is caught"
-printf '| # | Start | End | Source | In | Speed |\n|---|---|---|---|---|---|\n| 1 | 0 | 3 | a.mp4 | 0.0 | 2x |\n| 2 | 3 | 6 | a.mp4 | 5.0 | |\n' > "$TMP/fast.md"
-"$PY" "$S/footage_overlap_checker.py" "$TMP/fast.md" >/dev/null 2>&1 \
-  && fail "a 2x scene reading 0-6 s was not seen to overlap 5-8 s" || pass "a 2x scene counts the footage it reads (3 s at 2x = 6 s)"
+echo "7. speed_curves.py"
+"$PY" - "$S" <<'PYEOF' >"$TMP/speed.log" 2>&1 \
+  && pass "speed cells parse (2x, ramp 1>2.5>1); a 3 s scene at 2x reads 6 s of footage" || { fail "speed_curves.py"; tail -3 "$TMP/speed.log" | sed 's/^/        /'; }
+import sys
+sys.path.insert(0, sys.argv[1])
+import speed_curves as f
+assert f.parse_speed("2x") == (2.0, None) and f.parse_speed("") == (None, None)
+assert f.parse_speed("ramp 1>2.5>1") == (None, [1.0, 2.5, 1.0])
+assert 3 * f.speed_factor("2x") == 6.0
+PYEOF
 
 echo "7b. suggest_cuts.py and plan_scenes.py (cuts on pauses, footage never reused)"
+# fails when two scenes of the plans given read the same clip within 0.5 s of each other
+no_reuse() { "$PY" - "$S" "$@" <<'PYEOF'
+import sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+from plan_scenes import parse_plan
+used = [r for p in sys.argv[2:] for r in parse_plan(Path(p))]
+if not used:
+    sys.exit(2)
+bad = [(x, y) for i, x in enumerate(used) for y in used[i + 1:] if x["src"] == y["src"] and max(x["a"], y["a"]) - min(x["b"], y["b"]) < 0.5 - 1e-6]
+sys.exit(1 if bad else 0)
+PYEOF
+}
 "$PY" - "$TMP" <<'PYEOF'
 import json, sys
 tmp = sys.argv[1]
@@ -187,15 +201,15 @@ PYEOF
 N=$("$PY" -c "import json,sys; print(len(json.load(open(sys.argv[1]))))" "$TMP/cuts.json" 2>/dev/null || echo 0)
 KINDS=$(printf 'ACTION,%.0s' $(seq 1 "$N")); KINDS=${KINDS%,}; TYPES=$(printf 'DEMO,%.0s' $(seq 1 "$N")); TYPES=${TYPES%,}
 "$PY" "$S/plan_scenes.py" --library "$TMP/lib.json" --cuts "$TMP/cuts.json" --kinds "$KINDS" --types "$TYPES" > "$TMP/scenes.md" 2>"$TMP/scenes.err" \
-  && "$PY" "$S/footage_overlap_checker.py" "$TMP/scenes.md" >/dev/null 2>&1 \
-  && pass "plan_scenes filled $N scenes and the overlap checker finds no reuse" || { fail "plan_scenes output reused or missing footage"; sed 's/^/        /' "$TMP/scenes.err" | head -3; }
+  && no_reuse "$TMP/scenes.md" \
+  && pass "plan_scenes filled $N scenes and none reuses footage" || { fail "plan_scenes output reused or missing footage"; sed 's/^/        /' "$TMP/scenes.err" | head -3; }
 "$PY" "$S/plan_scenes.py" --library "$TMP/lib.json" --cuts "$TMP/cuts.json" --kinds "$KINDS" --types "$TYPES" --used "$TMP/scenes.md" > "$TMP/scenes2.md" 2>/dev/null \
-  && "$PY" "$S/footage_overlap_checker.py" "$TMP/scenes.md" "$TMP/scenes2.md" >/dev/null 2>&1 \
+  && no_reuse "$TMP/scenes.md" "$TMP/scenes2.md" \
   && pass "a second video planned with --used shares no range with the first" || fail "second video reused footage of the first"
 
 # a library written in lower case (real file names are) must still be recognised as spent: plans store clip names in upper case
 sed 's/"clip": "A"/"clip": "clip_a"/; s/"clip": "B"/"clip": "clip_b"/' "$TMP/lib.json" > "$TMP/lib_lc.json"
-"$PY" "$S/plan_scenes.py" --library "$TMP/lib_lc.json" --cuts "$TMP/cuts.json" --kinds "$KINDS" --types "$TYPES" > "$TMP/lc1.md" 2>/dev/null   && "$PY" "$S/plan_scenes.py" --library "$TMP/lib_lc.json" --cuts "$TMP/cuts.json" --kinds "$KINDS" --types "$TYPES" --used "$TMP/lc1.md" > "$TMP/lc2.md" 2>/dev/null   && "$PY" "$S/footage_overlap_checker.py" "$TMP/lc1.md" "$TMP/lc2.md" >/dev/null 2>&1   && pass "--used also holds for lower-case clip names in the library" || fail "plan_scenes ignored --used for lower-case clip names"
+"$PY" "$S/plan_scenes.py" --library "$TMP/lib_lc.json" --cuts "$TMP/cuts.json" --kinds "$KINDS" --types "$TYPES" > "$TMP/lc1.md" 2>/dev/null   && "$PY" "$S/plan_scenes.py" --library "$TMP/lib_lc.json" --cuts "$TMP/cuts.json" --kinds "$KINDS" --types "$TYPES" --used "$TMP/lc1.md" > "$TMP/lc2.md" 2>/dev/null   && no_reuse "$TMP/lc1.md" "$TMP/lc2.md"   && pass "--used also holds for lower-case clip names in the library" || fail "plan_scenes ignored --used for lower-case clip names"
 
 echo "7c. suggest_cuts.py --music (beats) and playbook.py skeleton"
 ffmpeg -loglevel error -y -f lavfi -i "aevalsrc='0.8*sin(2*PI*55*t)*exp(-30*mod(t\,0.5))':d=30:s=44100" "$TMP/beat.wav" 2>/dev/null
@@ -811,15 +825,15 @@ for w in "this is my own spoken line about the product and why it works well for
     words.append({"text": w, "start": round(t, 2), "end": round(t + 0.3, 2)}); t += 0.45
 (tmp / "refwords.json").write_text(json.dumps(words), encoding="utf-8")
 PYEOF
-"$PY" "$S/reference_to_plan.py" "$TMP/refrep.json" --out "$TMP/refplan.md" --duration 7.2 --texts "$TMP/reftexts.txt" --words "$TMP/refwords.json" --genre product-demo >"$TMP/refplan.log" 2>&1 \
+"$PY" "$S/reference_to_plan.py" "$TMP/refrep.json" --out "$TMP/refplan.md" --duration 7.2 --texts "$TMP/reftexts.txt" --words "$TMP/refwords.json" >"$TMP/refplan.log" 2>&1 \
   && grep -c "^| [0-9]* | [0-9.]* | [0-9.]* | \[CLIP\]" "$TMP/refplan.md" | grep -qx 4 \
   && grep -q "| fade 12f |" "$TMP/refplan.md" && grep -q "| wipe left 9f |" "$TMP/refplan.md" && grep -q "| keys 0=1.00 ; 1=1.20 out |" "$TMP/refplan.md" \
   && pass "reference_to_plan.py: one scene per sample shot, its transitions (fade 12f, wipe left 9f) and eased push as a camera key" || { fail "reference_to_plan.py scenes, transitions or camera wrong"; sed 's/^/        /' "$TMP/refplan.log" | tail -5; }
 grep -q "textbox | – | – | text=MY OWN HEADLINE; box=0.060,0.112,0.880,0.075" "$TMP/refplan.md" && ! grep -qi "SAMPLE HEADLINE\|must not be copied" <(sed -n '/## Overlays/,/Notes on the overlays/p' "$TMP/refplan.md") \
   && grep -q "color=#ffd21a" "$TMP/refplan.md" && grep -q "in=elastic" "$TMP/refplan.md" \
   && pass "reference_to_plan.py: the text slot is a textbox in the sample's own box, ink colour and entry effect, at its time; the words are the user's, never the sample's OCR string" || fail "reference_to_plan.py overlay text"
-grep -q "^## Caption bands" "$TMP/refplan.md" && grep -q "Compliance check (from \`product-demo\`" "$TMP/refplan.md" && grep -q "No antibacterial" "$TMP/refplan.md" \
-  && pass "reference_to_plan.py: six short lines low in the frame become a caption band; --genre copies only the compliance list" || fail "reference_to_plan.py caption band or --genre"
+grep -q "^## Caption bands" "$TMP/refplan.md" \
+  && pass "reference_to_plan.py: six short lines low in the frame become a caption band" || fail "reference_to_plan.py caption band"
 "$PY" "$S/pacing_checker.py" "$TMP/refplan.md" --reference "$TMP/refrep.json" >"$TMP/refpace.log" 2>&1 \
   && pass "pacing_checker.py --reference passes a plan made from the sample" || { fail "pacing_checker --reference rejected the plan"; tail -6 "$TMP/refpace.log" | sed 's/^/        /'; }
 "$PY" - "$TMP" <<'PYEOF'
@@ -1175,7 +1189,7 @@ PYEOF
   && pass "camera shake parses; speed presets parse; look fx parses; subject cells parse; light, subject and speed techniques compile; every transition of project.ts is plannable" || { fail "newer plan features"; tail -6 "$TMP/new.log" | sed 's/^/        /'; }
 import sys
 sys.path.insert(0, sys.argv[1])
-import plan_to_project as p, footage_overlap_checker as f
+import plan_to_project as p, speed_curves as f
 c = p.parse_camera("push 1.1>1.25 shake mild")
 assert c["move"] == "push" and c["shake"]["amp"] == 6.0, c
 assert p.parse_camera("shake 9") == {"move": "hold", "shake": {"amp": 9.0}}

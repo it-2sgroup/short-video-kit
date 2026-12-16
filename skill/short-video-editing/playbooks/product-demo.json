@@ -40,20 +40,7 @@
     "avoid": []
   },
   "sfx": {},
-  "compliance": [
-    "No antibacterial / antimicrobial claim",
-    "No \"instant\" or immediate-result claim",
-    "No \"removes all stains\" / ends-all-problems framing",
-    "No money-back or guaranteed-results claim",
-    "No absolute superlative (own-sales claims are permitted)",
-    "No competitor comparison, no false scarcity",
-    "Before/after: same item, same framing, same light and the SAME grade; time compression labelled on screen",
-    "Staged problems (a mark made on purpose) labelled as a test on screen",
-    "No fake UI: the CTA points at the real product bar",
-    "Video will be boosted as an ad? Then no before/after comparison (ask the user)",
-    "Commercial-content disclosure switched on at upload; music from the Commercial Music Library or original audio"
-  ],
-  "references": ["references/niche-winning-patterns.md", "references/before-after.md", "references/claims-and-compliance.md", "references/hook-library.md"],
+  "references": ["references/niche-winning-patterns.md", "references/before-after.md", "references/hook-library.md"],
   "variants": {
     "unboxing": {
       "about": "First impression: the box, the reveal of the product, three details, the verdict.",
@@ -70,7 +57,7 @@
       "transitions": {"into": {"REVEAL": "iris"}}
     },
     "listicle": {
-      "about": "Top-N or one-by-one of the shop's OWN products (TikTok Shop forbids comparing against competitors).",
+      "about": "Top-N or one-by-one of the shop's OWN products.",
       "intents": ["top 3", "top 5", "listicle", "xếp hạng", "những món", "bộ sưu tập", "ranking", "roundup", "collection", "picks"],
       "structure": [
         {"type": "ITEM", "share": 0.75, "purpose": "one item per beat: name, the one reason, the proof shot", "graphics": "ranking chip, title, price"},

@@ -6,7 +6,7 @@ Goal: visits and orders; saves ("lưu lại đi ăn", "save it for a food trip")
 
 Variant: `food-fnb:review` when a reviewer talks (voice-driven, longer scenes, verdict at the end).
 
-Labels: **[S]** sourced, **[C]** craft convention, **[L]** law (research, not legal advice).
+Labels: **[S]** sourced, **[C]** craft convention.
 
 ## When to use it
 
@@ -18,7 +18,7 @@ Labels: **[S]** sourced, **[C]** craft convention, **[L]** law (research, not le
 ## Questions to ask when the brief does not say
 
 1. Name of the place and the dish **as on the menu**, price on the day of filming, address/district, hours.
-2. Is there a promotion (dates, conditions)? Is the visit paid or gifted (disclosure)?
+2. Is there a promotion (dates, conditions)?
 3. Voice (reviewer, voiceover) or music only?
 
 ## Structure (22–35 s)
@@ -56,7 +56,7 @@ Shot-library kinds this playbook's camera knows: `MACRO`, `POUR`, `TABLE`, `FACE
 
 Music 100–128 bpm, warm and playful (fine dining slower, 70–95) [C]; duck it under sizzle and bite
 sounds, which are the stars [C]. Keep the camera's own sound for the reaction scene (put it in the
-voice track, or leave `--music` lower). Commercial-use licence on a business account.
+voice track, or leave `--music` lower).
 
 ## Picture
 
@@ -68,17 +68,6 @@ vermilion). Do not push saturation on skin.
 
 `price` exactly as on the menu · `pin` for the place · `label` for dish names · `checklist` for a menu
 or ingredients · `stat` for hours or a count · one `sticker` at most. No before/after (`compare`).
-
-## Compliance [L]
-
-- Ordinary food must not be presented as medicine: no "chữa" (cure), "giảm cân" (weight loss), "tốt cho gan" (good for the liver).
-- Health-supplement food (TPBVSK) ads need registered ad content and the legally required warning "Thực phẩm này không
-  phải là thuốc, không có tác dụng thay thế thuốc chữa bệnh" ("This food is not a medicine and does not replace
-  medicine for treating disease"), shown or read clearly; no doctors or
-  medical staff in food ads.
-- Alcohol: no appeal to minors, no drinking and driving; follow the platform's alcohol rules (ask).
-- Paid or gifted visits disclosed; staff and diners consent or stay out of frame.
-- Advertising Law 75/2025 (from 01/01/2026): a KOC promotes only what they have tried; ads labelled.
 
 ## Commands
 

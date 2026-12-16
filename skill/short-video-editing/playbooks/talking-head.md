@@ -71,13 +71,6 @@ Viewers read ahead, so the whole phrase appears at once; one word at a time hurt
 `stat` and `chart` carry a source line in the voice or the `label` (numbers the speaker can name).
 `lowerThird` with the name and real credentials at the first appearance or the CTA.
 
-## Compliance
-
-Numbers on screen have a source; medical, financial and legal advice is hedged, no guaranteed outcomes;
-a testimonial comes from a real customer who agreed to it, and staged scenes are never labelled as a
-real review; paid partnerships disclosed. Finance content advertised on TikTok in Vietnam needs the
-advertiser's registration with SBV, SSC or MOF [S: TikTok ads policy].
-
 ## Variant `agency`: a service pitch to camera
 
 For an agency, studio, clinic or school that pitches itself to camera: `playbook.py suggest` picks `talking-head:agency` on "dịch vụ" ("service"), "agency", "tư vấn miễn phí" ("free consultation") or their English equivalents.
@@ -97,8 +90,6 @@ Theme `crimson` (white, brand red, yellow, maroon); 40-75 s; scenes 0.7-4 s (car
   offers one under another.
 - **Sound:** a self-made bed (`make_music.py`) with sections on the cuts and an impact on the big ones, soft whooshes on cards, pops on text; or a library track the human adds
   at upload; always a second master without music.
-- **Check:** figures said in the voice (customers served, videos per month, delivery days) are the brand's own claims: flag them and name who keeps the evidence;
-  customer names and work shown on cards need each customer's consent.
 
 ## Commands
 

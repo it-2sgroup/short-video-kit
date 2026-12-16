@@ -147,7 +147,7 @@ the recreation looks right: it says where it differs.
 
 ## From the report to a plan (`reference_to_plan.py`)
 
-`python scripts/reference_to_plan.py ref/report.json --out edit-plan.md [--duration N] [--words words.json] [--texts texts.txt] [--genre ID]` writes the first draft of a plan under the neutral
+`python scripts/reference_to_plan.py ref/report.json --out edit-plan.md [--duration N] [--words words.json] [--texts texts.txt]` writes the first draft of a plan under the neutral
 `reference` playbook (`playbooks/reference.md`). What it takes from the report, and how reliable that is:
 
 | report key | plan cell | caveat |

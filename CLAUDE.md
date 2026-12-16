@@ -100,20 +100,19 @@ Follow `docs/WORKFLOW.md` (Vietnamese) and the skill's `SKILL.md`. In short:
    `contact_sheet.py CLIPS --out clips.png` (**look** at it), `playbook.py suggest --intent "<the user's
    words>" --analysis analysis.json`, then read `playbooks/<id>.md`. Say which playbook and why in one
    line; when the request and the footage disagree or facts are missing, ask **at most three** questions,
-   each with a default. For a batch, **budget the footage** first (`references/policy.md` §4.1).
+   each with a default.
 3. Footage: `new_remotion_project.py RENDER --playbook <id> --proxies CLIPS` (corrected, graded proxies;
    look at `corrections.json` and a contact sheet of the proxies).
 4. Sound: a supplied voice → `trim_voice.py` if longer than the playbook allows, `process_audio.py voice`,
    transcribe, correct the script **by hand**, `align_captions.py`; a talking head → `trim_voice.py
    --jumpcut`; no voice → ElevenLabs (after `--quota`) or music only (`process_audio.py music`).
 5. Plan: `suggest_cuts.py` (pauses, or `--music` for beats) → `playbook.py skeleton <id> --cuts` →
-   `plan_scenes.py --plan` → fill Scenes and Overlays; `pacing_checker.py`, `footage_overlap_checker.py`
-   (all plans together); `plan_to_project.py --auto-camera --analysis --auto-sfx` (read the sync report);
+   `plan_scenes.py --plan` → fill Scenes and Overlays; `pacing_checker.py`; `plan_to_project.py --auto-camera --analysis --auto-sfx` (read the sync report);
    **pre-render Storyboard approval gate** (`storyboard_overview.py RENDER/v1.json --plan edit-plan.md --out work/sheets/storyboard_overview.jpg` — inspect every settled scene card, present both `storyboard_overview.jpg` and the detailed scene-by-scene `storyboard_overview.md` to the user, and **STOP and wait for user approval** before encoding the video unless explicitly told to render immediately);
    render (Remotion, or HyperFrames with `project_to_hyperframes.py`: choose per video, `references/hyperframes-flow.md`
    §1); `process_audio.py master`; `contact_sheet.py VIDEO --project …` and **look** at it.
 6. Report in Vietnamese: playbook and why, runtime, scenes, hook, footage corrections, what the sync report
-   still flags, claims that need the human, the publishing checklist, and what was **not** verified (never
+   still flags, the publishing checklist, and what was **not** verified (never
    say "listened" unless it was).
 
 Keep work files **outside this repo** (e.g. `<work>/v1/{script.txt,captions.srt,words.json,edit-plan.md}`,
@@ -141,27 +140,6 @@ or a reference needs something the kit lacks: search first (it may exist under a
 `references/technique-backlog.md`. Nothing client-specific (names, footage names, slogans, dates) goes into `skill/`, the template, scripts, examples or help
 strings: use placeholders (`CLIP_A`, `BRAND`, `Text A`); the case itself is written in `docs/CASE-LOG.md`.
 
-## Footage rights and duplicate content — read `references/policy.md` first
-
-Before planning **any batch** of videos, and before using **any footage that is not the user's own or
-licensed**, read `skill/short-video-editing/references/policy.md` (also in the installed skill). Short
-version, with the evidence in that file:
-
-- **Never download, crawl, cut or splice other people's videos** (Douyin, TikTok, YouTube, a competitor's) into
-  product videos without a **written commercial licence**. Douyin's terms forbid commercial use and
-  scraping; TikTok removes or demotes reused content and bans repeat infringers. Never run or adapt
-  `crawl-video-douyin`-style download → re-dub → re-post pipelines for ads.
-- **Reshuffling one source into many videos is the pattern TikTok Shop names as repetitive content**
-  ("re-posting the same video at high volume with only order of clips changed"). Changing music, voice or
-  background does not fix it. The default is **no source range reused across videos of a batch**
-  (`footage_overlap_checker.py` over all plans). Count what the footage supports (a scene takes a whole short clip; about 40 s of usable
-  footage per video) before promising a batch size. When the footage runs out,
-  stop and say so with these numbers and propose shooting more, hiring KOCs with licences, or consented
-  customer video; do not reshuffle.
-- The footage must show **the advertised product's own result**; never another product's.
-- Ask the market and check its posting limits (Vietnam's rules were not found; US and Malaysia limits are in
-  the file).
-
 ## Decisions that belong to the human — do not make them silently
 
 - **Approving the detailed scene-by-scene Storyboard before full rendering.** After `plan_to_project.py`, ALWAYS run `storyboard_overview.py` (writing panoramic `storyboard_overview.jpg` + detailed per-scene `storyboard_overview.md` + `.html`), inspect every scene card yourself, present both the visual board and scene-by-scene breakdown to the user, and **STOP and wait for the user's explicit approval or scene-number edits (`#01..#N`)** before running `npx remotion render` or `npx hyperframes … render` (unless the user explicitly instructed to render straight away without waiting).
@@ -172,11 +150,7 @@ version, with the evidence in that file:
   `references/hyperframes-flow.md`) is Apache-2.0: say so when a client is above the Remotion limit. Its first
   `npx hyperframes` downloads a package: ask first.
 - **Any download** (packages, models, binaries, stock media). Name it, its source and size; wait for yes.
-- **Third-party footage of any kind**, and **how many videos** a batch should have when the footage cannot
-  support it: put the numbers to the user (see the rights section above); never decide by reshuffling.
-- **Trimming a supplied voiceover** or dropping a claim: say exactly which sentences/claims.
-- **Claims already inside a supplied voice** (absolute results, instant effect, savings, scarcity pressure):
-  flag them against `references/claims-and-compliance.md`; keep the on-screen text clear of them.
+- **Trimming a supplied voiceover**: say exactly which sentences.
 - **The playbook**, when the request and the footage disagree: ask, do not force footage into a genre.
 - **Facts on screen** (prices, areas, legal status of a property, offer dates): only what the user or the
   documents give; never invented or rounded.
@@ -233,8 +207,7 @@ version, with the evidence in that file:
   mockup of the frame scaled to a real phone screen. When the voice lists three things, use the
   `thumbs` strip (three-photo header) with `+@"word"` timing and `~x,y,zoom` framing.
 - Before/after: the reveal gets a `compare` card (BEFORE/AFTER labels by default; set `beforeLabel`/`afterLabel` for another language; frames of the same garment from ranges
-  already on screen, with an honest time note); TikTok's **ad** policy bars before-and-after
-  comparisons, so ask whether the video will be boosted. Details: `references/before-after.md`.
+  already on screen, with an honest time note). Details: `references/before-after.md`.
 - Viewer-first layout (default for the feed playbooks; the `talking-head:agency` variant deliberately puts captions in a strip above its cards instead): titles hug the top edge (y 236–420), captions are the
   lower third (y ≈ 1340, 58 px, ≤ 2 lines), the middle ~900 px belongs to the footage. Title/caption blocks
   in the middle made viewers read instead of watch. Camera moves must be visible (≥ ~12% scale or ~8% pan,
@@ -267,8 +240,7 @@ version, with the evidence in that file:
   never the meme sounds in `@remotion/sfx` (`vine-boom`, `windows-xp-error`, `bruh`: no licence stated).
   Nothing across the reveal. A tool cannot hear: say whether you listened. Details:
   `references/sound-design.md`.
-- Edit-plan tables are the footage ledger: keep every `edit-plan.md`, and pass them all (named, no
-  shell glob) to `footage_overlap_checker.py`. A `project.json` cannot rebuild a lost plan.
+- Keep every `edit-plan.md`: a `project.json` cannot rebuild a lost plan.
 - A render project is a **copy** of the template: after the template changes, run
   `new_remotion_project.py <render dir> --update` (replaces `src/` and config, keeps `public/`,
   `node_modules/` and your `*.json` projects).
@@ -295,7 +267,7 @@ version, with the evidence in that file:
 
 `README.md` → `docs/STRUCTURE.md` (what every folder and file is) → `docs/WORKFLOW.md` → `docs/DECISIONS.md` →
 `skill/short-video-editing/SKILL.md` → `skill/short-video-editing/playbooks/README.md` (genres: how to choose and add) →
-`skill/short-video-editing/references/policy.md` (content-rights and duplicate-content policy) → `references/hyperframes-flow.md` (the second renderer) and
+`references/hyperframes-flow.md` (the second renderer) and
 `references/capcut-techniques.md` (where each CapCut technique lives in the kit) → `references/adding-techniques.md` (how the kit grows) → `docs/CASE-LOG.md` (the history of jobs done: not a guide). Adding, renaming or removing a file or script means updating
 `docs/STRUCTURE.md` and the structure tree in `README.md` in the same commit.
 

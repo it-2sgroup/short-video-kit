@@ -36,23 +36,13 @@
   "theme": "luxe",
   "grade": "bright-interior",
   "correction": "per-clip",
-  "music": {"bpm": [95, 125], "mood": "warm modern, steady 4/4, no vocals over a voiceover; Commercial Music Library / Meta Sound Collection or licensed stock"},
+  "music": {"bpm": [95, 125], "mood": "warm modern, steady 4/4, no vocals over a voiceover"},
   "components": {
     "use": ["title", "specs", "pin", "label", "stat", "price", "callout", "image", "lowerThird"],
     "avoid": ["cart", "sticker"]
   },
   "sfx": {"sceneStart": {"HOOK>HOOK": null}},
-  "compliance": [
-    "Price, area and room count match the listing and the documents; say whether the area is net usable (\"thông thủy\") or wall-centre (\"tim tường\")",
-    "Legal status (pink book / red book ownership certificate, sale contract) only as the owner's documents state it; never invented",
-    "No promised returns, guaranteed price rises or rental yields",
-    "Renders, 3D views and virtual staging labelled \"illustration\" (\"hình minh hoạ\"); nothing shown that is not part of the sale",
-    "Travel times (\"5 minutes to…\") labelled as estimates",
-    "Broker or developer identified; phone numbers only if the user asks to show them",
-    "Faces of residents, neighbours and house numbers of other homes kept out of frame or blurred",
-    "Music licensed for commercial use (business account)"
-  ],
-  "references": ["references/claims-and-compliance.md", "references/cutting-and-pacing.md", "references/image-processing.md", "references/audio-and-music.md"],
+  "references": ["references/cutting-and-pacing.md", "references/image-processing.md", "references/audio-and-music.md"],
   "variants": {
     "voiceover": {
       "about": "An agent's voiceover (or on-camera intro) carries the tour; cuts follow the voice.",

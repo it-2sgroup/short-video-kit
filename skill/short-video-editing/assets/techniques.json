@@ -147,7 +147,7 @@
    "id": "sticker",
    "kind": "overlay",
    "name": "Sticker badge",
-   "about": "A rotated badge that pops and wobbles; one per video, never a claim.",
+   "about": "A rotated badge that pops and wobbles; one per video.",
    "doc": "references/layout-and-motion-graphics.md",
    "plan": "sticker | - | text=New; at=0.8,0.3; rotate=-8",
    "renderers": [
@@ -224,7 +224,7 @@
    "id": "compare",
    "kind": "overlay",
    "name": "Before/after card",
-   "about": "BEFORE and AFTER frames of the same item with labels, the AFTER arriving over a dark scrim; honest time note. Not allowed in boosted ads on TikTok.",
+   "about": "BEFORE and AFTER frames of the same item with labels, the AFTER arriving over a dark scrim; honest time note.",
    "doc": "references/before-after.md",
    "plan": "compare | top | before=CLIP_A@1.6; after=CLIP_A@27.6; mode=side; note=Shortened",
    "renderers": [
@@ -244,7 +244,7 @@
    "id": "ranking",
    "kind": "overlay",
    "name": "Ranking podium",
-   "about": "Glossy tiles on podiums for a listicle; no third-party logos without rights.",
+   "about": "Glossy tiles on podiums for a listicle.",
    "doc": "references/layout-and-motion-graphics.md",
    "plan": "ranking | upper | items=A#1 / B#2 / C#3",
    "renderers": [

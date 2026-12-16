@@ -8,7 +8,7 @@ this recipe (a few dozen takes of one speaker, a voice of about a minute cut fro
 - The speaker talks to camera and the voice is (or can be) the take's own sound. If the voice is a fresh recording over B-roll, use `food-fnb`/`product-demo`.
 - If there is B-roll of the brand's work, use it on the cards instead of cutaways (step 5 shrinks). If there is none, the pitch cannot show work: say so.
 - Ask only what the files cannot answer: the brand name as spoken, the logo file (a vector or PNG; keying it out of a video frame is a last resort), the call to
-  action, the figures the voice states (they are the brand's claims), whether customer work shown on screen has consent, the platform and account type (music).
+  action, the figures the voice states, the platform and account type (music).
 
 ## 1. Prepare the machine
 `doctor.py`; a render project (`new_remotion_project.py DIR --playbook talking-head:agency`: theme `crimson`; link an existing `node_modules` or ask before `--install`);
@@ -35,7 +35,7 @@ Transcribe the voice with `align_captions.py voice.mp3 --prompt "BRAND, domain w
 could not hear well is flagged to the user, not guessed), then `align_captions.py voice.wav --script script.txt --out captions.srt --words-out words.json --words 6`.
 Order: first `process_audio.py voice voice_raw.mp3 --out RENDER/public/audio/voice.wav --denoise off` (the processed voice is what the video plays, and the plan says `--voice audio/voice.wav`),
 then transcribe and align on THAT file, so the timings are the ones heard. `--denoise off` when the splices are already clean (`mix_report.py voice.wav --words words.json` prints the level in the pauses:
-pauses near -50 dBFS need no gate); check the first 2 seconds. Flag every claim in the voice (customers served, delivery days, volumes, "this month only").
+pauses near -50 dBFS need no gate); check the first 2 seconds.
 
 ## 5. Pictures for the stretches no take holds
 `find_cutaways.py DIR --avoid matches.json --min 0.8 --margin 0.1 --pre-roll --json cutaways.json` lists silent stretches (pre-roll, walk-offs, empty establishing shots). **Look at each range**
@@ -58,8 +58,8 @@ CLIP@seconds list the next step measures. `--voice-stem` is the voice file's nam
   that is only a connective gets none), spend each effect once or twice (`layout-and-motion-graphics.md`, "Text effects"), put the tags (`PRODUCT`, `SERVICE`...) on the right cards (`at=0.5,0.235`, over the
   card's top edge: the card is 690 x 1227 with its top at y 360), add the counter, the circled promise, the RAW | FINAL pair (`raw` = the same take, ungraded: a plain re-encode of the original,
   `ffmpeg -i ORIGINAL_TAKE -vf scale=1620:2880 -an -c:v libx264 -crf 23 -r 30 RENDER/public/raw/CLIP.mp4`, beside `final=clips/CLIP.mp4`), the script phrase. Rules that held: one block at a time;
-  cuts on word boundaries (the sync report lists any inside a word); text never starts or ends within 3 frames of a cut; `pacing_checker.py` and `footage_overlap_checker.py --gap 0`
-  (jump cuts inside one take touch by design) pass.
+  cuts on word boundaries (the sync report lists any inside a word); text never starts or ends within 3 frames of a cut; `pacing_checker.py`
+  passes.
 
 ## 8. Sound
 - Music: a licensed track the human adds at upload (a business TikTok account: the Commercial Music Library), or a self-made bed:
@@ -86,7 +86,7 @@ out/audio_nomusic.wav --cover-at 3.9 --preview720`. It writes `out/final/NAME_mu
 logo or the loud block is fully formed and the face has open eyes (read it off the contact sheet; ~3-4 s here). Then the proof:
 `check_lipsync.py project.json out/final/NAME_music.mp4 --clips ORIGINALS` (clips = the original takes: proxies have no sound; it exits 1 when nothing could be checked) and
 `mix_report.py out/final/NAME_music.mp4 --project project.json --words words.json --nomusic out/final/NAME_nomusic.mp4` (limited range, -15..-13 LUFS, true peak, music really present, cue count).
-Look at a contact sheet and frames 0-5 (the flash). Report in the user's language: runtime, what was measured (LUFS, TP, lip-sync), claims and consents that need the human,
+Look at a contact sheet and frames 0-5 (the flash). Report in the user's language: runtime, what was measured (LUFS, TP, lip-sync),
 what nobody has listened to or watched in full (sounds chosen by name and measurement; the music; a sentence guessed from a poor transcript; the logo keyed from a sample frame).
 This recipe is Remotion only: `project_to_hyperframes.py` lists what HyperFrames does not draw (cards, flash, face light, the agency components) and tells you to use Remotion.
 

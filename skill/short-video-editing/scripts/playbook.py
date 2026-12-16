@@ -3,8 +3,8 @@
 
 A playbook (playbooks/<id>.json + playbooks/<id>.md) holds everything that depends on the KIND of
 video: runtime band, hook and scene lengths, what drives the cuts (voice pauses or music beats), the
-beat structure, transitions, camera moves, caption style, colour theme, grade, sound-design overrides,
-recommended graphics and the compliance checklist. The scripts read it instead of hard-coded numbers:
+beat structure, transitions, camera moves, caption style, colour theme, grade, sound-design overrides
+and recommended graphics. The scripts read it instead of hard-coded numbers:
 
     python scripts/playbook.py list
     python scripts/playbook.py show real-estate                    # the rules a plan for it must meet
@@ -34,8 +34,7 @@ HEADER = re.compile(r"^\*\*Playbook:\*\*\s*([\w:-]+)", re.M)
 REQUIRED = {"id": str, "title": str, "summary": str, "intents": list, "expect": dict, "signals": list,
             "runtime": dict, "hook": dict, "scenes": dict, "drive": str, "structure": list,
             "transitions": dict, "camera": dict, "captions": str, "theme": str, "grade": str,
-            "correction": str, "music": dict, "components": dict, "sfx": dict, "compliance": list,
-            "references": list}
+            "correction": str, "music": dict, "components": dict, "sfx": dict, "references": list}
 CAPTIONS = {"karaoke", "pop", "plain", "none"}
 THEMES = {"cool", "warm", "luxe", "crimson"}
 DRIVES = {"voice", "music"}
@@ -204,8 +203,7 @@ def skeleton(pb: dict, duration: float, cuts: list[dict] | None, title: str) -> 
     use = ", ".join(f"`{c}`" for c in pb["components"]["use"])
     out += ["", "## Overlays", "", f"Recommended for this playbook: {use}.", "",
             "| # | Start | End | Component | Zone | Tone | Content |",
-            "|---|-------|-----|-----------|------|------|---------|", "", "## Compliance check", ""]
-    out += [f"- [ ] {c}" for c in pb["compliance"]]
+            "|---|-------|-----|-----------|------|------|---------|"]
     out += ["", "## Pacing check result", "", "```", "```", ""]
     return "\n".join(out)
 
@@ -343,8 +341,6 @@ def check_one(pb: dict, comps: set[str], grades: set[str], sounds: set[str]) -> 
             errs.append(f"camera cell '{cell}' does not start with push/pull/pan/hold")
     if not pb["camera"].get("pattern"):
         errs.append("camera.pattern is empty")
-    if not pb["compliance"]:
-        errs.append("compliance checklist is empty")
     return errs
 
 

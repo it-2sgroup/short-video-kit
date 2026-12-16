@@ -75,7 +75,7 @@ def _fonts() -> set[str]:
 
 
 def _speed_curves() -> set[str]:
-    import footage_overlap_checker as f
+    import speed_curves as f
     return set(f.SPEED_PRESETS) | {"ramp"}
 
 
@@ -90,7 +90,7 @@ KINDS = {
     "caption-highlight": ("CaptionHighlight in project.ts", lambda: union(project_ts(), "CaptionHighlight")),
     "camera-move": ("CameraMove in project.ts", lambda: union(project_ts(), "CameraMove")),
     "camera-option": ("Camera fields in project.ts", lambda: _type_keys(project_ts(), "Camera", {"keys", "move", "from", "to"})),
-    "speed-curve": ("SPEED_PRESETS in footage_overlap_checker.py + ramp", _speed_curves),
+    "speed-curve": ("SPEED_PRESETS in speed_curves.py + ramp", _speed_curves),
     "look": ("Look fields in project.ts", lambda: _type_keys(project_ts(), "Look")),
     "font": ("ids in src/fonts.ts", _fonts),
     "camera-ease": ("CameraEase in project.ts", lambda: union(project_ts(), "CameraEase")),
@@ -126,7 +126,7 @@ SCAFFOLD = {
     "caption-highlight": ["src/project.ts (CaptionHighlight)", "src/components/text/Captions.tsx", "references/captions-and-text.md"],
     "camera-move": ["src/project.ts (CameraMove)", "src/engine/camera.ts", "assets/hyperframes-template/kit.js", "references/camera-moves.md"],
     "camera-option": ["src/project.ts (Camera)", "src/engine/camera.ts", "scripts/plan_to_project.py (parse_camera)", "assets/hyperframes-template/kit.js or list it as Remotion-only", "references/camera-moves.md"],
-    "speed-curve": ["scripts/footage_overlap_checker.py (SPEED_PRESETS)", "references/cutting-and-pacing.md"],
+    "speed-curve": ["scripts/speed_curves.py (SPEED_PRESETS)", "references/cutting-and-pacing.md"],
     "font": ["src/fonts.ts (an import and a row in `defs`: the family needs a loader in @remotion/google-fonts and the `vietnamese` subset)", "references/typography.md (a row)"],
     "look": ["src/project.ts (Look)", "src/engine/Short.tsx (LookLayer / lookFilter)", "scripts/plan_to_project.py (--look, --look-fx)", "assets/hyperframes-template/kit.js", "references/image-processing.md"],
     "camera-ease": ["src/project.ts (CameraEase)", "src/engine/camera.ts", "references/camera-moves.md"],

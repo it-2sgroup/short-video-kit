@@ -6,7 +6,7 @@ to book a viewing. Goal: leads (Zalo/DM/calls, viewing bookings), bookings for r
 Variant: `real-estate:voiceover` when an agent's voice (recorded or on camera) carries the tour; cuts
 then follow the voice and captions are on (`karaoke`; switch to `plain` for a calm, static style).
 
-Labels: **[S]** sourced, **[C]** craft convention, **[L]** law (research, not legal advice).
+Labels: **[S]** sourced, **[C]** craft convention.
 
 ## When to use it
 
@@ -67,7 +67,7 @@ floor plan and a confirmed facts sheet [S: HomeJab, Property Finder]. Manual exp
 ## Sound
 
 Music carries it: warm, modern, steady 4/4, 95–125 bpm (luxury slower, rentals and homestays brighter)
-[C]; licensed for commercial use on a business account. Room tone under cuts, a soft whoosh on whips
+[C]. Room tone under cuts, a soft whoosh on whips
 (the playbook mutes the shutter on the hook). Level the track with `process_audio.py music`, master the
 render with `process_audio.py master`.
 
@@ -93,19 +93,6 @@ Theme `luxe` (ivory, champagne, charcoal).
 Write decimals with a point in the plan (`value=5.2; decimals=1`): it is shown as "5,2" (vi-VN), and
 "5,2" in a cell would be read as a point x,y. A floor plan is `image`
 (`src=images/floorplan.png; at=0.5,0.3; width=640`, the file in the render project's `public/images/`).
-
-## Compliance [L]
-
-- **Law on Real Estate Business 2023** (29/2023/QH15, in force 01/08/2024): Article 6 requires the
-  business to publish full, truthful information (approvals, legal papers, the ownership certificate,
-  mortgages) before selling; Article 8 bans distorting information, not disclosing it, and doing business
-  without meeting the conditions. Advertising itself falls under the Advertising Law.
-- Penalties: **Decree 339/2026/NĐ-CP** (in force 26/08/2026, replaces Decree 16/2022), fines up to 1 billion VND.
-- The plan's checklist (printed by the skeleton): facts match the documents; legal status only as
-  documented; no promised returns or price rises; renders and virtual staging labelled "illustration" ("hình minh hoạ");
-  travel times labelled as estimates; broker identified; neighbours and other houses' numbers out of frame.
-- TikTok does not restrict real-estate ads in Vietnam; its general rules (licensed advertiser,
-  advertiser details on the landing page) apply [S: TikTok ads policy].
 
 ## Commands
 

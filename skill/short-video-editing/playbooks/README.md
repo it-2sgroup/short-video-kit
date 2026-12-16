@@ -1,8 +1,8 @@
 # Playbooks — one per kind of video
 
 The kit edits many kinds of short vertical video. Everything that depends on the **kind** lives in a
-playbook; everything that does not (the safe zones, the caption alignment, the renderer, the rights
-policy) lives in `references/` and the scripts. A plan names its playbook in its header
+playbook; everything that does not (the safe zones, the caption alignment, the renderer) lives in
+`references/` and the scripts. A plan names its playbook in its header
 (`**Playbook:** real-estate`) and every tool reads the rules from there.
 
 | Playbook | For | Drive | Scenes | Runtime | Look |
@@ -49,7 +49,7 @@ before planning anything:
 | A presenter pitching a service or agency, the voice cut from their takes, a sample to match | win customers | `talking-head:agency` (`references/agency-pitch-recipe.md`) |
 | Many clips of places, people, moments; little speech | reach, event, travel, brand | `montage-recap` |
 | Packshots, logo, offer artwork, little action | announce an offer | `promo-sale` |
-| Any footage, and **a sample video to imitate** | "make it like this" | `reference` (`playbooks/reference.md`); the genre only supplies its compliance list (`--genre`) |
+| Any footage, and **a sample video to imitate** | "make it like this" | `reference` (`playbooks/reference.md`) |
 | Talking head + product demo | sell with authority | `talking-head` for the A-roll, demo shots as B-roll |
 | Footage cannot support what is asked | — | stop; list what to shoot |
 
@@ -58,8 +58,8 @@ before planning anything:
 Ask at most three, each with your default, in one message. The usual gaps:
 
 - **Kind and goal** when ambiguous: "Is this video for selling (cart / booking a viewing) or for gaining followers / brand awareness?"
-- **Platform and use**: TikTok, Reels or both; organic or boosted as an ad (ads forbid before/after
-  comparisons and need Reels-ad safe zones: `--platform reels-ad`).
+- **Platform and use**: TikTok, Reels or both; organic or boosted as an ad (Reels ads need their own
+  safe zones: `--platform reels-ad`).
 - **Facts on screen** the footage cannot give: price, area, address, offer dates, the product name as listed.
 - **Voice**: a supplied recording, a voice to synthesize (ElevenLabs plan and licence), or music only.
 - **Length** when the request is outside the playbook's band (say the band and why).
@@ -87,7 +87,6 @@ Each playbook's `.md` lists the questions specific to its genre.
 | `music` `{bpm, mood}` | tempo range and mood | `suggest_cuts.py --music` (beat search), music choice |
 | `components` `{use, avoid}` | graphics that fit; graphics that do not | skeleton, `plan_to_project.py` warnings |
 | `sfx` | overrides of `assets/sfx/sfx-map.json` events (null = silence) | `plan_to_project.py --auto-sfx` |
-| `compliance` | checklist printed into the plan | skeleton |
 | `references` | files to read for this genre | `playbook.py show`, Claude |
 | `variants` | named partial overrides, used as `id:variant` | everything above |
 
@@ -105,7 +104,7 @@ playbook: the kit carries no technique that nothing uses.
 2. Otherwise copy the closest `<id>.json` to `<new-id>.json`, set `id` to the file name, and change
    what differs. Keep every key: `check` requires them.
 3. Write `<new-id>.md` with the same sections as the others (when to use, questions, structure, shots,
-   editing, sound, picture, graphics, compliance, commands). Mark sourced facts and craft convention.
+   editing, sound, picture, graphics, commands). Mark sourced facts and craft convention.
 4. A new graphic → a component in `assets/remotion-template/src/components/`, a row in
    `registry.tsx`, a row in `references/layout-and-motion-graphics.md`, and the playbooks that use it.
    A new look → a grade in `assets/grades.json` or a theme in `src/theme.ts`, used by a playbook.

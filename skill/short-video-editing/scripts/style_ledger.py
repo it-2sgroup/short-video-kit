@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A memory of the style of the videos already made, so the next one is not the same video again.
 
-`footage_overlap_checker.py` keeps one source range out of two videos; this keeps one STYLE out of two. Every plan has a fingerprint: the
+Every plan has a fingerprint: the
 transitions, camera moves, speed treatments, text effects, fonts, colours, rhythm, grade and signature move it uses. The ledger (a JSON file that lives
 with your work, outside this repo) stores the fingerprints of finished videos; a new plan is compared with the last ones and warned when it
 repeats them. `directions.py` uses the same comparison to push its candidates away from what was just made.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compile an edit plan (markdown) into the project.json rendered by assets/remotion-template.
 
-The plan stays the single source of truth: pacing_checker.py and footage_overlap_checker.py read
+The plan stays the single source of truth: pacing_checker.py and plan_scenes.py read
 the same tables. Nothing about a video is typed into code. What depends on the kind of video (default
 caption style, the auto-camera pattern, sound-design overrides, graphics to avoid) comes from the plan's
 playbook (`**Playbook:**` line, or --playbook).
@@ -83,7 +83,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import playbook as playbooks  # noqa: E402
-from footage_overlap_checker import parse_speed  # noqa: E402
+from speed_curves import parse_speed  # noqa: E402
 import layout_check  # noqa: E402
 
 FPS = 30

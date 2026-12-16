@@ -39,15 +39,7 @@
     "avoid": ["compare"]
   },
   "sfx": {"sceneStart": {"HOOK>HOOK": null}},
-  "compliance": [
-    "Prices match the menu on the day of filming; promotions with their dates",
-    "No health or medical claims (\"chữa\" cure, \"giảm cân\" weight loss, \"tốt cho gan\" good for the liver) for food or drinks",
-    "Alcohol: no appeal to minors, no drinking-and-driving, follow the platform's alcohol rules",
-    "Paid or gifted visit disclosed (commercial-content toggle)",
-    "Staff and other diners: consent, or out of frame",
-    "Music licensed for commercial use (business account)"
-  ],
-  "references": ["references/claims-and-compliance.md", "references/cutting-and-pacing.md", "references/image-processing.md", "references/audio-and-music.md"],
+  "references": ["references/cutting-and-pacing.md", "references/image-processing.md", "references/audio-and-music.md"],
   "variants": {
     "review": {
       "about": "A reviewer talks: voice-driven, the reviewer's verdict carries the video.",

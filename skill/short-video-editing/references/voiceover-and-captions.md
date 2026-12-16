@@ -43,9 +43,6 @@ Hey everyone! Is anyone else like me?
 But this time... honestly, this bag really surprised me!
 ```
 
-Check every line against the rewrite table in `claims-and-compliance.md` §2 before synthesizing. Fixing
-a prohibited claim after the voiceover exists means paying for the synthesis twice.
-
 ---
 
 ## 2. Synthesize with ElevenLabs
@@ -162,8 +159,6 @@ When a creator or brand hands over a recording, skip step 2 and work like this:
    while listening to the sentences that look odd, and correct it by hand.
 4. **Save the corrected text as `script.txt`** (one sentence per line, UTF-8) and align again with
    `--script script.txt --words-out words.json`. Now the spelling is yours and the timing is Whisper's.
-5. **Scan the voice for claims** the on-screen text must not repeat (`claims-and-compliance.md` §2) and list
-   them for the user; a recorded line cannot be silently changed.
 
 Supplied voices are often fast (≈5 words/s): the aligner merges caption groups shorter than 0.45 s, and
 the plan compiler still reports a few that remain — that is the voice, not an error.

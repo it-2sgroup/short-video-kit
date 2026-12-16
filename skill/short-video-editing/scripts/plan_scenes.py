@@ -23,7 +23,7 @@ A span is a stretch of a clip where one kind of shot holds. Kinds are your own w
 `move` an optional camera hint. The camera cell comes from `move`, else the playbook's `camera.byKind`
 (a kind starting with that key), else the shot size. A scene with a Speed reads speed x length of footage.
 
-Prints the Scenes table and exits 1 if some scene cannot be filled. Check with footage_overlap_checker.py.
+Prints the Scenes table and exits 1 if some scene cannot be filled.
 """
 from __future__ import annotations
 
@@ -36,7 +36,36 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import playbook as playbooks  # noqa: E402
-from footage_overlap_checker import parse_plan, speed_factor  # noqa: E402
+from speed_curves import speed_factor  # noqa: E402
+
+
+def parse_plan(path: Path):
+    """The source ranges a plan's Scenes table reads: [In, In + (End - Start) x average speed] per scene with footage."""
+    rows, header = [], None
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.strip().startswith("|"):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        low = [c.lower() for c in cells]
+        if "start" in low and "end" in low and "source" in low and "in" in low:
+            header = {name: i for i, name in enumerate(low)}
+            continue
+        if header is None or set("".join(cells)) <= set("-: "):
+            continue
+        try:
+            n = cells[header.get("#", 0)]
+            start, end = float(cells[header["start"]]), float(cells[header["end"]])
+            src, in_t = cells[header["source"]], float(cells[header["in"]])
+        except (ValueError, KeyError, IndexError):
+            continue
+        if src in ("", "-", "–"):  # a graphics-only scene (a card or end card with no footage) uses no source
+            continue
+        try:
+            factor = speed_factor(cells[header["speed"]]) if "speed" in header and header["speed"] < len(cells) else 1.0
+        except ValueError as e:
+            sys.exit(f"{path}: scene {n}: {e}")
+        rows.append({"scene": n, "src": Path(src).stem.upper(), "a": in_t, "b": round(in_t + (end - start) * factor, 3)})
+    return rows
 
 
 def free_intervals(span, taken, gap):

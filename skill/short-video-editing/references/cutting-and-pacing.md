@@ -75,7 +75,7 @@ the drop's first downbeat [C, vendor guidance]. Cut 2–3 frames early if a cut 
 
 The Scenes table has a **Speed** column: blank (1x), a constant (`2x`, `0.5x`), or a ramp
 (`ramp 1>2.5>1`: speeds at evenly spaced points across the scene, eased between). The renderer reads
-the source at that speed; the source frame at the planned cut is still `In`; `footage_overlap_checker.py`
+the source at that speed; the source frame at the planned cut is still `In`; `plan_scenes.py`
 counts the footage a fast scene uses (a 3 s scene at 2x reads 6 s).
 
 | Shape | Curve | Use | Source |
@@ -99,7 +99,7 @@ counts the footage a fast scene uses (a 3 s scene at 2x reads 6 s).
   handles a speed of 0 (`advance()` stays constant; two stills 13 frames apart inside the hold were bit-identical) and `plan_to_project.py` does not call
   it stutter. Dress it on the same beat: `Transition: cut +flash`, a camera `keys` punch of 1.04-1.08, and, over a person, a Subject `outline` or
   `lift` window of the hold's frames (a 36-frame scene holds from about frame 12 to 24: `outline 12-24 @ mattes/CLIP_A`). Freeze on a sharp frame, and
-  never across a before/after reveal. The scene reads a third of its length in footage (`footage_overlap_checker.py` counts that).
+  never across a before/after reveal. The scene reads a third of its length in footage (`plan_scenes.py` counts that).
 - **Echo / trail** (`Transition: cut +echo`, or `echo` on a scene of project.json: `{copies: 1-3, delay: frames, decay: 0.5, frames: N}`): the same clip drawn again
   `k * delay` frames behind the live frame, each copy `decay ** k` as opaque, inside the camera framing. `+echo` = 2 copies, 3 frames apart, for the first 15
   frames after the cut (the last 6 fade out). It decodes the clip N+1 times: keep it to one scene per video, on fast movement (a spin, a whip, a pour);
@@ -123,10 +123,9 @@ its own (product-demo's RE-HOOK; real-estate's FEATURE; montage's PEAK).
 ## The one place you must not cut
 
 **Never hide a cut between the BEFORE and the AFTER of a demonstration** (stain, skin, renovation,
-cleaning, styling). A hidden cut across the reveal is exactly what makes a demo read as fake, and what
-TikTok's misleading-demonstration rules treat as a false impression (`claims-and-compliance.md` §3).
+cleaning, styling). A hidden cut across the reveal is exactly what makes a demo read as fake.
 Hold the take; when the process takes hours, same item, same framing, same grade, and the compression
-labelled on screen. The credible choice and the compliant choice are the same choice.
+labelled on screen.
 
 ---
 
@@ -138,4 +137,4 @@ labelled on screen. The credible choice and the compliant choice are the same ch
 - **A voice that runs long**: cut breaths and dead air first (15–20% routinely); then drop a point
   rather than stretching scenes past the playbook's maximum.
 - **Under the playbook's minimum runtime**: do not pad; add real content (a second item, another room).
-- **Not enough fresh footage for the batch**: stop and report the numbers (`policy.md` §4.1).
+- **Not enough fresh footage for the batch**: stop and report the numbers (`footage-ingest.md` §1b).

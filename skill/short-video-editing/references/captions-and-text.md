@@ -87,13 +87,12 @@ a channel — that is why **titles** say something else.
 
 Procedural facts (steps, timings, quantities, prices, areas) read faster than they are heard. Three
 kinds of text pull extra weight: **search keywords** (the problem, the dish, the neighbourhood);
-**time-compression labels** ("sped up ×8", "after 10 minutes"), required in spirit by the instant-effect
-rules; **evidence labels** ("Same camera angle", "illustration", "estimate").
+**time-compression labels** ("sped up ×8", "after 10 minutes"); **evidence labels** ("Same camera angle", "illustration", "estimate").
 
 ## Pointing at the cart (TikTok Shop only)
 
-Point at the **real** product bar (`cart`, aimed at (112, 1677)); never draw a fake cart or button
-(`claims-and-compliance.md` §1). Reels have no product bar: no arrow there.
+Point at the **real** product bar (`cart`, aimed at (112, 1677)); never draw a fake cart or button.
+Reels have no product bar: no arrow there.
 
 ## SRT for a human editor
 

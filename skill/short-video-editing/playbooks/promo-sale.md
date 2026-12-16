@@ -4,7 +4,7 @@ A short announcement where the type is the message: the offer in the first secon
 place shown, the terms clear, the deadline real, one call to action. The footage stays visible behind
 big type; every number matches the listing. Goal: clicks on the offer, store visits.
 
-Labels: **[S]** sourced, **[C]** craft convention, **[L]** law (research, not legal advice).
+Labels: **[S]** sourced, **[C]** craft convention.
 
 ## When to use it
 
@@ -51,13 +51,6 @@ brand's colours in a new theme (`references/typography.md` → Colour themes).
 `price` with `old` (struck through) and `decimals` when needed · `stat` (a percentage, days left) ·
 `checklist` for the terms · `sticker` (one) · `image` for the logo or packshot · `cart` or `pin`.
 Never a fake button or a fake cart: the arrow points at the real product bar.
-
-## Compliance [L]
-
-Every price, discount and date matches the listing or the store's terms; the old price was real; no
-false scarcity or invented countdown; conditions stated; logos and artwork owned or licensed;
-superlatives ("cheapest", "number 1") need documents (Advertising Law 2012 Art. 8; Circular 10/2013); ads labelled
-(Advertising Law 75/2025); commercial-content disclosure on.
 
 ## Commands
 

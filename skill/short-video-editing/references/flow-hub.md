@@ -24,7 +24,7 @@ The eight canonical stages (`--step`):
 2. `concept` — playbook choice, `concept.json`, creative directions (`directions.py`)
 3. `footage` — colour correction, stabilisation, 9:16 proxies (`prepare_footage.py`)
 4. `audio` — voiceover synthesis/cleanup, music levelling, Whisper word timings (`align_captions.py`)
-5. `plan` — writing and checking `edit-plan.md` (`pacing_checker.py`, `footage_overlap_checker.py`)
+5. `plan` — writing and checking `edit-plan.md` (`pacing_checker.py`)
 6. `compile` — compiling `project.json` and verifying the sync report (`plan_to_project.py`)
 7. `storyboard` — rendering settled scene cards & waiting for human review (`storyboard_overview.py` -> `--status waiting_approval`)
 8. `render` — Remotion / HyperFrames full video encode, loudness mastering (`finish_video.py` -> `--status done`)

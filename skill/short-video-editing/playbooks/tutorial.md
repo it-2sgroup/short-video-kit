@@ -69,11 +69,6 @@ playhead sweeping across it (`timelinePanel`). Each beat is 1.2-4 s and long eno
 and the timeline is a real screenshot of the real project. `references/transition-pack.md` measures 17 such techniques frame by frame and says how to build each one
 (`gridFlash`, `cropPop`, `cropNegative`, `flashWipe`, `blackFlicker`, `zoomFade`, `find_occluders.py`, `reverse_clip.py`, recipes for the rest) and describes the layout.
 
-## Compliance
-
-Sped-up waits labelled; safety steps shown (heat, electricity, chemicals, knives); quantities and times
-as actually done ("5 minutes" only if it takes 5 minutes); products named honestly, paid placement disclosed.
-
 ## Commands
 
 ```bash

@@ -20,7 +20,7 @@ directions and fails when a technique has no card, doc or test, or a card descri
 | `subject-fx` | An effect shaped by a person matte (flash, outline, glow, spotlight, colour pop, text behind) | `src/engine/Subject.tsx` + `project.ts` |
 | `title-style`, `caption-style`, `caption-highlight` | How text is drawn or how the spoken word is marked | `Title.tsx`, `Captions.tsx` |
 | `camera-move`, `camera-ease`, `camera-option` | Virtual camera moves, their easing, and options on top (roll, focus, pan, shake) | `src/engine/camera.ts` |
-| `speed-curve` | A named speed curve for a scene (`montage`, `hero`, `ramp`...) | `footage_overlap_checker.py` (`SPEED_PRESETS`) |
+| `speed-curve` | A named speed curve for a scene (`montage`, `hero`, `ramp`...) | `speed_curves.py` (`SPEED_PRESETS`) |
 | `grade` | A colour look baked into the footage proxies by ffmpeg | `assets/grades.json` |
 | `look` | A finish over the whole picture (vignette, grain, colour push) | `src/engine/Short.tsx` + `project.ts` |
 | `theme` | A palette for the template's graphics | `src/theme.ts` |

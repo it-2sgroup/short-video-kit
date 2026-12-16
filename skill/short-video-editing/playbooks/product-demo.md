@@ -6,7 +6,7 @@ look are this playbook's house style (3–4 s scenes, soft transitions, no text 
 default for this genre, not a rule for every genre.
 
 Variants: `product-demo:unboxing` (first impression), `product-demo:listicle` (top N of the shop's
-own products; never against competitors).
+own products).
 
 ## When to use it
 
@@ -19,9 +19,7 @@ own products; never against competitors).
 ## Questions to ask when the brief does not say
 
 1. The product's name exactly as listed, its price and the product-card URL (on-screen prices must match).
-2. Will the video be **boosted as an ad**? TikTok ads forbid before/after comparisons: plan a version
-   without the `compare` card and the BEFORE/AFTER labels (`references/before-after.md`).
-3. How many videos must this footage feed (batch capacity, `references/policy.md` §4.1)?
+2. How many videos must this footage feed (batch capacity, `references/footage-ingest.md` §1b)?
 
 ## Structure (30–40 s; `playbook.py skeleton product-demo --duration 36`)
 
@@ -69,8 +67,7 @@ the item lifted to camera. Shot-library kinds this playbook's camera knows: `STA
 
 Voice first (supplied or ElevenLabs), cleaned and levelled with `process_audio.py voice`; a light bed
 (90–120 bpm) far under it; sounds from `sfx-map.json` (shutter on the HOOK BEFORE→AFTER, silence across
-the REVEAL). Music from TikTok's Commercial Music Library, or none (74% of compliant affiliate videos
-use original audio only).
+the REVEAL). A light bed or none (74% of the measured affiliate videos use original audio only).
 
 ## Picture
 
@@ -88,34 +85,23 @@ for fine detail · one `sticker`. No text in boxes on demos.
 ## Hooks (`references/hook-library.md` for the ranking)
 
 Order of preference: a visible transformation → genuine social proof → a specific pain point →
-a product reveal with an open loop. Examples written for a cleaning-type demo, checked against the claim
-rules (swap in your own item):
+a product reveal with an open loop. Examples written for a cleaning-type demo (swap in your own item):
 
 - **Result first.** Locked shot, the finished result; a hand moves in to show the BEFORE.
   Text "This was 10 minutes ago" · VO "I thought I'd have to throw this spot away…"
 - **Split half.** Half of the item treated, half not. Text "Left half done, right half not yet" · VO
   "Same item, same spot, okay?" Self-evidencing: removes the "they swapped the item" doubt.
-- **Social proof (the one permitted superlative: own sales).** "Best seller in my shop this month" ·
+- **Social proof.** "Best seller in my shop this month" ·
   "But I still had to try it myself before I dared to say so."
 - **Specific pain.** "Bought this last month" · "Once one breaks, that's it."
 - **Problem made on camera (anti-fake).** A mark made on purpose on a clean item. "Ruined on purpose for the test".
 
-## Compliance
-
-The checklist is printed into the plan by the skeleton. Detail and the rewrite table
-("Diệt khuẩn 99.9%" ("kills 99.9% of bacteria") → "Làm sạch bụi bẩn bám trên vải" ("cleans dirt clinging to fabric"), "Không sạch hoàn tiền" ("not clean, money back") → remove) are in
-`references/claims-and-compliance.md` §2. Claim forms that circulate in this category and must not
-be reused: money-back lines ("Không hiệu quả anh gửi tiền lại liền", "if it doesn't work I'll send your money back right away"), guarantee lines ("Hổng sạch hổng lấy tiền", "no clean, no payment"),
-instant or total-result lines ("sạch tinh như mới", "spotless like new"; "tẩy sạch mọi vết bẩn cứng đầu", "removes every stubborn stain"). Claims inside a **supplied** voice cannot be edited out silently:
-flag them to the user and keep the on-screen text clear of them.
-
 ## Variant notes
 
 - **unboxing**: the opening in one take (packaging cannot be resealed convincingly); music low or off
-  during the reveal so the packaging sound carries it; a "What's in the box" `checklist`; the creator
-  must have actually used the product (Advertising Law 75/2025, Art. 15a).
+  during the reveal so the packaging sound carries it; a "What's in the box" `checklist`.
 - **listicle**: one item per beat, each shot the same way so the comparison is fair; `ranking` for
-  the order; "Top 1", "the best" need documents; never name a competitor.
+  the order.
 
 ## Commands
 

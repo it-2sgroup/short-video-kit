@@ -5,6 +5,22 @@ Versions follow [Semantic Versioning](https://semver.org/): the number lives in 
 MAJOR: a plan, `project.json` or script interface changes in a way that breaks existing plans. MINOR: a new playbook,
 technique, script or option. PATCH: a fix or a documentation change. Releasing: see "Releasing a version" in `README.md`.
 
+## [1.11.0] - 2026-12-16
+
+### Removed
+- The policy layer: `references/policy.md` (footage rights, Douyin, reuse and duplicate content, posting limits) and
+  `references/claims-and-compliance.md` (advertising law, banned claims, ad-policy rules), with every pointer to them in `CLAUDE.md`,
+  `README.md`, `docs/`, `SKILL.md` (rules 5 and 6; the rules are now 1-9), the playbooks and the references.
+- The `compliance` checklist: the key in every playbook (and `playbook.py check`), the "Compliance check" section printed by
+  `playbook.py skeleton`, in `assets/edit-plan-template.md`, and the "Compliance" sections of the playbook guides; `reference_to_plan.py --genre`.
+- `scripts/footage_overlap_checker.py` and its steps in the workflow; the evals `rejects-banned-claims` and the compliance grader of
+  `routes-real-estate-tour`.
+
+### Changed
+- The Speed cell helpers (`SPEED_PRESETS`, `parse_speed`, `speed_factor`) live in `scripts/speed_curves.py`; `plan_scenes.py` reads the source
+  ranges of the plans given with `--used` itself. Selftest group 7 tests `speed_curves.py`; group 7b checks with its own helper that
+  `plan_scenes.py` reuses no range.
+
 ## [1.10.0] - 2026-12-04
 
 ### Added

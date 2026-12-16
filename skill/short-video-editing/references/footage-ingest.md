@@ -49,8 +49,7 @@ the same apartment for a sale video and a rental video). Treat it as a budget:
    scenes needs ~42 s, a 40 s property tour with two `ramp 1>2>1` scenes a little more, a jump-cut
    talking head only its own take. Total usable seconds ÷ that is the most videos the footage carries
    without reuse (e.g. 587 s of product footage → about 14). If the demand is larger, **stop and report the
-   shortfall** (`policy.md` §4.1 has the table for 200–300 videos); reshuffling clips into "new"
-   videos is the repetitive-content pattern TikTok Shop and Instagram penalise.
+   shortfall**.
 2. **Catalogue by kind of moment, not by file.** Kinds are words for what the shot shows, and each
    playbook's camera knows its own (`camera-moves.md`): product-demo `STAIN`, `POUR`, `SOAK`, `LIFT`,
    `PRODUCT`; real-estate `EXTERIOR`, `ROOM`, `WALK`, `DETAIL`, `VIEW`; food `MACRO`, `POUR`, `TABLE`,
@@ -62,18 +61,9 @@ the same apartment for a sale video and a rental video). Treat it as a budget:
 4. **Never reuse inside a video.** Two scenes from overlapping ranges of one clip read as a repeat even
    with different crops. Keep at least 0.5s between used ranges of the same clip (transitions borrow
    ~0.2s of handle on each side).
-5. **Keep a ledger.** Each plan's scene table already carries Source and In, so the plans are the
-   ledger. Run:
-
-   ```bash
-   python scripts/footage_overlap_checker.py plans/v7.md plans/v4.md --clips /path/to/clips
-   ```
-
-   It fails on any overlap within or between plans and prints the free ranges left per clip. Plan
-   the next video from that list. Run it every time a plan changes. It reads only the Scenes
-   tables, so keep every plan file (a `project.json` cannot rebuild one) and name them all; it does
-   not see clips pulled in by `thumbs` or `magnifier` overlays, so draw those from ranges the same
-   video already shows.
+5. **Keep every plan.** Each plan's Scenes table carries Source and In, so the plans record what each
+   video used, and `plan_scenes.py --used` reads them (a `project.json` cannot rebuild a plan). Clips pulled
+   in by `thumbs` or `magnifier` overlays are not counted, so draw those from ranges the same video already shows.
    **Let the tools do the allocation.** Write a *shot library* (`assets/shot-library.example.json`): one
    span per stretch of a clip where one kind of shot holds (`kind`; `focus`: where the action is, 0–1;
    `size`: wide / medium / close; optional `move`: a camera cell). Then per video:
@@ -116,7 +106,7 @@ a scene at timeline 10.0–12.2s might be sourced from clip_03 at 12.4–14.6s.
 While logging, note specifically:
 - **Where the transformation is visible.** That decides the hook (see `hook-library.md`).
 - **Whether any before/after pair shares framing and lighting.** If the "after" is brighter or
-  reframed, that pair cannot be cut together — see `claims-and-compliance.md` §3. Reshoot the after at
+  reframed, that pair cannot be cut together. Reshoot the after at
   the original time of day rather than colour-matching in post.
 - **Any unusable stretch**: blown highlights, the creator talking off-script, a competitor's
   product in frame, a visible brand that is not the advertised one.

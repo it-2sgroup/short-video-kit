@@ -38,11 +38,5 @@
     "avoid": ["checklist", "step", "cart"]
   },
   "sfx": {"transition": {"cut": null, "whip": "whip"}, "sceneStart": {"HOOK>HOOK": null}},
-  "compliance": [
-    "People recognisable in a commercial video agreed to it (staff, guests); children only with a guardian's consent",
-    "Event numbers on screen are real",
-    "Music licensed for commercial use; no chart track on a business account",
-    "Other brands' logos and artworks not featured without permission"
-  ],
   "references": ["references/cutting-and-pacing.md", "references/audio-and-music.md", "references/image-processing.md"]
 }

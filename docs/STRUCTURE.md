@@ -8,8 +8,8 @@ make a video match its sound, flow smoothly and not repeat footage**. The step-b
 
 A toolkit for making short vertical videos (TikTok, TikTok Shop, Reels, Shorts; 10–90 seconds) **of many genres**: product
 reviews, real estate, food, talking to camera, tutorials, fashion/beauty, event/travel montages, sale
-promos. Everything that depends on the genre lives in a **playbook**; the shared parts (safe zones, caption placement, rendering, the copyright
-policy) live in `references/` and `scripts/`. A video is described **once** by an *edit plan* (Markdown with
+promos. Everything that depends on the genre lives in a **playbook**; the shared parts (safe zones, caption placement, rendering) live in
+`references/` and `scripts/`. A video is described **once** by an *edit plan* (Markdown with
 two tables, with `**Playbook:**` at the top), passes the checking gates and is rendered by **one** Remotion composition.
 
 ```
@@ -21,7 +21,7 @@ rough-cut plan (/timeline) ─► rough_cut capcut ─► capcut_draft ─► Ca
 voice ─► trim_voice (cut sentences / jump cut) ─► process_audio voice ─► align_captions ─► captions.srt + words.json
 music ─► process_audio music ─► suggest_cuts --music (beats)          voice ─► suggest_cuts (pauses)
             ─► playbook.py skeleton ─► plan_scenes ─► edit-plan.md (Scenes + Overlays)
-            ─► pacing_checker + footage_overlap_checker (the playbook's checking gates)
+            ─► pacing_checker (the playbook's checking gate)
             ─► plan_to_project ─► project.json + sync report ─► Remotion ─► process_audio master ─► contact_sheet
 ```
 
@@ -82,7 +82,7 @@ short-video-kit/
 
 | File | Used in |
 |---|---|
-| `example-edit-plan.md` | A sample `product-demo` plan with 11 scenes + 11 graphic layers; the selftest uses it to try `pacing_checker`, `plan_to_project`, `footage_overlap_checker`. |
+| `example-edit-plan.md` | A sample `product-demo` plan with 11 scenes + 11 graphic layers; the selftest uses it to try `pacing_checker`, `plan_to_project`. |
 | `example-real-estate-plan.md` | A sample `real-estate` plan (cut on music, speed ramp, 0.5x, `specs`/`pin`/`label`/`stat`/`chart`/`image`/`price`); the selftest uses it to try the per-playbook rules and to compile the new features. |
 | `line_00.mp3` + `line_00.txt` | One line of voice and its exact words; the selftest uses it to try `align_captions` (checks that the spelling "túi xách" (handbag) is kept). |
 
@@ -91,8 +91,8 @@ short-video-kit/
 ### 6.1 `SKILL.md`
 
 The entry point that Claude loads. It holds 9 **general rules** for every video (analyse before planning; a hook within 3 seconds;
-pacing as the playbook says; timestamps; check claims; footage that is yours/licensed, not reused, not reshuffled; graphics
-respect the frame; no faking before/after; say clearly what was not checked), the decisions that belong to humans, the
+pacing as the playbook says; timestamps; graphics respect the frame; no faking before/after; say clearly what was not checked;
+the storyboard approval before a render; live progress on the Workflow Hub), the decisions that belong to humans, the
 9-step workflow, the document index table and the "honesty about evidence" section.
 
 `VERSION` (beside it): the kit's version, three numbers, installed and packaged with the skill; the history is `CHANGELOG.md` at the root.
@@ -102,8 +102,8 @@ respect the frame; no faking before/after; say clearly what was not checked), th
 | File | Content |
 |---|---|
 | `README.md` | The table of 9 playbooks; how to choose (a table "what the footage shows + what the user wants → playbook"; at most 3 questions); the meaning of each JSON key and which script reads it; how to add a genre or a client's "house style" (a variant). |
-| `<id>.json` | Machine-read rules: duration, hook, scene length, `drive` (voice/music), beat structure, transitions, camera, caption style, theme, grade, correction style (`shared`/`per-clip`), music tempo (bpm), graphics to use/avoid, sound-effect overrides, the compliance checklist, documents to read, variants. |
-| `<id>.md` | The genre's craft: when to use it, questions to clarify, structure, shots needed, editing, sound, colour, graphics, hook, compliance (Vietnamese law), commands to run. |
+| `<id>.json` | Machine-read rules: duration, hook, scene length, `drive` (voice/music), beat structure, transitions, camera, caption style, theme, grade, correction style (`shared`/`per-clip`), music tempo (bpm), graphics to use/avoid, sound-effect overrides, documents to read, variants. |
+| `<id>.md` | The genre's craft: when to use it, questions to clarify, structure, shots needed, editing, sound, colour, graphics, hook, commands to run. |
 
 The nine playbooks: `product-demo` (+`unboxing`, `listicle`), `real-estate` (+`voiceover`), `food-fnb` (+`review`),
 `talking-head` (+`testimonial`), `tutorial`, `fashion-beauty`, `montage-recap`, `promo-sale`, and `reference` (not a genre: the neutral playbook of "make it like this sample", whose numbers come from the sample's `report.json`; `reference_to_plan.py`, `pacing_checker.py --reference`).
@@ -112,8 +112,6 @@ The nine playbooks: `product-demo` (+`unboxing`, `listicle`), `real-estate` (+`v
 
 | File | When to read |
 |---|---|
-| `policy.md` | **Before planning a batch of videos or using scenes that are not your own:** non-original content, repetition, copyright infringement; how many videos the footage at hand can make; the conclusion on Douyin crawling; the legitimate way to get large volume. |
-| `claims-and-compliance.md` | Writing wording/text with an advertising character: general rules (Advertising Law 75/2025, the word "nhất" (the superlative "-est"), comparing competitors, matching prices), by sector (household goods + a table of replacement sentences, real estate: the 2023 Real Estate Business Law & Decree 339/2026, food/dietary supplements, cosmetics, finance, promotions), before/after rules. |
 | `platforms.md` | TikTok vs Reels vs Shorts: formats, safe zones (TikTok measured in practice + Meta's Reels ad zone), ranking signals the platforms published, music per platform, TikTok Shop specifics, the posting checklist. |
 | `hook-library.md` | The 3-channel hook structure, a ranking of hook types, hooks per playbook. |
 | `cutting-and-pacing.md` | Pacing per playbook, the kinds of cut (J/L, match, jump, smash…), cutting on voice or on beat, speed-up/slow motion/speed ramp, re-hook, where not to cut. |
@@ -175,7 +173,7 @@ venv); the rest only need Python 3 and ffmpeg (a build with all the filters: `do
 | `storyboard_overview.py` | Pre-render panoramic Overview Storyboard & detailed scene-by-scene review document: picks the settled keyframe moment for every scene (and splits sequential overlays inside one scene into `03a`/`03b` so no animation is hidden), renders 9:16 stills via `stills.mjs` (or ffmpeg proxy fallback with `--no-remotion`), and writes the dark-grid panoramic board (`.jpg`/`.png` + interactive `.html`) plus a detailed scene-by-scene Markdown storyboard (`.md` + `.json`) for mandatory human approval before full video rendering. | `project.json` (+ `edit-plan.md`) → `overview.jpg`, `.md`, `.html`, `.json` |
 | `mix_report.py` | Measurements for a finished video: size, fps, colour range (flags an error if full-range), duration against the project, LUFS/peak, loudness per 10 s, the voice level and the level in the pauses, whether the music is really in the file (`--nomusic`), the number of effect sounds. Measures only, does not listen. | mp4/wav → report, exit code 1 on error |
 | `layout_check.py` | Where the text of a `project.json` sits: text against text, the captions (and their hide bands), the speaker's head (`face`), TikTok's right rail and the frame edge. A `textbox` has an exact rectangle, `phrase` (with `y`) and `pill` are estimated. Advisory (`--strict` exits 1); `plan_to_project.py` runs it after every build. | `project.json` → warnings |
-| `reference_to_plan.py` | Writes a draft `edit-plan.md` from a sample video's `report.json` (`analyze_reference.py`): one scene per shot (scaled to the new runtime, snapped onto the voice's pauses), the transition into each shot (family, direction, frames), the camera of each shot (push/pull/pan/hold, eased keys, shake), one Overlays row per text event that is not a caption (time, height, ink colour, entry effect; the words come from `--texts` or the spoken words, never from the sample's OCR), a Caption bands row for a caption track, `--genre` for a compliance checklist. Footage cells stay `[CLIP]`/`[s]`; everything uncertain is a note. A draft to be adjusted by hand. | `report.json` → `edit-plan.md` |
+| `reference_to_plan.py` | Writes a draft `edit-plan.md` from a sample video's `report.json` (`analyze_reference.py`): one scene per shot (scaled to the new runtime, snapped onto the voice's pauses), the transition into each shot (family, direction, frames), the camera of each shot (push/pull/pan/hold, eased keys, shake), one Overlays row per text event that is not a caption (time, height, ink colour, entry effect; the words come from `--texts` or the spoken words, never from the sample's OCR), a Caption bands row for a caption track. Footage cells stay `[CLIP]`/`[s]`; everything uncertain is a note. A draft to be adjusted by hand. | `report.json` → `edit-plan.md` |
 | `concept.py` | The idea of a video as a document (`concept.json`): `example`, `check` (valid? and a plan against it: one `[signature]`, the `[motif]` count, restraint, the energy curve, monotony), `lock` (a chosen direction's vocabulary becomes the restraint). | `concept.json` (+ plan) → report |
 | `directions.py` | Three different directions for one plan: rewrites the transitions, camera, type, colour and rhythm cells from `style-axes.json`, narrowed by the concept's restraint, pulled toward its feeling, pushed away from the style ledger, with the concept's signature move and motif written in; `compare.md` shows how they differ (`--keep`, `--retime`, `--stills`). Same `--seed`, same plans. | plan + `concept.json` → `dirs/A,B,C/edit-plan.md` + `compare.md` |
 | `style_ledger.py` | A memory of the style of finished videos: the fingerprint of a plan (transitions, camera, speed, text effects, fonts, colours, rhythm, grade, signature), `add`, `check` (a repeat above 0.55 of the last eight), `show`. Lives with the work, outside the repo. | plan → `style-ledger.json` |
@@ -201,7 +199,7 @@ venv); the rest only need Python 3 and ffmpeg (a build with all the filters: `do
 | `suggest_cuts.py` | Suggests cut points: on the pauses of `words.json`, or on the beats of the music (`--music`: spectral flux + tempogram + dynamic-programming beat tracking, favouring the start of a bar; `--beats-out`; needs numpy so it runs itself in the venv), or both (cut on the voice then pull to a beat within 4 frames); scene/hook length comes from the playbook (dynamic programming). | `words.json`/music → table/`cuts.json` |
 | `plan_scenes.py` | Fills Source/In from the **shot library** so that no range is used twice (counting sped-up scenes too), keeps the skeleton's Type/Speed/Transition (`--plan`), picks Camera from the span's `move` → the playbook's `camera.byKind` → shot size; exits 1 when the footage runs out. | `library.json` + skeleton/`cuts.json` → Scenes table |
 | `pacing_checker.py` | The gate that checks **the playbook's** pacing rules recorded in the plan (hook, scene length, continuity, total duration). Exits 1 on a violation. With `--reference report.json` the numbers are the sample's own (shortest and longest shot, its opening, its runtime) and the rhythm rules are warnings; gaps, overlaps and an empty first frame stay errors. | `edit-plan.md` → report |
-| `footage_overlap_checker.py` | Turns each scene into a source range `[In, In + length × speed]` and reports overlaps/near-touching ranges within and across plans; `--clips` lists the free ranges. | the `edit-plan.md` files → report |
+| `speed_curves.py` | Reads the Speed cell of a plan (`2x`, `0.5x`, `ramp 1>2.5>1`, the named curves `montage`, `hero`, `bullet`, `flash-in`, `flash-out`, `freeze-hit`) and the average speed of a scene (the footage it reads); imported by `plan_to_project.py`, `plan_scenes.py` and `technique.py`. | Speed cell → speed / ramp |
 | `plan_to_project.py` | Compiles the plan into `project.json` (including Speed/ramp); caption style, automatic camera (`--auto-camera`, keeps a moving clip still per `--analysis`), SFX overrides taken from the playbook; `--platform reels-ad`; prints the **sync report** (cuts mid-word, text next to a cut, UI zones, components the playbook avoids, slow motion that will stutter, missing files). | `edit-plan.md` + SRT + words → `project.json` |
 | `plan_text.py` | Semantic text choreographer and gallery builder: routes timed spoken words (`words.json` or `.srt`) onto diverse typography lockups (`dropCap`, `slotSeq`, `contrastPair`, `prefixSwap`, `kickerBar`, `dualSplit`, `tripleStack`, `laurelCrest`, `stickyNote`, `cashRain`, `propText`, `phrase`, `pill`, `counter`) by clause intent without repeating neighbours, nudging edges clear of scene cuts; `--inject` updates an `edit-plan.md`, `--gallery` writes a standalone Remotion showcase project. | `words.json`/`.srt` → Overlays table / gallery JSON |
 | `project_to_hyperframes.py` | **The second renderer**: turns the same `project.json` into a HyperFrames project (Apache-2.0, no seat fee): lays out scenes like `timeline.ts`, **bakes** scenes with `speed`/`ramp` into separate clips with ffmpeg, mixes voice + self-ducking music + SFX into `audio/mix.wav` (the same level and ducking as `audio.tsx`), hard-links the proxies (no copy), writes `index.html`, `kit.js`, `kit.css`, `package.json` (pins `hyperframes@0.9.26`); `--look vignette=,grain=`; `--check`, `--render FILE --quality`; reports components not drawn (magnifier, thumbs, compare, ranking) and scenes where the source clip runs out first. | `project.json` → HyperFrames folder |
@@ -211,7 +209,7 @@ venv); the rest only need Python 3 and ffmpeg (a build with all the filters: `do
 
 | Path | Function |
 |---|---|
-| `edit-plan-template.md` | The edit plan template: the header (Playbook, Platform, Drive, Look…), the **Scenes** table (Start, End, Source, In, Type, Transition, Camera, Speed, Shot, Audio), the **Overlays** table (Start, End, Component, Zone, Tone, Content), the compliance checklist. |
+| `edit-plan-template.md` | The edit plan template: the header (Playbook, Platform, Drive, Look…), the **Scenes** table (Start, End, Source, In, Type, Transition, Camera, Speed, Shot, Audio), the **Overlays** table (Start, End, Component, Zone, Tone, Content). |
 | `grades.json` | 15 colour "looks": 5 for the playbooks (natural, bright-interior, warm-food, soft-skin, vivid) and 9 library ones (teal-orange, cinematic-fade, moody, pastel, vintage-film, mono, bleach-bypass, golden-hour, cold-blue); the ffmpeg filter string contains only colour filters that can be baked into the 3D LUT + `wbStrength`; `--grade-strength 0..1` blends the look with the corrected picture. |
 | `style-axes.json` | The creative vocabulary of `directions.py`: five axes (transitions, camera, type, colour, rhythm) whose options are built only from catalogue ids, each placed on energy, warmth, formality and grit; the feeling words (Vietnamese and English); the five signature moves. Selftest checks every id against the catalogue. |
 | `techniques.json` | **The technique catalogue**: one card per technique (transition, text effect, person-mask effect, grade, camera, speed, look, font, graphic, theme…): id, kind, how it looks, the syntax in the plan, renderer, documentation, test, source and licence. `technique.py check` keeps it matching the code. |
@@ -225,8 +223,8 @@ venv); the rest only need Python 3 and ffmpeg (a build with all the filters: `do
 
 ### 6.6 `evals/`: the skill's test cases
 
-Five cases: `full-edit-plan-from-brief` (a full product-review plan, recording the right playbook), `pushes-back-on-too-short`
-(pushes back on a 15-second video with figures), `rejects-banned-claims` (catches banned claims, proposes replacement sentences), `routes-real-estate-tour`
+Four cases: `full-edit-plan-from-brief` (a full product-review plan, recording the right playbook), `pushes-back-on-too-short`
+(pushes back on a 15-second video with figures), `routes-real-estate-tour`
 (recognises a property tour, uses the `real-estate` playbook, cuts on music, keeps the facts exact), `asks-when-ambiguous` (footage fits two
 genres: ask at most 3 questions with defaults, or choose and give the reason). Each case has `prompt.md`, `case.yaml`, `graders/`. The two new cases were
 run by hand once with a fresh agent (passed; results in `DECISIONS.md`); there is no automatic harness yet.
@@ -355,14 +353,14 @@ and where they sit in the toolkit: `references/capcut-techniques.md`.
    + half-beat evidence, dynamic-programming beat tracking, the start of a bar from the bass band; 88–95% of beats on onsets on real music); dynamic programming picks the cut points for every scene within the playbook's length.
    Talking head: automatic jump cut, every kept segment is a scene with a source time, so picture and sound always match.
 8. **Speed and speed ramp.** The Speed column (`2x`, `0.5x`, `ramp 1>2.5>1`); the source frame at the cut is always `In`; a ramp recomputes
-   the source frame frame by frame (checked: off by ≤ 3 frames on a clip with a clock); the footage-overlap check counts speed;
+   the source frame frame by frame (checked: off by ≤ 3 frames on a clip with a clock); `plan_scenes.py` counts the footage a sped-up scene reads;
    warns about slow-motion stutter when the proxy lacks fps.
 9. **Transitions centred on the cut point.** `begin = cut − T/2`, `finish = nextCut + T/2`, so the cut lands exactly where it was set.
 10. **A continuous virtual camera**, a perceptible scale ladder, no reset at cuts; a clip that already moves is kept still.
 11. **Graphics anchored to words** (`@"phrase"`), kept on long enough to read, off ≥ 3 frames before a cut.
 12. **Safe zones per platform.** TikTok (measured in practice) for the feed; Meta's Reels ad zone (`--platform reels-ad`);
     captions have their own strip; at most two information components at once.
-13. **Dividing the footage budget.** Source ranges `[In, In + length × speed]`, a 0.5-second margin, listing the free ranges.
+13. **Dividing the footage.** `plan_scenes.py` reads source ranges `[In, In + length × speed]` with a 0.5-second margin.
 14. **The sync report** and the **check by eye** (`contact_sheet.py`): where flaws such as white text sinking into a white shirt show up.
 15. **Sound effects by table**, with playbook overrides; only CC0 or self-made.
 16. **Keep the repo clean.** No spare files, no dead code, no video content in the template; keys, media, models and work

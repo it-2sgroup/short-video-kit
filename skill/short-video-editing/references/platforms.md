@@ -1,6 +1,6 @@
 # Platforms — TikTok, TikTok Shop, Instagram Reels (and YouTube Shorts)
 
-What each platform documents about format, safe zones, ranking and originality, and what that changes
+What each platform documents about format, safe zones and ranking, and what that changes
 in the edit. **[O]** official statement or help page, **[C]** craft convention, **[U]** unverified.
 Research of 2026-11-07; platforms change their pages often, so re-check a number before quoting it.
 
@@ -53,10 +53,6 @@ Check a real phone before a campaign: a private test post, or Remotion's safe-zo
   reshare, watching to the end, like, and visiting the audio page. Reels that are **watermarked**,
   low-resolution, muted, bordered, mostly text, or already posted are shown less.
 - **Mosseri** (Jan 2025) [O]: the top three signals are watch time, likes per reach and sends per reach.
-- **Originality** (Instagram, 30 Apr 2024; Meta, July 2025) [O]: reposts are replaced by the original
-  in recommendations; recommended content must carry no visible watermark; accounts that repeatedly
-  repost without meaningful changes lose reach. TikTok: reused content without creative edit, or with
-  another platform's watermark, is ineligible for the For You feed (`policy.md`).
 - **Trial Reels** (Dec 2024) [O]: a Reel can be shown to non-followers first; useful to test two hooks
   of the same edit without hurting the main account.
 
@@ -83,19 +79,10 @@ TikTok app at upload when wanted. Details and levels: `audio-and-music.md`.
 
 - Shoppable video minimum 8 s; shoppable videos ≥ 60 s are disqualified from Creator Rewards
   (commission still paid) [P-adjacent].
-- An original script per video (TikTok Shop creator policy): adapting one brief for many creators means
-  a different opening, specifics and framing for each.
 - The product bar and its cart tile are real UI: point at them, never draw a cart.
-- A removed shoppable video still counts toward posting-frequency limits; penalties escalate from a
-  warning to removal, points, suspension and deactivation; TikTok Shop Vietnam removes the product and
-  related content on detection (`claims-and-compliance.md`, `policy.md` §2.6).
 
 ## 6. Publishing checklist (every video)
 
 - [ ] Master passes `process_audio.py measure` (−14 ± 1 LUFS, TP ≤ −1 dBTP) and plays on a phone.
-- [ ] Commercial-content disclosure switched on (TikTok "Disclose commercial content"; Instagram
-      "Paid partnership" label) when anything of value changed hands; ads labelled (Advertising Law 75/2025, Luật Quảng cáo).
-- [ ] AI-generated or substantially AI-edited content labelled.
 - [ ] Music licensed for this platform and account type.
-- [ ] Reels ad? Rendered with `--platform reels-ad`, no cart arrow, no before/after comparison.
-- [ ] Posting limits of the market respected (`policy.md` §2.6).
+- [ ] Reels ad? Rendered with `--platform reels-ad`, no cart arrow.

@@ -180,11 +180,6 @@ What the winning captions actually do, from reading the top 25 by GMV:
 - Lead with a reaction, not a feature (*"Không tin được..."*, "Unbelievable...").
 - Carry 3–4 specific hashtags that name the use, not a hashtag wall.
 
-**Caution on one observed pattern.** A high-earning caption promised "no payment if it is not
-clean". This is a guaranteed-results / money-back claim. It performed well here, but see
-`claims-and-compliance.md` — guarantee claims are a documented moderation risk. **Do not copy it.**
-That it worked for one video is not a reason to put an account at risk.
-
 ---
 
 ## 6. Posting time

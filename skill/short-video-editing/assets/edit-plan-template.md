@@ -1,10 +1,10 @@
 # Edit Plan — [video name]
 
 > Start from the playbook: `python scripts/playbook.py skeleton <id> --cuts cuts.json --title "…" > edit-plan.md`
-> fills the header, the Scenes rows (Type, Transition, Speed, a hint per beat) and the compliance list.
+> fills the header, the Scenes rows (Type, Transition, Speed, a hint per beat).
 > Then: `pacing_checker.py edit-plan.md` · `plan_scenes.py --plan edit-plan.md …` ·
 > `plan_to_project.py edit-plan.md --out RENDER/v1.json --voice … --captions … --words … --auto-camera --auto-sfx`
-> Keep the column headers: the scripts find columns by name. Keep this file: it is the footage ledger.
+> Keep the column headers: the scripts find columns by name. Keep this file: it is the source of truth of the video.
 
 **Playbook:** [id or id:variant — product-demo, real-estate, food-fnb, talking-head, tutorial, fashion-beauty, montage-recap, promo-sale]  
 **Platform:** [tiktok, reels; organic or boosted as an ad]  
@@ -83,16 +83,6 @@ From the playbook's "Shots the footage needs". Leave space above and below the s
 | Setup | Shots needed | Notes |
 |-------|--------------|-------|
 | | | |
-
----
-
-## Compliance check
-
-The playbook's checklist (`playbook.py skeleton` prints it); details in `references/claims-and-compliance.md`.
-
-- [ ] …
-- [ ] Commercial-content disclosure at upload; music licensed for this platform and account
-- [ ] Graphics inside the safe zones; nothing over a face
 
 ---
 

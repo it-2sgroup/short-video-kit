@@ -34,11 +34,5 @@
     "avoid": []
   },
   "sfx": {},
-  "compliance": [
-    "The sample's logo, music, footage, typeface and customer work stay the sample's: take its rhythm and structure, not its assets",
-    "Every number, price and claim on screen comes from the user or the documents, never from the sample's text",
-    "A genre's own claim rules still apply to the words (pass --genre ID to reference_to_plan.py to copy that checklist)",
-    "Ask whether the video will be boosted as an ad: ad policies bar some formats the sample may use (before/after, absolute results)"
-  ],
   "references": ["references/reference-analysis.md", "references/capcut-techniques.md", "references/adding-techniques.md"]
 }

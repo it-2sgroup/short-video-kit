@@ -38,11 +38,5 @@
     "avoid": []
   },
   "sfx": {},
-  "compliance": [
-    "Sped-up waiting labelled (\"sped up ×4\", \"after 20 minutes\")",
-    "Safety steps shown (electricity, heat, chemicals, knives); no dangerous shortcuts",
-    "Quantities and times on screen match what was actually done",
-    "Products used are named honestly; paid placement disclosed"
-  ],
   "references": ["references/cutting-and-pacing.md", "references/layout-and-motion-graphics.md", "references/captions-and-text.md"]
 }

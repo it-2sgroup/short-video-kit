@@ -11,9 +11,7 @@ Tools in the `short-video-editing` skill (repo `skill/short-video-editing/`, ins
 `scripts/analyze_reference.py` (how to read every key: `references/reference-analysis.md`), the technique catalogue
 `scripts/technique.py search "<words>"`, and `references/capcut-techniques.md`. Run Python with `python -X utf8` on Windows.
 
-**Rights**: analyse only a file the user supplies. Never download someone else's video (TikTok, Douyin, YouTube) to analyse or to cut
-from (`references/policy.md`); a link only: ask the user for the file, or watch it in the browser without downloading. The analysis
-learns a structure; the sample's footage, music and typeface are never reused.
+**Input**: a file the user supplies; for a link only, ask the user for the file.
 
 ## Steps
 

@@ -127,7 +127,7 @@ duration[k] = finish[k] − begin[k]   startFrom = in·fps − T[k]/2   (pre-rol
 ```
 
 So each scene needs ~T/2 of spare footage before and after its planned range — the reason
-`footage_overlap_checker.py` keeps 0.5 s between used ranges. Transitions longer than half of the
+`plan_scenes.py` keeps 0.5 s between used ranges. Transitions longer than half of the
 shorter neighbour are clamped. Voice, music and SFX live outside the series so overlaps never move
 them.
 

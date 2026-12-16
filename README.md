@@ -29,8 +29,8 @@ pauses or music beats and check the plan; a data-driven Remotion template render
 
 Everything that depends on the **kind** of video lives in a playbook (`skill/short-video-editing/playbooks/`):
 runtime band, hook, scene lengths, whether cuts follow the voice or the music, the beat structure,
-transitions, camera moves, captions, colour theme and grade, sound-design overrides, recommended
-graphics and the compliance checklist. The scripts read the playbook named in the plan, so adding a
+transitions, camera moves, captions, colour theme and grade, sound-design overrides and recommended
+graphics. The scripts read the playbook named in the plan, so adding a
 genre is adding a JSON and a Markdown file, validated by `playbook.py check`.
 
 An edit is described once, as a Markdown **edit plan** (a Scenes table and an Overlays table), checked
@@ -68,8 +68,7 @@ music ─► process_audio ─► suggest_cuts --music ────────�
   copy; `burn_captions.py`), `/lamtieng` (clean and level a video's sound; `process_audio.py video`), `/suafootage` (correct raw clips
   keeping their shape, frame rate and sound; `prepare_footage.py --keep`), `/khopmau` (match clips' colour to a reference clip: a
   `.cube` LUT for CapCut and matched copies; `match_colour.py`), `/phantich` (take a reference video apart into a recipe).
-- **Rules enforced in code** per playbook: hook within 3 s, scene lengths, runtime (`pacing_checker.py`);
-  no footage reused across a batch, counting fast scenes (`footage_overlap_checker.py`).
+- **Rules enforced in code** per playbook: hook within 3 s, scene lengths, runtime (`pacing_checker.py`).
 - **Word-accurate Vietnamese captions**: timing from Whisper, spelling from the script; karaoke, pop
   (one bold line) and plain styles.
 - **Sync report**: cuts inside words, text on cuts, UI-zone collisions (TikTok and Reels ads),
@@ -80,9 +79,7 @@ music ─► process_audio ─► suggest_cuts --music ────────�
   stats, bar charts, images, prices, steps, checklists, before/after card, cart arrow at TikTok Shop's
   measured product bar).
 - **Sound design** from an editable table with per-genre overrides; CC0 and synthesized sounds only.
-- **Compliance and platform guidance**: claims by category (household, real estate, food, cosmetics,
-  finance; Vietnamese law researched to Nov 2026), TikTok vs Reels formats, safe zones, ranking
-  signals, originality policy (`references/`).
+- **Platform guidance**: TikTok vs Reels formats, safe zones, ranking signals (`references/`).
 - **ElevenLabs voiceover** with quota checks that refuse to spend credits the plan cannot cover.
 
 ## Requirements
@@ -178,7 +175,6 @@ python scripts/suggest_cuts.py --music ~/renders/batch/public/audio/music.wav --
 python scripts/playbook.py skeleton real-estate --cuts cuts.json --title "Villa Thao Dien" > edit-plan.md
 python scripts/plan_scenes.py --library library.json --plan edit-plan.md --kinds "VIEW,ROOM,..."
 python scripts/pacing_checker.py edit-plan.md
-python scripts/footage_overlap_checker.py plan-a.md plan-b.md --clips CLIPS
 
 # 5. Compile, review Overview Storyboard, render, master, look
 python scripts/plan_to_project.py edit-plan.md --out ~/renders/batch/v1.json --music audio/music.wav \
@@ -241,15 +237,14 @@ Nothing about the video that revealed a technique (client, footage, slogans) is 
     ├── SKILL.md                   Universal rules and workflow loaded by Claude
     ├── VERSION                    The kit's version (installed and packaged with the skill)
     ├── playbooks/                 One JSON (rules the scripts read) + one MD (craft) per genre; README = how to choose and add
-    ├── references/                Shared craft and policy: platforms, claims and compliance, content-rights policy
-    │                              (policy.md), hooks, cutting and pacing, transitions, camera, image processing,
+    ├── references/                Shared craft: platforms, hooks, cutting and pacing, transitions, camera, image processing,
     │                              typography, layout and motion graphics, captions, sync, footage ingest, voiceover,
     │                              audio and music, audio processing, sound design, before/after, campaign data, Remotion,
     │                              HyperFrames flow, CapCut techniques, adding techniques (how the kit grows), technique
     │                              backlog, transition pack, subject effects, reference analysis, editor, rough cut, CapCut timeline
     ├── scripts/                   doctor, playbook, inspect_footage, contact_sheet, prepare_footage, trim_voice, rough_cut, capcut_draft, burn_captions, match_colour, process_audio,
     │                              make_voiceover, make_sfx, make_music, match_voice_takes, align_captions, suggest_cuts, plan_scenes, pacing_checker,
-    │                              footage_overlap_checker, plan_to_project, plan_text, new_remotion_project, project_to_hyperframes,
+    │                              speed_curves, plan_to_project, plan_text, new_remotion_project, project_to_hyperframes,
     │                              analyze_reference (+ ref_measure), montage, storyboard_overview, mix_report, find_cutaways, find_occluders, reverse_clip, match_cut, skin_check, person_matte, object_cutout, agency_plan, reference_to_plan, layout_check, concept, directions, style_ledger, finish_video,
     │                              check_lipsync, technique (the technique catalogue), editor (browser timeline editor), flow_hub (live workflow & storyboard hub)
     ├── assets/

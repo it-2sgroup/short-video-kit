@@ -26,7 +26,7 @@ or need an internet connection: check the current app before promising one [C].
 | Multi-clip / multi-track timeline, layers | **K** | one clip per scene, overlays on their own timeline (`Overlays` table) |
 | Freeze frame | **D** | no `freeze` keyword. Closest: `Speed: ramp 1>0.15` slows the scene to almost a stop; a true freeze: `ffmpeg -ss T -i clip.mp4 -frames:v 1 still.png`, then a looping clip: `ffmpeg -loop 1 -i still.png -t 2 -r 30 -pix_fmt yuv420p still.mp4` into `public/clips` |
 | Reverse a clip | **S** | `ffmpeg -i in.mp4 -vf reverse -an out.mp4` on a proxy (it loads the whole clip in memory: only short clips, never a 4K original) |
-| Duplicate / loop a moment | **K** | the same Source range twice breaks the no-reuse rule (`footage_overlap_checker.py`); allowed only deliberately, inside one video, and said in the report |
+| Duplicate / loop a moment | **K** | the same Source and In in two scenes of the plan |
 
 ## 2. Speed and time
 
@@ -118,7 +118,7 @@ taste for glitches.
 | HSL, curves, selective colour | **D** | an ffmpeg `curves`/`selectivecolor` step in a `grades.json` look |
 | HDR to SDR | **S** | `prepare_footage.py` tone-maps (iPhone HDR → BT.709) |
 | Denoise, sharpen | **S** | only when dark or very noisy (texture fools the meter); a light unsharp at the end |
-| Relight, skin retouch, body reshape, AI enhance | — | not built, and a product's own result must not be retouched: a demonstration is never faked (`SKILL.md` rule 8) |
+| Relight, skin retouch, body reshape, AI enhance | — | not built, and a product's own result must not be retouched: a demonstration is never faked (`SKILL.md` rule 6) |
 
 ## 8. Text and captions
 
@@ -152,7 +152,7 @@ taste for glitches.
 
 | CapCut | Status | In the kit |
 |---|---|---|
-| Stickers, badges | **K** | `sticker` (rotated badge, one per video, no claims) |
+| Stickers, badges | **K** | `sticker` (rotated badge, one per video) |
 | Arrows, circles, underline | **K** | `highlight shape=circle|underline|arrow`; `cart` for the TikTok Shop bar |
 | Callout with a leader line | **K** | `callout label, target=x,y` (only on a still moment) |
 | Lower third, name tag | **K** | `lowerThird`, `label` |
@@ -201,9 +201,8 @@ None of these is measured to perform better: they are structure and taste. Spend
   the last scene a `pull` so the frame settles.
 - **Finish.** Optional `--look vignette=0.25,grain=0.04` on the whole video (HyperFrames), then
   `process_audio.py master`. If the picture reads dirty or flat on the contact sheet, remove it.
-- **What not to copy.** Over-fast cuts under the playbook's minimum, a glitch on every cut, chart-topping
-  music with no licence, a before/after with a hidden cut, a claim in a caption that the voice must not make
-  (`claims-and-compliance.md`).
+- **What not to copy.** Over-fast cuts under the playbook's minimum, a glitch on every cut, a before/after
+  with a hidden cut.
 
 ## 13. Adding a technique
 

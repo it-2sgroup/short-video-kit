@@ -14,7 +14,7 @@ Labels: **[S]** sourced, **[C]** craft convention.
 
 ## Questions to ask when the brief does not say
 
-1. The track (licensed for commercial use? its bpm if known) and how long the edit should run.
+1. The track (its bpm if known) and how long the edit should run.
 2. Place, date and brand to show; numbers of the event (only real ones).
 3. People recognisable on screen: did they agree (staff, guests, children with a guardian)?
 
@@ -49,8 +49,7 @@ motion and ramps need it) · aerials where legal [S: Filmora, Splice]. Kinds the
 ## Sound
 
 The track carries everything (`volumeDb 0` with no voice); keep a little ambient sound where it adds
-life (cheers, waves). Whip sounds on whips; cuts silent. Licensed music only; never a chart track on a
-business account.
+life (cheers, waves). Whip sounds on whips; cuts silent.
 
 ## Picture
 
@@ -61,11 +60,6 @@ matches; one consistent look across all cameras [C]. Theme `cool`.
 
 `title` (two to four words), `pin` (place and date), `stat` for real event numbers, `lowerThird` or
 `image` (logo) at the end. No checklists, steps or cart.
-
-## Compliance
-
-Consent of recognisable people in a commercial video; children only with a guardian's consent; real
-numbers; licensed music; other brands' logos and artworks not featured without permission.
 
 ## Commands
 

@@ -79,7 +79,7 @@ go. Put it on the shot list.
 | `checklist` | Ticks draw on, rows stagger 9f | `items=a / b / c, title` | 3–4 rows; lifts itself clear of the caption band |
 | `price` | Count-up (vi-VN format), pulse, struck-through old price | `value, unit, label, old, prefix, decimals` | Must match the listing exactly; decimals with a point in the plan (`value=5.2; decimals=1` shows "5,2") |
 | `cart` | Hand-drawn arrow that curves down onto the product bar's bag tile (theme `cartPoint`), draws on, then bobs; label above its start | `text` | Early CTA (~9–12 s) and close. The label sits right above the arrow; give a `zone` only to move it. Never add a second graphic in the bottom-left |
-| `sticker` | Rotated badge that pops and wobbles | `text, at, rotate` | One per video; no claims |
+| `sticker` | Rotated badge that pops and wobbles | `text, at, rotate` | One per video |
 | `progress` | Bar fills across its life | `label` | Time passing ("Wait 10 minutes · time shortened") |
 | `magnifier` | Lens showing a 2.2× crop of a clip | `clip, in, target, at, zoom, diameter` | Fine detail (texture, fine print); keep the camera still meanwhile |
 | `thumbs` | Strip of up to 3 framed stills with a caption under each (the three-photo header) | `cards=CLIP@sec:caption+@"word"~x,y,zoom / …` | Top zone; see "The three-photo header" below |

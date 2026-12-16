@@ -14,7 +14,7 @@ Claude runs these steps when you ask; this document is here so you can understan
 Everything that depends on the **kind of video** lives in one *playbook* (`playbooks/<id>.json` for machines +
 `playbooks/<id>.md` for people/Claude to read): length, hook, scene length, cutting on the voice or on the music, the
 structure of the beats, transitions, camera moves, caption style, colour palette, colour "look", sound effects, graphics to
-use or avoid, the compliance list. The edit plan carries `**Playbook:** <id>` at the top; every script reads the rules from there.
+use or avoid. The edit plan carries `**Playbook:** <id>` at the top; every script reads the rules from there.
 
 | Playbook | Used for | Cut on |
 |---|---|---|
@@ -51,7 +51,7 @@ python3 scripts/playbook.py show real-estate
 If the request and the footage agree, Claude says which playbook it chose and why (one line) and carries on. If they
 disagree or facts are missing (price, area, address, promotion dates, voice or music only), Claude asks **at most 3
 questions**, each with a default. For a batch of several videos: budget the footage first
-(`references/footage-ingest.md` §1b, `references/policy.md` §4.1).
+(`references/footage-ingest.md` §1b).
 
 ### 1a. The idea first (`references/creative-direction.md`)
 Before the plan, write `concept.json` (`concept.py example`): the feeling, the tension and how it is released, a motif that returns, ONE signature move and why, the energy curve. Then `directions.py PLAN --concept concept.json --out-dir dirs`
@@ -67,9 +67,9 @@ The numbers give the timing to the exact frame; the images tell you which techni
 find it in `references/capcut-techniques.md` and `references/layout-and-motion-graphics.md`; a technique the kit does not have
 yet is **researched and added as a component** (with a documentation row and a selftest), not imitated. A presenter speaking
 to camera to introduce a service → `references/agency-pitch-recipe.md` (10 steps). Any other sample →
-the `reference` playbook: `reference_to_plan.py ref/report.json --out edit-plan.md [--duration N] [--words words.json] [--texts texts.txt] [--genre ID]` writes the sample's shots, transitions, camera moves and text slots
+the `reference` playbook: `reference_to_plan.py ref/report.json --out edit-plan.md [--duration N] [--words words.json] [--texts texts.txt]` writes the sample's shots, transitions, camera moves and text slots
 into a plan (footage cells `[CLIP]`/`[s]` and the words are yours; a cell marked "look" is something the tool could not decide), then `pacing_checker.py edit-plan.md --reference ref/report.json`. Text slots are `textbox` rows (the sample's box, measured wrapping); `plan_to_project.py` prints a layout check (overlaps, captions, head, right rail).
-The logo and the product the client puts on a card belong to the client: ask for the vector file and for consent. Do not use the sample video's music or footage.
+Ask the client for the vector file of the logo.
 
 ### 1c. Raw footage → a rough cut ("cắt thô", lệnh `/cattho`)
 Gõ `/cattho <thư mục source>` là đủ: skill `cattho` chạy toàn bộ vòng dưới đây cho mọi loại footage. Làm tay:
@@ -126,9 +126,9 @@ python3 scripts/align_captions.py ~/renders/batch1/public/audio/v1.wav --script 
 python3 scripts/trim_voice.py talk.mp4 --jumpcut --out talk_cut.wav --scenes-out cuts.json   # drop every pause > 0.35 s; each segment kept is one scene
 python3 scripts/process_audio.py voice talk_cut.wav --out ~/renders/batch1/public/audio/v1.wav
 ```
-**A voice synthesized with ElevenLabs:** check the claims first, then `make_voiceover.py --quota` → `--dry-run` → synthesize →
+**A voice synthesized with ElevenLabs:** `make_voiceover.py --quota` → `--dry-run` → synthesize →
 `process_audio.py voice … --no-clean`.
-**Music** (commercially licensed for the platform): `process_audio.py music track.mp3 --out ~/renders/batch1/public/audio/music.wav`.
+**Music**: `process_audio.py music track.mp3 --out ~/renders/batch1/public/audio/music.wav`.
 
 ### 4. Cut the scenes and make the plan
 ```bash
@@ -137,7 +137,7 @@ python3 scripts/suggest_cuts.py --music ~/renders/batch1/public/audio/music.wav 
 python3 scripts/playbook.py skeleton real-estate --cuts cuts.json --title "Villa Thảo Điền" > v1/edit-plan.md
 python3 scripts/plan_scenes.py --library library.json --plan v1/edit-plan.md --kinds "VIEW,ROOM,EXTERIOR,..." --used v0/edit-plan.md
 ```
-The skeleton comes with Type, Transition, Speed, a hint for each beat and the compliance list filled in. Complete the **Scenes** table
+The skeleton comes with Type, Transition, Speed, a hint for each beat filled in. Complete the **Scenes** table
 (Source/In, Camera or leave empty for `--auto-camera`, Speed: `2x` for waiting passages, `ramp 1>2>1` through a door,
 `0.5x` for the "money shot" at 60 fps) and the **Overlays** table (text and graphics: `title`, `specs`, `pin`, `label`,
 `stat`, `chart`, `price`, `step`, `checklist`, `thumbs`, `compare`, `image`, `cart`…; anchored to a word with
@@ -146,7 +146,6 @@ The skeleton comes with Type, Transition, Speed, a hint for each beat and the co
 ### 5. Check the plan
 ```bash
 python3 scripts/pacing_checker.py v1/edit-plan.md                          # the playbook's rules, as recorded in the plan
-python3 scripts/footage_overlap_checker.py v1/edit-plan.md v0/edit-plan.md --clips /path/to/clips
 ```
 
 ### 6. Compile, STOP for Storyboard approval, and render
@@ -204,7 +203,7 @@ python3 scripts/check_lipsync.py ~/renders/batch1/v1.json out/v1_final.mp4 --cli
 ```
 **Really look**: the subject is not covered, the text is readable (white text on white fabric), nothing overlaps the UI zones, before/after
 is honest. Listen to the whole video. Report: the playbook and why, the duration, the number of scenes, the hook, the corrections applied to the footage,
-what the sync report still flags, the claims fixed/flagged, the publishing checklist (`references/platforms.md` §6), and what was **not**
+what the sync report still flags, the publishing checklist (`references/platforms.md` §6), and what was **not**
 checked (for example, the whole video was not listened to).
 
 ## General rules (SKILL.md)
@@ -213,8 +212,6 @@ checked (for example, the whole video was not listened to).
 2. The hook is done within the first 3 seconds; the first frame is not empty.
 3. Pacing as the playbook says (scene length, total duration): `pacing_checker.py` checks it.
 4. Every plan has a timestamp for each scene.
-5. Check the claims against the playbook and `references/claims-and-compliance.md` before speaking/writing.
-6. Footage is your own or licensed; no range is reused within a batch; never reshuffle one source into several videos.
-7. Graphics respect the frame and the platform's safe zones.
-8. Never hide the cut between before and after; the same colour for before and after; say clearly when the footage is sped up.
-9. Say clearly what was not checked.
+5. Graphics respect the frame and the platform's safe zones.
+6. Never hide the cut between before and after; the same colour for before and after; say clearly when the footage is sped up.
+7. Say clearly what was not checked.

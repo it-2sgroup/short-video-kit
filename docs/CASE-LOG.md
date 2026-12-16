@@ -46,7 +46,7 @@ recipe and the commands: `references/agency-pitch-recipe.md`. Why it was done th
 - **Render**: 8 workers report "No frame found at position" with 2880-tall proxies → `--concurrency=5`.
 - **Logo** was keyed out of a sample frame (alpha = (R−G+55)/260, ffmpeg `geq`, 4× Lanczos upscale): the last resort, ask the client for the vector file.
 - **Not checked**: nobody listened to the sound/music or watched the whole video; sentence 8 of the script was guessed from a poor Whisper transcript; the figures in the voice (more than 300 brands, 10–50 videos/month,
-  5–10 days, an offer valid only this month) are the client's claims and need evidence; the client names on the cards need consent.
+  5–10 days, an offer valid only this month) come from the client and were not checked.
 - **Tools added for this job** (all in `docs/STRUCTURE.md`): `analyze_reference.py`, `montage.py`, `stills.mjs` (template), `mix_report.py`, `match_voice_takes.py`,
   `find_cutaways.py`, `person_matte.py`, `agency_plan.py`, `make_music.py`, `finish_video.py`, `check_lipsync.py`; `align_captions.py --prompt`; `doctor.py` checks
   onnxruntime, the person-segmentation model and the new ffmpeg filters; `./setup.sh --person-model`; `project_to_hyperframes.py` reports every feature only Remotion has.
@@ -69,22 +69,6 @@ The user supplied two public short videos (576 x 1024, 30 fps, 32.7 s and 23.4 s
 Measured: 17 technique segments (9 + 8); the names read from the pictures are Flicker, Dolly zoom, Grid transition, Frame click, Teleport, Shape transition, Reverse, Crop + negative, Motion blur / Match cut, Grid mask, iPhone green screen, Grid mask, Mask transition, Black flash + mix, Pull in II, Zoom fade in. The label times were found by the shape of the label text (a pulse between bold and pale hides a plain frame difference).
 Built into the kit: six transitions `gridFlash`, `cropPop`, `cropNegative`, `flashWipe`, `blackFlicker`, `zoomFade` (engine/transitions.tsx, cards, selftest), `scripts/find_occluders.py` (it found the passing sleeve at 9.90 s on the second video's window), `scripts/reverse_clip.py`, and the frame-by-frame description of every technique with its sound.
 Not built (in `technique-backlog.md`): the dolly zoom, a full-frame object matte, the mosaic of nine clips, the strip split cut, a locked phone-screen composite. The six transitions were rendered as stills on two test clips and tested in `selftest.sh`; nobody has judged them on real footage, and nobody has listened to any sound. That the Reverse segment is reversed is read from the label and the timeline, not proven by a still.
-
-## The current campaign scripts contain violating claims
-
-Lark doc *"TQA 6 - REVIEW - GIỌNG ADAM"* ("TQA 6 - REVIEW - ADAM VOICE") (21 scripts). The sentences to rewrite, checked against the TikTok Shop policy
-in `references/claims-and-compliance.md` §2:
-
-| Sentence | Problem |
-|---|---|
-| "Không hiệu quả anh gửi tiền lại liền" (if it does not work I send the money back right away) · "Hổng sạch hổng lấy tiền" (no clean, no payment) | A money-back promise / guaranteed result |
-| "diệt khuẩn" (kills bacteria), "diệt nấm mốc" (kills mould) | A cleaning product may not claim to kill/inhibit bacteria, **fungi**, viruses |
-| "tẩy sạch mọi vết bẩn" (removes every stain) · "sạch tinh như mới" (spotless as new) | "Solves every problem" / an instant restoration |
-| "ngay lập tức" (immediately) | An instant effect |
-| "tốt nhất thị trường" (best on the market) | An absolute superlative with no evidence |
-
-The money-back sentence is in **one of the highest-revenue videos** of the campaign. Running ≠ compliant.
-Also, TikTok Shop asks for an **original script for each video**: playing one script as is across many KOCs is a risk.
 
 ## Batch of 8 videos posted for real: the client's original prompt and where it is ambiguous (11/2026)
 
@@ -137,10 +121,10 @@ docs/PROMPT-VIDEO.md (sections 2–6).
 | "dài từ 1.07s cho tới 1.18s" (from 1.07s to 1.18s long) | Is it 1:07–1:18 (67–78 s) or 1.07 s? If 67–78 s, dividing by 1.7 gives **39.4–45.9 s**: just enough, with almost nothing spare to drop a sentence. | Write "1 minute 07 seconds". Check the arithmetic first: the voice length ÷ the factor must land in 40–45 s. |
 | "tăng lên khoảng 1.7x" (speed up by about 1.7x) | 1.7× is a method, not a goal. The kit notes that a commercial voice faster than ~1.15× already sounds rushed (`voiceover-and-captions.md`); 1.7× on a Vietnamese voice easily loses tones and swallows sounds. The kit **has no speed-up script yet** (only `make_voiceover.py --speed` when synthesizing), so Claude would use `ffmpeg atempo` in the work folder. | Make the goal = length and clarity, with 1.7× as a ceiling; give a plan for when the ceiling is exceeded. |
 | "40% video thô hôm nay và 60% cũ" (40% of today's raw video and 60% old) | By seconds on screen, by number of clips, or by file size? Per video or the whole batch? No tolerance. And `CLAUDE.md` records that the "new" share is capped by arithmetic when reuse is not allowed: 8 × ~42 s = ~336 s of usable footage, 40% is ~134 s new and ~202 s old. | State how it is measured and the tolerance; Claude computes the budget and reports it before editing. |
-| "ko trùng nhau" (do not overlap) | Overlapping scenes, overlapping source ranges, or only a different order? TikTok Shop calls reshuffling the order repetitive content (`policy.md`). | "No source range is used twice across the whole batch", checked with `footage_overlap_checker.py`. When the scenes run out, stop and report. |
+| "ko trùng nhau" (do not overlap) | Overlapping scenes, overlapping source ranges, or only a different order? | Say which, e.g. "No source range is used twice across the whole batch" (`plan_scenes.py --used`). When the scenes run out, stop and report. |
 | "11-10-2026" source, "11-09-2026" destination | Two different dates, while today is 11-11. One of them may be a slip. | Write the full path or let Claude list the folder and you confirm. |
 | "đẩy vào ổ G … tự đồng bộ" (push into drive G … syncs by itself) | Drive G may not be mounted; Drive files are sometimes only placeholders that are not downloaded; an existing file may be overwritten by mistake. | Section G and F.1: check existence, copy, do not overwrite, check after copying. |
-| "ai voice audio" (AI voice audio) | An AI voice: which plan? ElevenLabs' free plan is not for commercial use; posting to a real channel is commercial use. AI footage also needs an "AI-generated content" label. | Write down where each thing comes from in section B; Claude puts it in the publishing checklist. |
+| "ai voice audio" (AI voice audio) | An AI voice: which plan? ElevenLabs' free plan is not for commercial use; posting to a real channel is commercial use. | Write down where each thing comes from in section B; Claude puts it in the publishing checklist. |
 | "Áp dụng mọi kỹ thuật … tuyệt đối không được lỗi" (Apply every technique … there must absolutely be no errors) | Not checkable, and "every technique" can be overused (the kit says to use what the playbook says, not everything). | Replace with measurable criteria (section E) and the sample-then-multiply workflow. |
 | "Bắt đầu làm đi!!!" (Start now!!!) together with "nghiên cứu kĩ trước" (research carefully first) | Two requests pulling in opposite directions: both take inventory and start right away. | Section F: the inventory and the budget are steps 1–2 (no waiting), stopping only at the listed conditions. |
 

@@ -2,9 +2,9 @@
 
 Transformation on the beat: looks change on the music with match cuts (same mark, same pose, same
 framing) and short speed ramps, each item labelled with its name and price, skin kept natural. Goal:
-sales (cart, link), saves. Beauty claims are tightly regulated: show the routine, never promise a cure.
+sales (cart, link), saves.
 
-Labels: **[S]** sourced, **[C]** craft convention, **[L]** law (research, not legal advice).
+Labels: **[S]** sourced, **[C]** craft convention.
 
 ## When to use it
 
@@ -16,7 +16,6 @@ Labels: **[S]** sourced, **[C]** craft convention, **[L]** law (research, not le
 
 1. Item names, prices and sizes as listed; the model's height/weight if sizes are shown.
 2. Music only (lookbook) or a voice (try-on review, makeup tutorial)?
-3. Is any result claimed (skin, hair)? Then read the compliance section before writing a word.
 
 ## Structure (20–35 s)
 
@@ -61,14 +60,6 @@ garments use the `outline` or `marker` title styles. No smoothing or reshaping f
 
 `label` (item · price; `align=right` for the second item), `price`, `callout` on a detail, `cart`,
 `stat` (e.g. size worn), `compare` only for a styling change, never for a skin or hair result.
-
-## Compliance [L]
-
-- Cosmetics may not claim to treat: "trị", "điều trị", "chữa" (to treat, to cure, e.g. acne or melasma
-  treatment: "trị mụn", "trị nám"), nor "trắng da cấp tốc" (instant whitening) or "mọc tóc" (hair regrowth) [S: CV 1609/QLD-MP; ASEAN Cosmetic Claim Guidelines].
-- TikTok bars before/after for acne, whitening and hair-loss products; ads bar before/after entirely.
-- The same grade on every shot; no filter on a result.
-- Prices and sizes match the listing; gifted or paid items disclosed; licensed music.
 
 ## Commands
 

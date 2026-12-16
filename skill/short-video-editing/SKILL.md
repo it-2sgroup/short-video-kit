@@ -6,10 +6,9 @@ description: >-
 
 # Short Video Editing
 
-Make short vertical videos that get watched to the end, say one thing clearly, and survive platform
-review. The kit is **genre-agnostic**: what depends on the kind of video (rhythm, structure, look,
-sound, graphics, compliance) lives in a **playbook** (`playbooks/`); what does not (safe zones,
-caption alignment, the renderer, the rights policy) is shared. Read `playbooks/README.md` once.
+Make short vertical videos that get watched to the end and say one thing clearly. The kit is **genre-agnostic**: what depends on the kind of video (rhythm, structure, look,
+sound, graphics) lives in a **playbook** (`playbooks/`); what does not (safe zones,
+caption alignment, the renderer) is shared. Read `playbooks/README.md` once.
 
 The data behind the defaults: reach, not persuasion, is the bottleneck on short-form feeds (16,242
 measured TikTok Shop videos: the top 20% by views earned 95% of revenue, and low-reach videos converted
@@ -30,30 +29,22 @@ Checked mechanically where a tool exists. Do not deliver a plan that breaks them
 3. **The playbook's pacing holds**: scene lengths, runtime band, hook beats (`pacing_checker.py`, which
    reads the plan's `**Playbook:**` line). Push back, with the playbook's reason, on lengths outside its band.
 4. **Every plan carries explicit timestamps** in the tables of `assets/edit-plan-template.md`.
-5. **Claims are checked before anything is voiced or written** against the playbook's checklist and
-   `references/claims-and-compliance.md`. Claims inside a supplied voice are flagged, never silently kept.
-6. **Footage is owned or licensed, and videos are not reshuffles of each other.** Never download or
-   splice other people's videos (Douyin, TikTok, YouTube, competitors) without a written commercial
-   licence; no source range is used twice in a batch (`footage_overlap_checker.py`). When the footage
-   cannot reach the batch size, say so with the numbers and propose shooting or licensed creators.
-   Read `references/policy.md` before planning a batch.
-7. **Graphics respect the frame**: nothing over a face; nothing in the platform UI zones; titles hug the
+5. **Graphics respect the frame**: nothing over a face; nothing in the platform UI zones; titles hug the
    top (y ≈ 236–420), captions the lower third (y ≈ 1340, ≤ 2 lines); the middle belongs to the footage;
    at most two informational elements at once. Reels ads need `--platform reels-ad`.
-8. **A demonstration is never faked**: no hidden cut between a BEFORE and an AFTER, the same grade on
+6. **A demonstration is never faked**: no hidden cut between a BEFORE and an AFTER, the same grade on
    both, time compression labelled on screen.
-9. **Say what was not verified.** A tool cannot hear: never say "listened" unless someone did.
-10. **Never render a full video before the human approves the detailed scene-by-scene Storyboard.** After compiling `project.json`, always run `storyboard_overview.py` (which produces the panoramic `storyboard_overview.jpg`, the detailed scene-by-scene `storyboard_overview.md`, and `.html`), inspect every scene card yourself, present both the panoramic board and the per-scene breakdown to the user, and **STOP and wait for explicit approval (or scene-number edits `#01..#N`)** before running `npx remotion render` or `npx hyperframes … render` — unless the user explicitly told you in that request to render straight away without waiting for review.
-11. **Always push real-time workflow state to the AI Workflow Hub (`flow_hub.py`) at every step.** Start/ensure the live server (`python scripts/flow_hub.py ensure`) at the beginning of a job, share its URL (`http://127.0.0.1:8787/`) with the user, and call `python scripts/flow_hub.py update --job <slug> --step <research|concept|footage|audio|plan|compile|storyboard|render> --status <running|waiting_approval|done|error> --message "…"` whenever entering or finishing each step so the Web UI always reflects the exact live step (`references/flow-hub.md`). For a campaign's raw footage the order is create campaign → rough cut (`/cattho`, report each phase with `flow_hub.py rough update --campaign <slug> --phase <…> --status <…>`, stop at the `review` gate until `flow_hub.py rough check-approval --campaign <slug> --strict` exits 0) → videos (`references/flow-hub.md` §5b). Inside a step, stream what you are doing with `flow_hub.py log --job <slug> --step <step> --message "…" [--progress N]`, raise things the user should look at with `flow_hub.py flag --job <slug> --step <step> --message "…"`, and when the user asks you to "do the Workflow Hub tasks", take queued UI tasks with `flow_hub.py task next` and report them with `flow_hub.py task update --id <id> --status running|done|failed --message "…"`.
+7. **Say what was not verified.** A tool cannot hear: never say "listened" unless someone did.
+8. **Never render a full video before the human approves the detailed scene-by-scene Storyboard.** After compiling `project.json`, always run `storyboard_overview.py` (which produces the panoramic `storyboard_overview.jpg`, the detailed scene-by-scene `storyboard_overview.md`, and `.html`), inspect every scene card yourself, present both the panoramic board and the per-scene breakdown to the user, and **STOP and wait for explicit approval (or scene-number edits `#01..#N`)** before running `npx remotion render` or `npx hyperframes … render` — unless the user explicitly told you in that request to render straight away without waiting for review.
+9. **Always push real-time workflow state to the AI Workflow Hub (`flow_hub.py`) at every step.** Start/ensure the live server (`python scripts/flow_hub.py ensure`) at the beginning of a job, share its URL (`http://127.0.0.1:8787/`) with the user, and call `python scripts/flow_hub.py update --job <slug> --step <research|concept|footage|audio|plan|compile|storyboard|render> --status <running|waiting_approval|done|error> --message "…"` whenever entering or finishing each step so the Web UI always reflects the exact live step (`references/flow-hub.md`). For a campaign's raw footage the order is create campaign → rough cut (`/cattho`, report each phase with `flow_hub.py rough update --campaign <slug> --phase <…> --status <…>`, stop at the `review` gate until `flow_hub.py rough check-approval --campaign <slug> --strict` exits 0) → videos (`references/flow-hub.md` §5b). Inside a step, stream what you are doing with `flow_hub.py log --job <slug> --step <step> --message "…" [--progress N]`, raise things the user should look at with `flow_hub.py flag --job <slug> --step <step> --message "…"`, and when the user asks you to "do the Workflow Hub tasks", take queued UI tasks with `flow_hub.py task next` and report them with `flow_hub.py task update --id <id> --status running|done|failed --message "…"`.
 
 ## Decisions that belong to the human — ask, do not decide silently
 
 **Approving the detailed scene-by-scene Storyboard (`storyboard_overview.py`: `.jpg` + `.md`) before any full video render** — always stop after presenting the storyboard and wait for the user's explicit go-ahead or edits before encoding the MP4. Any download (packages, models, music, stock): name, source, size; that includes the first
 `npx hyperframes` (it fetches the package). The ElevenLabs plan (free-plan audio
 is never commercial). The Remotion licence (free up to 3 employees; HyperFrames is Apache-2.0, so a studio
-above the limit can render with it: `references/hyperframes-flow.md` §1). Third-party footage. The batch size
-when footage runs short. Trimming a supplied voice or dropping a claim (say which sentences). Whether
-the video will be boosted as an ad (no before/after in ads).
+above the limit can render with it: `references/hyperframes-flow.md` §1). The batch size
+when footage runs short. Trimming a supplied voice (say which sentences).
 
 ---
 
@@ -98,7 +89,7 @@ Then read `playbooks/<id>.md`. If the request and the footage agree, state the c
 go on. If they disagree, or two playbooks are close, or facts the video needs are missing (price,
 address, offer dates, the voice), ask **at most three** questions in one message, each with your
 default (`playbooks/README.md` → Questions). For a batch: budget the footage first
-(`references/footage-ingest.md` §1b, `policy.md` §4.1).
+(`references/footage-ingest.md` §1b).
 
 ### 1a. The idea first: a concept, three directions, a memory (`references/creative-direction.md`)
 
@@ -117,8 +108,7 @@ Show the user `compare.md` (and the stills) and let them choose or mix: the numb
 ### 1b. A reference video to copy ("make it like this sample")
 
 **The sample wins over the genre.** With a sample, the playbook is `reference` (`playbook.py suggest --intent "..." --reference`), not the genre of the footage: the shot lengths, transitions, camera moves,
-text slots and runtime come from the sample's measurements, and no genre rule (scene minimum, transition list, camera pattern, caption position) is applied on top. A genre still supplies its claims and
-compliance checklist (`--genre ID`). Exception: a presenter's service pitch whose voice is cut from their own takes keeps its recipe (`references/agency-pitch-recipe.md`).
+text slots and runtime come from the sample's measurements, and no genre rule (scene minimum, transition list, camera pattern, caption position) is applied on top. Exception: a presenter's service pitch whose voice is cut from their own takes keeps its recipe (`references/agency-pitch-recipe.md`).
 
 ```bash
 python scripts/analyze_reference.py sample.mp4 --out ref/ --dense 0-3,15-20   # shots, transitions (and their family), camera paths, speed, flashes, grade, loudness, sheets
@@ -132,7 +122,7 @@ Write down every technique you see in neutral words (text effects, card layouts,
 **find each one in the catalogue** (`technique.py search`, `list`, `show`). Then write the first draft of the plan from the measurements instead of from a skeleton:
 
 ```bash
-python scripts/reference_to_plan.py ref/report.json --out edit-plan.md [--duration 38] [--words words.json] [--texts texts.txt] [--genre product-demo]
+python scripts/reference_to_plan.py ref/report.json --out edit-plan.md [--duration 38] [--words words.json] [--texts texts.txt]
 python scripts/pacing_checker.py edit-plan.md --reference ref/report.json    # the sample's own numbers; rhythm rules are warnings, gaps and overlaps are errors
 ```
 
@@ -142,8 +132,8 @@ a camera direction, a speed ramp, a slot it could not fill) is for you to settle
  Found: use it. Almost found: a new parameter, not a new technique. Not found: **research it,
 implement it where its kind lives, write its card, document it, prove it in selftest.sh** (`references/adding-techniques.md`: one loop for every kind; what
 was researched but not built is in `references/technique-backlog.md`), never fake it with a lookalike. A presenter talking to camera with a service pitch →
-`references/agency-pitch-recipe.md`, step by step. The sample's logo, and any customer work shown on its cards, belong to their owners: ask for the vector
-logo and for consent. Do not copy the sample's music, footage or typeface; the case itself (client, dates, numbers) goes in `docs/CASE-LOG.md`, never in the skill.
+`references/agency-pitch-recipe.md`, step by step. Ask the brand for its vector
+logo (keying it out of a frame is the last resort); the case itself (client, dates, numbers) goes in `docs/CASE-LOG.md`, never in the skill.
 
 ### 1c. Raw footage to a rough cut ("cắt thô", selects, the `/cattho` command)
 
@@ -199,7 +189,7 @@ python scripts/delogo_clip.py CLIP --box x,y,w,h --out RENDER/public/clips/CLIP.
   animated grid, theme `crimson`; `playbooks/talking-head.md`).
 - **Talking head** (speech on camera): `trim_voice.py talk.mp4 --jumpcut --out voice.wav --scenes-out
   cuts.json` removes the pauses and gives the scenes with their source times; then `process_audio.py voice`.
-- **Synthesized voice**: write to the word budget (~4.5–5 words/s), check claims, then
+- **Synthesized voice**: write to the word budget (~4.5–5 words/s), then
   `make_voiceover.py --quota`, `--dry-run`, synthesize (`references/voiceover-and-captions.md`;
   Vietnamese needs `eleven_turbo_v2_5`), and `process_audio.py voice --no-clean`.
 - **Captions and word timings**: `align_captions.py voice.wav --out draft.srt [--prompt "BRAND, domain words"]`
@@ -241,7 +231,6 @@ the voice. Every number on screen comes from the user or the documents.
 
 ```bash
 python scripts/pacing_checker.py edit-plan.md                       # the playbook's rules; errors block delivery
-python scripts/footage_overlap_checker.py plans/v1.md plans/v2.md --clips CLIPS   # every plan of the batch, named
 ```
 
 ### 7. Compile, STOP for Storyboard approval, then render
@@ -305,10 +294,10 @@ fabric: `outline`/`marker`), nothing in UI zones, before/after honest. Then the 
 `mix_report.py final.mp4 --project RENDER/v1.json --words words.json [--nomusic final_nomusic.mp4]` (format, range, duration
 against the plan, LUFS, true peak, loudness by 10 s, pauses, cue count, music present) and, for a voice cut from takes,
 `check_lipsync.py RENDER/v1.json final.mp4 --clips ORIGINALS` (every talking scene within a frame). Then report in the user's language: playbook and why, runtime, scenes, the hook, corrections
-applied to the footage, what the sync report still flags, claims changed or flagged (name the rule),
+applied to the footage, what the sync report still flags,
 the publishing checklist (`platforms.md` §6), and what was **not** verified (e.g. not listened to; sounds picked by name and
 measurement; a sentence guessed from a poor transcript; a logo keyed from a sample frame). Facts on screen (figures, customer
-names, prices) are the user's or the documents', never invented; claims a brand makes inside a voice need the brand's evidence.
+names, prices) are the user's or the documents', never invented.
 
 ---
 
@@ -319,7 +308,7 @@ Read as the task requires, not all at once.
 | File | Read it when |
 |---|---|
 | `playbooks/README.md` | Choosing the playbook; the questions to ask; adding a genre or a house style. |
-| `playbooks/<id>.md` | Always, for the chosen playbook: structure, shots needed, editing, sound, look, graphics, compliance, commands. |
+| `playbooks/<id>.md` | Always, for the chosen playbook: structure, shots needed, editing, sound, look, graphics, commands. |
 | `references/adding-techniques.md` | A reference or a request needs a technique the kit lacks: the one loop (search, research, implement, card, doc, test), the kinds and where each lives. |
 | `references/technique-backlog.md` | Before researching a new technique: what was already researched but not built (GL Transitions loader, match cut, rack focus, parallax, OCR...). |
 | `references/subject-effects.md` | Effects shaped by a person matte: silhouette flash, outline, glow, spotlight, colour pop, text behind the subject; the `Subject` plan cell. |
@@ -329,8 +318,6 @@ Read as the task requires, not all at once.
 | `references/agency-pitch-recipe.md` | A service or agency pitch, or any "recreate this sample" job where a presenter talks to camera and the voice is cut from their takes: every step, tool and flag, and the pitfalls met. |
 | `references/rough-cut.md` | Raw footage to a rough cut (selects; talking takes and silent shots): `rough_cut.py`'s steps, the rules (slate, retake, false start, crew talk, last full take), the review before export, `edits.json`, pitfalls measured. |
 | `references/capcut-timeline.md` | A rough cut (or any cut) as CapCut drafts on the original files: `rough_cut.py capcut`, `capcut_draft.py` (`write`, `check`, `template`), CapCut's draft folder, what was verified, what to do when CapCut updates. |
-| `references/policy.md` | **Before any batch or any footage that is not the user's own**: originality, duplicates, Douyin, how many videos footage supports. |
-| `references/claims-and-compliance.md` | Writing any script or on-screen claim; category law (real estate, food, cosmetics, finance); before/after rules; the rewrite table. |
 | `references/platforms.md` | TikTok vs Reels vs Shorts: formats, safe zones, ranking signals, music by platform, the publishing checklist. |
 | `references/hook-library.md` | Choosing or writing the opening. |
 | `references/cutting-and-pacing.md` | Rhythm per playbook, cut types (J/L, match, jump), cutting on beats, speed ramps, re-hooks. |
@@ -357,8 +344,8 @@ Read as the task requires, not all at once.
 
 ## Output
 
-1. `edit-plan.md` with its `**Playbook:**` line, Scenes and Overlays tables, the compliance checklist
-   ticked and the pacing output pasted in.
+1. `edit-plan.md` with its `**Playbook:**` line, Scenes and Overlays tables and the pacing
+   output pasted in.
 2. `captions.srt` + `words.json` when there is a voice.
 3. A shot list when footage must be shot (the playbook's "Shots the footage needs").
 4. The render project's `project.json`, the pre-render panoramic `storyboard_overview.jpg` (`.html`),
@@ -369,7 +356,7 @@ Read as the task requires, not all at once.
 
 **Measured**: the duration/CTR relationship and reach-not-persuasion (product demos, one niche); the
 audio and image thresholds in `audio-processing.md` and `image-processing.md` (synthetic and one real
-clip). **Documented**: platform policy, law (as researched, not legal advice), ffmpeg and Remotion
+clip). **Documented**: platform specifications, ffmpeg and Remotion
 behaviour, licence terms. **Craft convention or a playbook's house style**: rhythms, structures, transitions,
 camera moves, grades, title styles, layout bands, mix levels. Present conventions as informed practice,
 not measurement: several much-quoted short-form statistics turned out to be fabricated or misattributed
