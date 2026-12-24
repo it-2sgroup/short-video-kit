@@ -911,6 +911,65 @@ PYEOF
   && "$PY" "$S/playbook.py" suggest --intent "tour căn hộ" --reference 2>&1 | head -1 | grep -q "reference" \
   && pass "suggest: a request that names a sample (or --reference) picks the reference playbook first" || fail "playbook.py suggest did not pick the reference playbook"
 
+echo "14g. recipes: recipe.py build, suggest, plan (with pacing_checker.py --reference), compare, check"
+"$PY" -X utf8 - "$TMP" <<'PYEOF'
+import json, sys
+from pathlib import Path
+tmp = Path(sys.argv[1]) / "recipe"
+(tmp / "VIDEO_A").mkdir(parents=True, exist_ok=True)
+sc = lambda i, a, b, f, cam: {"so": i, "bat_dau": a, "ket_thuc": b, "khung": f, "co_canh": "CU", "goc_may": "top-down", "chuyen_dong_may": cam,
+                              "noi_dung": f"scene {i}", "chuyen_canh_vao": "", "hieu_ung": [], "chu": [], "am_thanh": "", "mau": "", "ghi_chu": ""}
+a = {"id": "V901", "ten": "V901 - Sample A", "khach": "CLIENT_A", "nhom": "GROUP_A", "tom_tat": "Product review without a voice, text over music.",
+     "the_loai": "review sản phẩm gia dụng không lời", "hook": "hand and product", "nhip": "fast",
+     "cau_truc": ["0.00-1.00 Hook: open", "1.00-3.50 Demo: use"],
+     "canh": [sc(1, 0.0, 1.0, "0-29", "tĩnh"), sc(2, 1.0, 2.0, "30-59", "cầm tay, tĩnh"), sc(3, 2.0, 3.5, "60-104", "zoom đẩy vào ×1,15 ease-out")],
+     "shot_that": [{"so": 1, "khung": "0-29", "gom_canh_may": [1], "mo_ta": "hand"}, {"so": 2, "khung": "30-59", "gom_canh_may": [2], "mo_ta": "box"},
+                   {"so": 3, "khung": "60-104", "gom_canh_may": [3], "mo_ta": "bottle"}],
+     "chuyen_canh": [{"t": 0.5, "khung": "12-20", "loai": "overlay vạch (không phải chuyển cảnh)", "mo_ta": ""},
+                     {"t": 1.0, "khung": "28-33", "loai": "lia trượt mờ sang phải", "mo_ta": "blur slide"},
+                     {"t": 2.0, "khung": "60-62", "loai": "vỡ mảnh (shatter)", "mo_ta": "pieces"}],
+     "chu_tren_man_hinh": [{"t_vao": 0.2, "t_ra": 1.5, "noi_dung": "ORIGINAL WORDS A", "vi_tri": "x≈20-80%, y≈15-20%", "kieu": "sans đậm trắng viền đen",
+                            "hieu_ung": "gõ từng chữ (typewriter)"}],
+     "do_hoa": ["sticker"], "phu_de": "none", "mau": "Lab L 50 / a* 2 / b* 10, chroma 12. Look gần nhất trong kit: natural",
+     "am_thanh": "Không có giọng nói (Whisper 0 câu). Nhạc nền, −16,0 LUFS.", "phong_cach": {"cat_dung": "cut on action"},
+     "cong_thuc_lam_lai": ["shoot", "cut"], "ky_thuat_kit": ["lia trượt mờ 1,0 s -> transition `whip`", "vỡ mảnh 2,0 s -> chưa có trong kit"],
+     "chua_kiem_chung": ["sound not listened to"]}
+(tmp / "VIDEO_A" / "phan-tich.json").write_text(json.dumps(a, ensure_ascii=False), encoding="utf-8")
+(tmp / "texts.txt").write_text("MY LINE\n", encoding="utf-8")
+rep = {"video": "remake.mp4", "duration": 3.5, "shot_length": {"count": 3, "median": 1.0, "shortest": 1.0, "cuts_per_minute": 34.3},
+       "transitions": [{"kind": "run", "family": "slide", "t": 1.0, "frames": 6}], "loudness": {"lufs": -16.0},
+       "grade": {"global": {"warmth_b": 10.0, "chroma": 12.0}}, "text": {"available": False}}
+(tmp / "remake.json").write_text(json.dumps(rep), encoding="utf-8")
+PYEOF
+R="$TMP/recipe"; L="$R/lib"
+"$PY" -X utf8 "$S/recipe.py" build "$R/VIDEO_A" --library "$L" >"$R/build.log" 2>&1 \
+  && "$PY" -X utf8 "$S/recipe.py" check --library "$L" >>"$R/build.log" 2>&1 \
+  && "$PY" -X utf8 "$S/recipe.py" suggest --intent "review gia dụng không lời" --voice no --library "$L" 2>&1 | head -1 | grep -q "V901" \
+  && SVK_RECIPES="$L" "$PY" -X utf8 "$S/recipe.py" plan sample --out "$R/plan/edit-plan.md" --texts "$R/texts.txt" >>"$R/build.log" 2>&1 \
+  && "$PY" -X utf8 - "$R" <<'PYEOF' >>"$R/build.log" 2>&1 \
+  && "$PY" "$S/pacing_checker.py" "$R/plan/edit-plan.md" --reference "$R/plan/reference.json" >>"$R/build.log" 2>&1 \
+  && "$PY" -X utf8 "$S/recipe.py" compare V901 "$R/remake.json" --library "$L" --out "$R/compare.md" >>"$R/build.log" 2>&1 \
+  && grep -q "| duration (s) | 3.5 | 3.5 | +0.00 | 100 |" "$R/compare.md" && grep -q "Score of the measured parts" "$R/compare.md" \
+  && pass "recipe.py: a reading becomes a recipe (real shots, the reader's kit transition, a gap noted), suggest finds it, plan keeps its rhythm, transitions and camera with my words, pacing passes against it, compare scores a remake" \
+  || { fail "recipe.py"; tail -12 "$R/build.log" | sed 's/^/        /'; }
+import json, sys
+from pathlib import Path
+r = Path(sys.argv[1])
+rec = json.loads((r / "lib" / "v901-sample-a" / "recipe.json").read_text(encoding="utf-8"))
+assert [round(s["end"] - s["start"], 2) for s in rec["shots"]] == [1.0, 1.0, 1.5], rec["shots"]
+e1, e2 = rec["shots"][1]["enter"], rec["shots"][2]["enter"]
+assert e1["kit"] == "whip" and e1["frames"] == 6 and e1["direction"] == "right", e1
+assert e2["kit"] == "cut" and e2["in_kit"] is False, e2
+assert rec["voice"] is False and rec["measured"]["lufs"] == -16.0 and rec["measured"]["grades"] == ["natural"], rec["measured"]
+assert rec["texts"][0]["style"] == {"fill": "#ffffff", "stroke": "#111111"} and rec["texts"][0]["entry"] == "typewriter", rec["texts"][0]
+assert len(rec["gaps"]) == 1 and (r / "lib" / "v901-sample-a" / "CONG-THUC.md").is_file()
+plan = (r / "plan" / "edit-plan.md").read_text(encoding="utf-8")
+assert "| whip right 6f |" in plan and "| keys 0=1.00 ; 1=1.15 out |" in plan and "**Playbook:** reference" in plan, plan[:1500]
+assert "text=MY LINE" in plan and "in=typewriter" in plan and "ORIGINAL WORDS A" not in plan, plan
+assert "the kit lacks" in plan.lower() or "which the kit lacks" in plan
+print("recipe and plan checked")
+PYEOF
+
 echo "14f. creative layer: style-axes.json, concept.py, directions.py, style_ledger.py"
 "$PY" - "$S" "$KIT" <<'PYEOF' >"$TMP/axes.log" 2>&1 && pass "style-axes.json names only things the catalogue has (transitions, fonts, text effects, grades), every option has a feel, every signature kind is built" || { fail "style-axes.json against the catalogue"; tail -5 "$TMP/axes.log" | sed 's/^/        /'; }
 import json, sys

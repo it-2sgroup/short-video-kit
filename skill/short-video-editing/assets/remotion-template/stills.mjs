@@ -9,6 +9,7 @@
 // Times are seconds of the video. For a pre-render full-video overview card sheet with labels, run:
 //   python scripts/storyboard_overview.py RENDER/v1.json --plan edit-plan.md --out out/overview.jpg
 // Run this file from the render project's folder.
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -103,7 +104,59 @@ if (!times.length) {
   process.exit(2);
 }
 
-const serveUrl = await bundle({ entryPoint: path.resolve("src/index.ts") });
+// `bundle()` without `outDir` copies the whole `public/` folder (proxies: 1-4 GB) into the system Temp folder on every
+// call and never removes it: 44 calls filled 99 GB of drive C:. So the bundle lives in the render project
+// (`out/.stills_bundle`), is rebuilt only when `src/` changes, and `public/` is hard-linked into it (no copy, no disk).
+function srcSig(dir) {
+  const rows = [];
+  const walk = (d) => {
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (e.isFile()) rows.push(`${path.relative(dir, p)}:${fs.statSync(p).size}:${Math.floor(fs.statSync(p).mtimeMs)}`);
+    }
+  };
+  walk(dir);
+  return crypto.createHash("sha256").update(rows.sort().join("|")).digest("hex").slice(0, 20);
+}
+
+function linkTree(from, to) {
+  fs.mkdirSync(to, { recursive: true });
+  for (const e of fs.readdirSync(from, { withFileTypes: true })) {
+    const s = path.join(from, e.name);
+    const d = path.join(to, e.name);
+    if (e.isDirectory()) linkTree(s, d);
+    else if (e.isFile() && !fs.existsSync(d)) {
+      try {
+        fs.linkSync(s, d);
+      } catch {
+        fs.copyFileSync(s, d); // another drive: a copy is the only way
+      }
+    }
+  }
+}
+
+async function cachedBundle() {
+  const root = path.resolve("out/.stills_bundle");
+  const sigFile = path.join(root, ".svk_sig");
+  const sig = srcSig(path.resolve("src"));
+  const fresh = fs.existsSync(path.join(root, "index.html")) && fs.existsSync(sigFile) && fs.readFileSync(sigFile, "utf8").trim() === sig;
+  if (!fresh) {
+    fs.rmSync(root, { recursive: true, force: true });
+    const emptyPublic = fs.mkdtempSync(path.join(path.resolve("out"), ".nopublic-"));
+    try {
+      await bundle({ entryPoint: path.resolve("src/index.ts"), outDir: root, publicDir: emptyPublic });
+    } finally {
+      fs.rmSync(emptyPublic, { recursive: true, force: true });
+    }
+    fs.writeFileSync(sigFile, sig, "utf8");
+  }
+  if (fs.existsSync("public")) linkTree(path.resolve("public"), path.join(root, "public"));
+  return root;
+}
+
+fs.mkdirSync(path.resolve("out"), { recursive: true });
+const serveUrl = await cachedBundle();
 const browser = await openBrowser("chrome", { chromiumOptions });
 try {
   const composition = await selectComposition({

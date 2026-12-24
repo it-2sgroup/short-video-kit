@@ -30,6 +30,12 @@ hand (Whisper `small` mishears Vietnamese business talk): the takes that repeat 
 `match_voice_takes.py voice.mp3 DIR --out matches.json` prints `clip time = voice time + lag` per take. Each talking scene uses that take with `In = start + lag`. A second lag inside one
 take is a splice: cut there. Stretches no take covers are the card sections. Verify at the end with `check_lipsync.py` (all scenes within one frame).
 
+**Lines lifted from a raw take** (a presenter's on-camera line cut into the voice track by hand): each take may open with the operator's count
+("một, hai, ba" / "ok, hai, ba"). Whisper hears it as words ("hai bác", "cả hai bác", "rồi ai bắt") and puts the first real word 0.3-1.5 s too early, so
+a cut taken from Whisper's first-word time leaves the count in, or the presenter standing silent for a second after the cut. Before cutting: transcribe
+the first ~2 s of every take on its own (no prompt), find the count, and cut at the speech onset measured on the take's own sound (25-50 ms energy,
+the first sustained rise after the count) minus ~0.1 s; end ~0.1 s after the last word. Re-transcribe the joined voice and check that no count remains.
+
 ## 4. Script and word timings
 Transcribe the voice with `align_captions.py voice.mp3 --prompt "BRAND, domain words" --out draft.srt`, correct it by hand into `script.txt` (one sentence per line, numbers as digits; a sentence you
 could not hear well is flagged to the user, not guessed), then `align_captions.py voice.wav --script script.txt --out captions.srt --words-out words.json --words 6`.
@@ -103,3 +109,5 @@ the logo sits on sky or white. A logo made this way is an approximation of the b
 - Counters and karaoke captions fight for the same strip: hide the captions while the counter shows.
 - A circular import between two component files broke the first build: shared pieces live in `Fx.tsx` and `Glyph.tsx`.
 - Light from a backdrop filter needs a mask feather of ~45% or it draws a visible ellipse.
+- On-camera lines cut from Whisper's word times kept the operator's "một, hai, ba" in one take and left 1-2 s of a silent presenter around another
+  cut: Whisper had heard the count as words. Cut at the measured speech onset after the count (section 3).

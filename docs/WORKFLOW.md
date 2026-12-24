@@ -98,6 +98,7 @@ Tắt CapCut trước khi chạy; đừng di chuyển hay đổi tên footage g�
 | `/suafootage <thư mục>` | cân trắng, sáng, khử nhiễu, chống rung từng clip; giữ khung, fps, tên và tiếng gốc; có ảnh trước/sau |
 | `/khopmau <thư mục> [clip chuẩn]` | khớp màu các clip (hai máy, hai ngày, hai nơi) về một clip chuẩn: file LUT `.cube` nhập vào CapCut và bản clip đã khớp; theo cả khung hoặc theo màu da |
 | `/phantich <video mẫu>` | đo nhịp cắt, chuyển cảnh, chuyển động máy, chữ, màu, âm lượng; viết công thức làm lại bằng kit |
+| `/lammau <mã video> <source>` | dựng source mới theo công thức của một video đã phân tích (mỗi video một công thức trong thư viện `recipes/` của job): gợi ý công thức, shot list, plan, chấm độ giống sau khi render |
 
 Mỗi lệnh chỉ dùng được từ phiên Claude Code mới sau `./setup.sh`. Máy không nghe được: tiếng và phụ đề phải có người nghe thử.
 

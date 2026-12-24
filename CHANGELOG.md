@@ -5,6 +5,28 @@ Versions follow [Semantic Versioning](https://semver.org/): the number lives in 
 MAJOR: a plan, `project.json` or script interface changes in a way that breaks existing plans. MINOR: a new playbook,
 technique, script or option. PATCH: a fix or a documentation change. Releasing: see "Releasing a version" in `README.md`.
 
+## [1.12.0] - 2026-12-22
+
+### Added
+- `scripts/recipe.py` and the `/lammau` command (`skill/lammau/SKILL.md`): a library of edit recipes, one per analysed video. `build` turns a
+  reading (`phan-tich.json`) into `recipe.json` + a Vietnamese card `CONG-THUC.md` + an index: the real shots (not the machine's split scenes),
+  the kit's transition for each cut (the id the reader named for that moment, else the nearest by its words; what the kit lacks is a gap), the
+  camera, text boxes, colours and entries, beats as shares of the runtime, measured numbers. `list`, `suggest`, `show`, `shotlist`; `plan` drafts a
+  `reference` plan (overlay rows from `reference_to_plan.py`: the original's words are never copied) with `reference.json` for
+  `pacing_checker.py --reference`; `compare` scores a remake's `report.json` against the recipe; `check`. Libraries live in jobs
+  (`$SVK_DATA/jobs/*/recipes/`), never in the repo.
+- `references/recipes.md`: the schema of a reading, what a recipe derives, how a plan is drafted and a remake scored.
+- `/phantich` step 6: keep the reading as a recipe. Selftest group 14g.
+
+### Changed
+- `references/agency-pitch-recipe.md` section 3 and Pitfalls: a presenter's line lifted from a raw take is cut at the speech onset measured on the
+  take's own sound after the operator's count, not at Whisper's first-word time (Whisper hears "một, hai, ba" as words).
+
+### Fixed
+- `stills.mjs` (storyboard stills): `bundle()` without `outDir` copied the whole `public/` folder (1-4 GB of proxies) into the system Temp
+  folder on every call and never removed it (44 calls filled 99 GB of drive C:). The bundle now lives in the render project (`out/.stills_bundle`),
+  is rebuilt only when `src/` changes, and `public/` is hard-linked into it.
+
 ## [1.11.0] - 2026-12-16
 
 ### Removed

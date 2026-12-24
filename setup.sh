@@ -24,7 +24,7 @@ set -euo pipefail
 export PYTHONUTF8=1 PYTHONIOENCODING=utf-8  # Windows: doctor.py prints check marks that cp1252 cannot encode
 
 KIT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SKILLS="short-video-editing cattho timeline phude lamtieng suafootage khopmau phantich"   # every folder of skill/: the kit, then its /commands
+SKILLS="short-video-editing cattho timeline phude lamtieng suafootage khopmau phantich lammau"   # every folder of skill/: the kit, then its /commands
 SHARE="${SVK_SHARE:-$HOME/.local/share/short-video-kit}"
 if [[ -z "${SVK_SHARE:-}" && -n "${SVK_DATA:-}" && -d "$SVK_DATA/share/venv" && ! -d "$SHARE/venv" ]]; then
   SHARE="$SVK_DATA/share"
@@ -306,7 +306,7 @@ if [[ $INSTALL_SKILL -eq 1 ]]; then
     DEST="$HOME/.claude/skills/$s"; rm -rf "$DEST"
     cp -r "$KIT/skill/$s" "$DEST"; rm -rf "$DEST/evals"
   done
-  ok "installed to $HOME/.claude/skills/{${SKILLS// /,}} (version $(tr -d '[:space:]' < "$HOME/.claude/skills/short-video-editing/VERSION" 2>/dev/null || echo unknown)); commands: /cattho /timeline /phude /lamtieng /suafootage /khopmau /phantich"
+  ok "installed to $HOME/.claude/skills/{${SKILLS// /,}} (version $(tr -d '[:space:]' < "$HOME/.claude/skills/short-video-editing/VERSION" 2>/dev/null || echo unknown)); commands: /cattho /timeline /phude /lamtieng /suafootage /khopmau /phantich /lammau"
   if [[ -d "$HOME/.gemini" ]]; then
     mkdir -p "$HOME/.gemini/config/skills"
     for s in $SKILLS; do
