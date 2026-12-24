@@ -30,6 +30,9 @@ Tools in the `short-video-editing` skill (repo `skill/short-video-editing/`, ins
      beats or not; **sounds were not listened to**: spectrograms show where, not what);
    - how to remake it with the kit (playbook, techniques, footage needed) or in CapCut;
    - with `--compare`: the biggest differences first (`diff.md`).
+6. Keep it for later (when the user may want videos cut the same way, or analyses many): write the reading as `phan-tich.json` (schema in
+   `references/recipes.md`: the real shots, every transition and text as seen, the kit's ids in `ky_thuat_kit`) and
+   `recipe.py build phan-tich.json --library $SVK_DATA/jobs/<job>/recipes`. `/lammau` then cuts new footage from that recipe.
 
 ## Limits
 

@@ -67,7 +67,8 @@ music ─► process_audio ─► suggest_cuts --music ────────�
 - **The editor's commands**, for one job handed over on its own: `/phude` (captions for a finished video: SRT, `.ass`, a burned
   copy; `burn_captions.py`), `/lamtieng` (clean and level a video's sound; `process_audio.py video`), `/suafootage` (correct raw clips
   keeping their shape, frame rate and sound; `prepare_footage.py --keep`), `/khopmau` (match clips' colour to a reference clip: a
-  `.cube` LUT for CapCut and matched copies; `match_colour.py`), `/phantich` (take a reference video apart into a recipe).
+  `.cube` LUT for CapCut and matched copies; `match_colour.py`), `/phantich` (take a reference video apart into a recipe), `/lammau` (cut new footage like an analysed video: a
+  library of recipes, one per video, a plan from one and the remake scored against it; `recipe.py`).
 - **Rules enforced in code** per playbook: hook within 3 s, scene lengths, runtime (`pacing_checker.py`).
 - **Word-accurate Vietnamese captions**: timing from Whisper, spelling from the script; karaoke, pop
   (one bold line) and plain styles.
@@ -232,7 +233,7 @@ Nothing about the video that revealed a technique (client, footage, slogans) is 
 ├── setup.sh · selftest.sh · requirements.txt · requirements-ocr.txt · .env.example
 ├── skill/cattho/SKILL.md          The /cattho command: rough cut of a folder of raw footage of any kind (installed by setup.sh)
 ├── skill/timeline/SKILL.md        The /timeline command: a rough cut as CapCut drafts on the original files (installed by setup.sh)
-├── skill/{phude,lamtieng,suafootage,khopmau,phantich}/SKILL.md   The editor's commands: captions, sound, footage correction, colour match, reference analysis
+├── skill/{phude,lamtieng,suafootage,khopmau,phantich,lammau}/SKILL.md   The editor's commands: captions, sound, footage correction, colour match, reference analysis, recipes
 └── skill/short-video-editing/
     ├── SKILL.md                   Universal rules and workflow loaded by Claude
     ├── VERSION                    The kit's version (installed and packaged with the skill)
@@ -241,11 +242,11 @@ Nothing about the video that revealed a technique (client, footage, slogans) is 
     │                              typography, layout and motion graphics, captions, sync, footage ingest, voiceover,
     │                              audio and music, audio processing, sound design, before/after, campaign data, Remotion,
     │                              HyperFrames flow, CapCut techniques, adding techniques (how the kit grows), technique
-    │                              backlog, transition pack, subject effects, reference analysis, editor, rough cut, CapCut timeline
+    │                              backlog, transition pack, subject effects, reference analysis, recipes, editor, rough cut, CapCut timeline
     ├── scripts/                   doctor, playbook, inspect_footage, contact_sheet, prepare_footage, trim_voice, rough_cut, capcut_draft, burn_captions, match_colour, process_audio,
     │                              make_voiceover, make_sfx, make_music, match_voice_takes, align_captions, suggest_cuts, plan_scenes, pacing_checker,
     │                              speed_curves, plan_to_project, plan_text, new_remotion_project, project_to_hyperframes,
-    │                              analyze_reference (+ ref_measure), montage, storyboard_overview, mix_report, find_cutaways, find_occluders, reverse_clip, match_cut, skin_check, person_matte, object_cutout, agency_plan, reference_to_plan, layout_check, concept, directions, style_ledger, finish_video,
+    │                              analyze_reference (+ ref_measure), montage, storyboard_overview, mix_report, find_cutaways, find_occluders, reverse_clip, match_cut, skin_check, person_matte, object_cutout, agency_plan, reference_to_plan, recipe, layout_check, concept, directions, style_ledger, finish_video,
     │                              check_lipsync, technique (the technique catalogue), editor (browser timeline editor), flow_hub (live workflow & storyboard hub)
     ├── assets/
     │   ├── edit-plan-template.md  The plan format

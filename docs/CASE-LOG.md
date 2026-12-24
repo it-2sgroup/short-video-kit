@@ -166,3 +166,39 @@ lavalier mic, the operator counting "ok, hai, ba" before each take. Unzipped int
 - **Five retakes of one hook (presenter Yen, autonuoi folder, first 5 clips C4287-C4292).** The kit grouped the five takes as one line (1 pick, 4 alternates); the user wanted one select per clip.
   Transcribing the joined cut again found the countdown "ok, hai ba" inside the first 0.8 s of four picks (pass 1 had not heard it, the review showed no flag): fixed with `trim` at the first word, exported
   again (final 38.8 s). The takes list the services differently (two with five items, two with "gia dung"): which one is the script is the client's to say. Nobody listened to the sound.
+
+## Shot library from finished videos, 16/12/2026: "Voice Viral - VSLG" (Saiza, drum cleaner)
+
+- **Input**: 1,416 crawled finished ads (Douyin, Bilibili, Xiaohongshu, YouTube Shorts...), 25.5 GB; 1,187 after dropping the same platform id / same size+duration
+  across three folders (23 h). Not raw footage: every video is already cut, with Chinese subtitles, presenters and competitor bottles. `rough_cut.py` has no mode for
+  this (it keeps whole clips); a job-only pipeline was written in `$SVK_DATA/jobs/vslg-voice-viral/scripts` (shots → dedup → sheets → labels → export).
+- **Shots**: hard cuts from 64x64 frame differences + colour histograms, dissolves from a k-frame change; 0.12 s trimmed at each end (first/last frames checked: no
+  neighbour flash); shots cut into ≤ 6 s segments. 23,355 segments in 43 min (6 processes, CPU-bound; running the export at the same time slowed both, so it was paused).
+  dHash of the middle frame merged 2,050 re-uploaded segments.
+- **Labels**: 19,761 segments on 300 sheets of 66 tiles, labelled by 51 Sonnet subagents in parallel (≈1 min per 6 sheets): category of 9 + drop, quality 1-3, text 0-2,
+  competitor brand. **Missed hooks**: 31 of 65 videos named "hook nhúng lồng" got no hook label: landscape videos (Korean/Chinese, split-screen "VS") were tiny in 9:16 tiles.
+  A second pass on the 109 hook/drain-named videos with 240x300 tiles and a focused brief found them (114 H). Lesson: tile shape must follow the source shape.
+- **Output**: 8,285 clips (quality ≥ 2), 8.2 h, 16.7 GB, no audio, own resolution, QSV H.264 q20 at ~3.6 clips/s with 8 workers; folders by scene × A clean / B subtitles / C big text
+  or competitor brand; hook 135 clips, drain 222. Not verified: labels from one middle frame (subtitles may appear at the ends), only samples of the other categories looked at.
+- **1 s clips (user's complaint, same day)**: of 9 one-second hook clips checked by eye, 6 were one continuous shot the detector split (drum plunging into
+  water, foam, a flashing sticker): the neighbour piece got another label or was dropped, leaving a 1 s scrap. Fix: every cut between two usable pieces
+  measured again (8x8 grey-block correlation + colour histogram, 0.13 s each side; join when hist <= 0.25 and corr >= 0.3, or corr >= 0.6 and hist <= 0.35;
+  calibrated on 12 cuts seen by eye): 988 joined. The 0.12 s trim at each cut went down to 0.05 s. The 2,482 clips still under 2 s were real fast cuts
+  (10 of 10 checked) and went to `_ngan-duoi-2s/`. A first/last-frame scan then found 95 clips holding a slide/push transition the detector had missed;
+  each was trimmed to the side holding the labelled middle frame. Result: 7,427 clips, 9.0 h, median 2.7 s (hook: 7 of 125 under 2 s, was 19 of 135).
+- **A collaborator's folder (17/12)**: 18 Dettol ads (17.6 min) added to the same library as `VL01`-`VL18` (Chinese file names with `#` and spaces renamed;
+  the map is shipped as a CSV): 406 segments, 22 duplicates of the library, 5 sheets labelled by 5 agents in parallel, 165 clips (18 hook, 6 drain; 2 clean,
+  98 subtitles, 65 big text or the Dettol bottle). Trap met: `rebuild.py` recomputed every clip from the segments and silently undid the 95 trims of the
+  first/last-frame scan; the trims are now stored (`meta/split_check*.json`) and applied by every rebuild.
+- **Burned-in Chinese text removed overnight (17/12, no NVIDIA GPU, nothing downloaded: RapidOCR + OpenCV were already in the venv)**:
+  OCR boxes every second (`Det.limit_type max 736`: 3x faster; recognition on every box was the bottleneck, so detection first and
+  recognition only on candidate boxes, which also dropped drum holes and mesh read as "text"). Per clip: crop window first (zoom <= 1.25)
+  -> 1a crop only (602), 1b subtitles/titles covered by rounded plates with the Vietnamese translation (5,049; 8,800 lines translated by
+  37 agents, brand names and % claims dropped), 2 painted out (1,492). Paint-out lessons: filling whole boxes (Telea) left visible smears;
+  stroke-only masks (grey top/black-hat + a saturation top-hat for red/pink fills) are near invisible on ordinary subtitles; inpainting the
+  union of all boxes made each frame cost the whole frame (paint each box on its own, measure strokes every 6th frame); a subtitle seen in
+  one OCR sample only was first dropped as "not static" and stayed visible after a 1a crop (verified boxes are now all kept). Not solved:
+  text on a coloured band/sticker leaves the empty band; a flat-band test could not tell it from a subtitle over a white wall. Post-checks
+  moved 1,032 clips to `_can-xem-lai` (OCR still finds text: 948; group 2 repainted > 10 % of the frame: 84). Machine-panel labels read as
+  subtitles get plates or are erased.
+- Follow-up for the kit: a "mine finished videos" mode (shot split + sheets + labels + export) belongs in `rough_cut.py` or a script of its own, with the tile-shape lesson.

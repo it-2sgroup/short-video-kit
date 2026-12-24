@@ -81,13 +81,14 @@ drafts on the **original** files (picks in line order, silent shots, other takes
 for any timeline JSON. `capcut_draft.py check` first; CapCut must be closed (ask the user, never kill it); a draft is proved only when
 the user has opened it. Format, traps and CapCut updates: `references/capcut-timeline.md`.
 
-## The editor's commands: /phude, /lamtieng, /suafootage, /khopmau, /phantich
+## The editor's commands: /phude, /lamtieng, /suafootage, /khopmau, /phantich, /lammau
 
 One job handed over on its own, each a skill in `skill/<name>/SKILL.md` (installed by `setup.sh`): `/phude` captions for a finished
 video (`align_captions.py` then `burn_captions.py`; correct Whisper's words by hand), `/lamtieng` the sound (`process_audio.py video`
 for speech, `master` when music is under it), `/suafootage` correct raw clips for an editor (`prepare_footage.py --keep`: own shape,
 frame rate, name and sound), `/khopmau` match clips' colour to a reference clip (`match_colour.py`: `.cube` LUTs for CapCut + matched
-copies; `--match skin` for people in different places), `/phantich` take a reference apart (`analyze_reference.py`, then look, then name techniques). A request
+copies; `--match skin` for people in different places), `/phantich` take a reference apart (`analyze_reference.py`, then look, then name techniques), `/lammau` cut new footage the way an
+analysed video was cut (`recipe.py`: one recipe per analysed video, a plan from it, the remake scored against it; `references/recipes.md`). A request
 in words means the same command. Adding one: a folder in `skill/`, its name in `SKILLS` in `setup.sh` (selftest group 15 checks).
 
 ## When the user asks for a video
@@ -165,6 +166,10 @@ strings: use placeholders (`CLIP_A`, `BRAND`, `Text A`); the case itself is writ
   after the countdown; "Bạn" comes back as "Bác", so one number word is not a countdown. Pass-1 word times drift up to 4 s in a
   70 s take: transcribe each pick again on its own before trusting a cut point. 13 of 64 picks had nobody in frame (voice
   recorded with the camera on the scenery): only a picture review finds them.
+- A presenter's line lifted from a raw take into a hand-built voice track (measured on a reference remake): Whisper heard the operator's
+  "một, hai, ba" as words ("hai bác", "rồi ai bắt") and put the first real word up to 1.5 s early, so the count stayed in one take and the
+  presenter stood silent 1-2 s around another cut. Transcribe the first ~2 s of each take on its own, cut at the speech onset measured on the
+  take's own sound after the count, and re-transcribe the joined voice (`references/agency-pitch-recipe.md` section 3).
 - Windows 11, rough cut of many clips (measured, `references/rough-cut.md` section 4): a background faster-whisper at the default priority stalled (0 % CPU for minutes, threads in
   *Ready*): the scripts call `boost_priority()` (above-normal, no EcoQoS) and `transcribe`/`refine --jobs` run N worker processes with CPUs / N threads; workers are limited by free memory
   (`mkl_malloc` failure: the pool replaces a dead worker). `venv\Scripts\python.exe` is a launcher: stop a step with `python scripts/_svk.py kill PID` (the whole tree). A folder of several projects:
@@ -258,6 +263,7 @@ strings: use placeholders (`CLIP_A`, `BRAND`, `Text A`); the case itself is writ
 - Card layouts over the animated grid (`talking-head:agency`, theme `crimson`): `cardSlide`/`cardSwirl` transitions, `phrase`/`pill`/`arc`/`logo`. A logo keyed out of a sample frame (alpha = (R-G+55)/260 with ffmpeg `geq`, 4x Lanczos) is the last resort: ask the owner for the vector. 8 render workers fail with `No frame found at position` on 2880-tall proxies; `--concurrency=5` passes.
 - A silhouette flash opener fills the speaker's outline with white on a few early frames (e.g. 0, 2, 4 at 30 fps), then plays the video; "hidden letters jumping up" is a pile of tilted copies (grey ghosts under, colour copies larger and nearer the edge): `burst`. A backlit face is grey beside a hand edit: `faceGlow` (brightness 1.26, saturate 0.88, blur 1, size 1.15, veil 0.07, head from `person_matte.py --faces`) matches it; a ring or ellipse effect must never cross the face. The person model `u2net_human_seg.onnx` (168 MB) is not in the repo: `./setup.sh --person-model` downloads it next to the Whisper model (ask first); `doctor.py` checks it. Full recipe: `references/agency-pitch-recipe.md`; draft the plan with `agency_plan.py`, finish with `finish_video.py`, prove the lips with `check_lipsync.py`.
 - Sound bank: 68 recorded CC0 files in `assets/sfx` (Kenney, OpenGameArt, Remotion's CDN) + 17 sounds `make_sfx.py` synthesizes into each render project, rotated per event so nothing repeats; nobody listened to them: say so. `--music-levels=-6,-6` needs the `=`.
+- House text style the client chose for the transformation-challenge videos (measured on a phone, 14-15 Dec): a short hook in two beats, one line of at most ~30 characters each (countdown or life-event hooks such as "Còn 30 ngày nữa là cưới", "Độ dáng đón Tết"), never stacked lines; text at y ≈ 0.12-0.15, not hugging the top edge and not on the face or body (pick hook clips with head room, measured with `person_matte.py --faces`: head top >= ~0.15); all text still, `in=softwipe` (no popword, flap, glitch, slice, blurin or typing); no brown (white or `#ffe600` outlined hook, black on `#ffe600` plates, white on `#ff2e63`); calm transitions only (`fade 10-16f`, `wipe 18f`, `iris 20f`), no flash, `pushCut`, `zoomThrough +flash`, `glitchSlice`, `whip` or blur slides; no music bed (SFX only, +11 dB instead of -14 LUFS, which would blow the SFX up). A render project's `src/theme.ts` cart colour (`cta: "#FFE600"`) is overwritten by `new_remotion_project.py --update`: set it again.
 - No licensed track is bakeable into a business-account video (TikTok: Commercial Music Library only, not reachable by a render): `make_music.py` writes a self-made bed that follows the cuts;
   deliver a second master without music so the human can add a CML track at upload.
 - Files sent to a phone or web viewer are limited to ~30 MB: `process_audio.py master … --phone` writes a
