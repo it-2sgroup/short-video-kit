@@ -17,7 +17,7 @@ import { bundle } from "@remotion/bundler";
 import { openBrowser, renderStill, selectComposition } from "@remotion/renderer";
 
 const args = process.argv.slice(2);
-const chromiumOptions = { gl: process.env.SVK_GL ?? "swangle" }; // shader transitions need WebGL: software ANGLE works everywhere, SVK_GL=angle uses a GPU
+const chromiumOptions = { gl: process.env.SVK_GL ?? "angle" }; // shader transitions need WebGL: angle draws on the GPU, SVK_GL=swangle is the software path for a machine without one
 
 const flag = (name, dflt) => {
   const i = args.indexOf(name);

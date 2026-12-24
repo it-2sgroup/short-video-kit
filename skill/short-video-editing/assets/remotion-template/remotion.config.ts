@@ -4,6 +4,6 @@ import { Config } from "@remotion/cli/config";
 Config.setVideoImageFormat("jpeg");
 Config.setOverwriteOutput(true);
 Config.setDefaultPremountInSeconds(2);
-// Shader transitions (crossZoom, filmBurn, zoomBlur...) and @remotion/effects (the +leak accent) need WebGL in headless Chrome. "swangle" (software ANGLE)
-// works on every machine, with or without a GPU; set SVK_GL=angle on a machine with a GPU for the faster path.
-Config.setChromiumOpenGlRenderer((process.env.SVK_GL as "angle" | "swangle" | undefined) ?? "swangle");
+// Shader transitions (crossZoom, filmBurn, zoomBlur...) and @remotion/effects (the +leak accent) need WebGL in headless Chrome. "angle" draws on the GPU
+// (several times faster, integrated GPUs included); set SVK_GL=swangle (software, CPU) on a machine without a GPU or when GPU renders fail.
+Config.setChromiumOpenGlRenderer((process.env.SVK_GL as "angle" | "swangle" | undefined) ?? "angle");

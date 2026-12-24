@@ -2280,7 +2280,7 @@
     "light",
     "shader"
    ],
-   "source": "Remotion @remotion/transitions (shader, HTML-in-canvas; MIT-style gl-transitions heritage); software GL: SVK_GL=swangle (default)",
+   "source": "Remotion @remotion/transitions (shader, HTML-in-canvas; MIT-style gl-transitions heritage); software GL if no GPU: SVK_GL=swangle",
    "detect": {
     "measure": "transitions.family",
     "signature": [
@@ -2308,7 +2308,7 @@
     "zoom",
     "shader"
    ],
-   "source": "Remotion @remotion/transitions (shader, HTML-in-canvas; MIT-style gl-transitions heritage); software GL: SVK_GL=swangle (default)"
+   "source": "Remotion @remotion/transitions (shader, HTML-in-canvas; MIT-style gl-transitions heritage); software GL if no GPU: SVK_GL=swangle"
   },
   {
    "id": "dreamyZoom",
@@ -2330,7 +2330,7 @@
     "soft",
     "shader"
    ],
-   "source": "Remotion @remotion/transitions (shader, HTML-in-canvas; MIT-style gl-transitions heritage); software GL: SVK_GL=swangle (default)"
+   "source": "Remotion @remotion/transitions (shader, HTML-in-canvas; MIT-style gl-transitions heritage); software GL if no GPU: SVK_GL=swangle"
   },
   {
    "id": "linearBlur",
@@ -2351,7 +2351,7 @@
     "blur",
     "shader"
    ],
-   "source": "Remotion @remotion/transitions (shader, HTML-in-canvas; MIT-style gl-transitions heritage); software GL: SVK_GL=swangle (default)"
+   "source": "Remotion @remotion/transitions (shader, HTML-in-canvas; MIT-style gl-transitions heritage); software GL if no GPU: SVK_GL=swangle"
   },
   {
    "id": "crosswarp",
@@ -2372,7 +2372,7 @@
     "warp",
     "shader"
    ],
-   "source": "Remotion @remotion/transitions (shader, HTML-in-canvas; MIT-style gl-transitions heritage); software GL: SVK_GL=swangle (default)"
+   "source": "Remotion @remotion/transitions (shader, HTML-in-canvas; MIT-style gl-transitions heritage); software GL if no GPU: SVK_GL=swangle"
   },
   {
    "id": "zoomInOut",
@@ -2392,7 +2392,7 @@
     "zoom",
     "shader"
    ],
-   "source": "Remotion @remotion/transitions (shader, HTML-in-canvas; MIT-style gl-transitions heritage); software GL: SVK_GL=swangle (default)"
+   "source": "Remotion @remotion/transitions (shader, HTML-in-canvas; MIT-style gl-transitions heritage); software GL if no GPU: SVK_GL=swangle"
   },
   {
    "id": "blurSlide",
@@ -2413,7 +2413,7 @@
     "blur",
     "shader"
    ],
-   "source": "Remotion @remotion/transitions (shader, HTML-in-canvas; MIT-style gl-transitions heritage); software GL: SVK_GL=swangle (default)",
+   "source": "Remotion @remotion/transitions (shader, HTML-in-canvas; MIT-style gl-transitions heritage); software GL if no GPU: SVK_GL=swangle",
    "detect": {
     "measure": "transitions.family",
     "signature": [
@@ -2469,7 +2469,7 @@
     "distortion",
     "shader"
    ],
-   "source": "Remotion @remotion/transitions (shader, HTML-in-canvas; MIT-style gl-transitions heritage); software GL: SVK_GL=swangle (default)",
+   "source": "Remotion @remotion/transitions (shader, HTML-in-canvas; MIT-style gl-transitions heritage); software GL if no GPU: SVK_GL=swangle",
    "detect": {
     "measure": "transitions.family",
     "signature": [
@@ -2544,7 +2544,7 @@
     "3d",
     "shader"
    ],
-   "source": "Remotion @remotion/transitions (shader, HTML-in-canvas; MIT-style gl-transitions heritage); software GL: SVK_GL=swangle (default)"
+   "source": "Remotion @remotion/transitions (shader, HTML-in-canvas; MIT-style gl-transitions heritage); software GL if no GPU: SVK_GL=swangle"
   },
   {
    "id": "swap",
@@ -2565,7 +2565,7 @@
     "3d",
     "shader"
    ],
-   "source": "Remotion @remotion/transitions (shader, HTML-in-canvas; MIT-style gl-transitions heritage); software GL: SVK_GL=swangle (default)"
+   "source": "Remotion @remotion/transitions (shader, HTML-in-canvas; MIT-style gl-transitions heritage); software GL if no GPU: SVK_GL=swangle"
   },
   {
    "id": "blinds",

@@ -5,6 +5,14 @@ Versions follow [Semantic Versioning](https://semver.org/): the number lives in 
 MAJOR: a plan, `project.json` or script interface changes in a way that breaks existing plans. MINOR: a new playbook,
 technique, script or option. PATCH: a fix or a documentation change. Releasing: see "Releasing a version" in `README.md`.
 
+## [1.13.0] - 2026-12-24
+
+### Changed
+- The Remotion template and `stills.mjs` draw on the GPU by default (`angle`, was `swangle`). Measured on an integrated Intel GPU: a 27 s 1080x1920 video
+  rendered in about 2 minutes instead of 13-19, with the same picture to the eye. On a machine without a GPU set `SVK_GL=swangle`. An integrated GPU
+  uses system memory: in one batch a video failed twice and passed with 2 workers (cause not confirmed). Existing render projects change only with
+  `new_remotion_project.py <dir> --update`.
+
 ## [1.12.0] - 2026-12-22
 
 ### Added

@@ -268,7 +268,7 @@ A single composition, `Short`, reads `project.json` through `--props`. **No vide
 | Path | Function |
 |---|---|
 | `stills.mjs` | Renders several stills of a project from ONE bundle (`--cuts`, `--every S --from A --to B`, or list the seconds): to look at every transition and effect before the full render; joined with `montage.py`. |
-| `package.json` · `package-lock.json` · `tsconfig.json` · `remotion.config.ts` | Dependencies pinned to exact versions, and the lockfile pins every other package for every platform (regenerate it on purpose: README, "Versions and releases"); the TypeScript configuration; the default GL backend `swangle` (software, runs on any machine; `SVK_GL=angle` for a machine with a GPU) so that shader transitions and light leaks run. |
+| `package.json` · `package-lock.json` · `tsconfig.json` · `remotion.config.ts` | Dependencies pinned to exact versions, and the lockfile pins every other package for every platform (regenerate it on purpose: README, "Versions and releases"); the TypeScript configuration; the default GL backend `angle` (GPU; `SVK_GL=swangle` for a machine without one) so that shader transitions and light leaks run. |
 | `project.example.json` | A sample library that needs no footage: every text and graphic style (including `pin`, `label`, `chart`, `specs`, `stat`); open it with `npm run studio`. |
 | `src/index.ts` · `src/Root.tsx` | Registers the composition; the length comes from `duration` and `fps` in the data (`calculateMetadata`). |
 | `src/project.ts` | **The data contract**: the types `Project` (including `layout`), `Scene` (including `speed`, `ramp`), `Overlay`, `CaptionStyle`, `Word`, `Camera`… |

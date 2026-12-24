@@ -5,7 +5,7 @@
 //
 // Parameters: a line `uniform float strength; // = 0.5` declares a parameter and its default (float, int, bool, vec2..vec4; the
 // default may be a literal or `vecN(...)`). `direction` is filled from the plan's Direction (the side the new shot comes from, y up).
-// Needs WebGL in headless Chrome like every shader transition (the template defaults to `swangle`); keep the Author/License header
+// Needs WebGL in headless Chrome like every shader transition (the template defaults to `angle`); keep the Author/License header
 // of every file, and a third-party file keeps its own.
 import { makeHtmlInCanvasPresentation, type HtmlInCanvasShader } from "@remotion/transitions";
 import type { TransitionType } from "../project";

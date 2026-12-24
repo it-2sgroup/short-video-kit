@@ -113,8 +113,9 @@ These follow Remotion's own agent rules (`remotion-dev/skills`, `remotion-best-p
 - Fonts through `@remotion/google-fonts` with explicit weights and subsets (`latin` +
   `vietnamese`), so no frame renders in a fallback face.
 - Assets in `public/`, referenced with `staticFile()`; no network fetches at render time.
-- Shader transitions and light leaks need `Config.setChromiumOpenGlRenderer("angle")` (set in
-  `remotion.config.ts`).
+- The template renders on the GPU (`angle`, set in `remotion.config.ts`): measured on an integrated GPU, a 27 s
+  video took 2 min instead of 13-19 min with the software renderer. `SVK_GL=swangle` selects software (no GPU). A
+  GPU shares system memory on integrated graphics: if renders fail late, lower `--concurrency`.
 - A card scene (`Layout card|expand`) is rendered inside a transparent scene over the grid; its camera math is done on the full 1080x1920 frame and the
   frame is scaled into the card, so `Camera` cells mean the same thing in both layouts. Footage-only colour (`plan_to_project.py --look 1.12,1.05,1.03`) is a CSS
   filter on the footage, never on graphics.

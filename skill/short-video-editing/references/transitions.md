@@ -64,8 +64,8 @@ Accents centred on a cut, not changing timing: append `+flash` (white flash, pea
 ### Shader presentations (WebGL / HTML-in-canvas): `filmBurn zoomBlur dreamyZoom linearBlur crosswarp zoomInOut blurSlide ripple burnDissolve bookFlip swap crossZoom`
 
 They ship with Remotion's `@remotion/transitions` (the same shaders as the GL Transitions project, MIT heritage) and need WebGL in headless Chrome.
-`remotion.config.ts` and `stills.mjs` default to the software renderer (`swangle`), which works with or without a GPU; set `SVK_GL=angle` on a
-machine with a GPU for the faster path. Without WebGL the render **throws** ("Failed to create WebGL2 context") instead of falling back: that is
+`remotion.config.ts` and `stills.mjs` default to the GPU renderer (`angle`); set `SVK_GL=swangle` (software) on a
+machine without a GPU or when GPU renders fail. Without WebGL the render **throws** ("Failed to create WebGL2 context") instead of falling back: that is
 the first thing to check when a render dies on a shader transition. The Studio preview shows a hard cut for these unless Chrome has
 `chrome://flags/#canvas-draw-element` enabled; renders are not affected. HyperFrames draws all of them as a `fade` and says so in its report
 (`project_to_hyperframes.py` lists them under "Remotion only"); `blinds`, `diamond`, `doors`, `glitchSlice`, `spinZoom`, `inkBleed`, `lumaWipe` and `cutCurve` are CSS/SVG and exist in both.
