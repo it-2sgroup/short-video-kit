@@ -295,6 +295,9 @@ else warn "node not found. Install Node 20+ before rendering (Windows: winget in
 echo "      Each render project needs its own npm install (npm packages + Remotion's Chromium, ~450 MB): ./selftest.sh --render DIR or new_remotion_project.py --install."
 echo "      The HyperFrames renderer is optional: Node 22+, Chrome, and the first npx hyperframes downloads its package (ask first)."
 
+# GPU or CPU: measured on this machine (under a minute, once), so the first job does not wait for it. A failure here stops nothing.
+"$PY" -X utf8 "$KIT/skill/short-video-editing/scripts/hardware.py" 2>/dev/null | sed 's/^/      /' || true
+
 # Remember where this repo is, so a new chat on this machine (even outside the repo) can find setup.sh.
 mkdir -p "$SHARE"; printf '%s\n' "$KIT" > "$SHARE/repo-path"
 

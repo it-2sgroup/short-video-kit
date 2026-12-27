@@ -110,13 +110,10 @@ def resolve_model(size: str) -> str:
 
 
 def transcribe(audio, model_size: str, lang: str, prompt: str | None = None) -> list[Word]:
-    from faster_whisper import WhisperModel
+    import hardware
     boost_priority()        # Windows: a background Whisper at the default priority stopped for minutes (references/rough-cut.md section 4)
-    try:
-        model = WhisperModel(resolve_model(model_size), device="cpu", compute_type="int8")
-    except RuntimeError:  # some CPUs/MKL builds fail "mkl_malloc" on int8 (seen on Windows 11): int8_float32 loads
-        model = WhisperModel(resolve_model(model_size), device="cpu", compute_type="int8_float32")
-    segments, _ = model.transcribe(
+    model = hardware.Whisper(resolve_model(model_size))
+    segments = model.transcribe(
         audio, language=lang, word_timestamps=True, vad_filter=True, initial_prompt=prompt or None,
     )
     words: list[Word] = []

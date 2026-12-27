@@ -79,8 +79,8 @@ def detect(ref: tuple[Path, float], how: str, model: str | None) -> dict | None:
     frame = grab(path, t)
     if how == "bright":
         return box_from(frame.astype(np.float32).mean(axis=2) > 128)
-    import onnxruntime as ort
-    session = ort.InferenceSession(str(pm.find_model(model)), providers=["CPUExecutionProvider"])
+    import hardware
+    session = hardware.ort_session(str(pm.find_model(model)))
     return box_from(pm.matte(session, frame) > 127)
 
 

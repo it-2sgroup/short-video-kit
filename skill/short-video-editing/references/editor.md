@@ -38,7 +38,7 @@ Ctrl+S save, Esc deselect. Text fields keep their own shortcuts.
   kept) and then replaces the project file atomically. **History** lists them; restoring one also snapshots the current file.
   The file is rewritten with the same indentation; unknown keys (`words`, `punches`, ...) are kept untouched.
 - A save is refused with a prompt when the file changed on disk since it was opened (for example `plan_to_project.py` ran again).
-- **Re-render** saves, then runs `npx remotion render src/index.ts Short out/<name>.mp4 --props=<name>.json --codec=h264 --crf=18
+- **Re-render** saves, then runs `node render.mjs <name>.json out/<name>.mp4
   --concurrency=N` in `RENDER_DIR` (N = 5, or the core count when lower: Remotion refuses more workers than cores), one at a time,
   with a progress bar and log. It needs `node_modules` in `RENDER_DIR`; the editor never runs `npm install`. A copy of the project
   as rendered goes to `.editor-history/<name>.rendered.json` so the badge can count later edits.

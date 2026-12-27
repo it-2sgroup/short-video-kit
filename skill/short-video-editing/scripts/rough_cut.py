@@ -424,22 +424,17 @@ def resolve_model(size: str, model_dir: str | None) -> str:
 
 
 def load_model(size: str, model_dir: str | None, threads: int | None = None):
-    """A faster-whisper model on the CPU. `threads` (default: $SVK_WHISPER_THREADS, else all the CPUs) is what ONE model uses: with several
+    """A faster-whisper model on the CPU, or on an NVIDIA card where that is faster (hardware.py). `threads` (default: $SVK_WHISPER_THREADS, else all the CPUs) is what ONE model uses: with several
     worker processes each gets cpus // workers. The process is put at above-normal priority first (Windows: a background Whisper at the
     default priority sat in Ready for minutes while the CPU idled, references/rough-cut.md section 4)."""
-    from faster_whisper import WhisperModel
+    import hardware
     boost_priority()
-    m = resolve_model(size, model_dir)
-    n = threads or whisper_threads(1)
-    try:
-        return WhisperModel(m, device="cpu", compute_type="int8", cpu_threads=n)
-    except RuntimeError:   # some MKL builds fail "mkl_malloc" on int8 (seen on Windows 11)
-        return WhisperModel(m, device="cpu", compute_type="int8_float32", cpu_threads=n)
+    return hardware.Whisper(resolve_model(size, model_dir), threads or whisper_threads(1))
 
 
 def whisper(model, audio, lang: str, prompt: str | None) -> list[dict]:
     # No initial prompt by default: on slate-first takes a prompt made Whisper stop after "ok, two, three" (references/rough-cut.md)
-    segs, _ = model.transcribe(audio, language=lang, word_timestamps=True, vad_filter=True,
+    segs = model.transcribe(audio, language=lang, word_timestamps=True, vad_filter=True,
                                vad_parameters={"min_silence_duration_ms": 400}, condition_on_previous_text=False,
                                beam_size=5, initial_prompt=prompt or None)
     return [{"start": s.start, "end": s.end, "text": s.text.strip(),
@@ -479,6 +474,10 @@ class WhisperPool:
 
     def __init__(self, size: str, model_dir: str | None, jobs: int):
         self.size, self.model_dir, self.jobs = size, model_dir, max(1, jobs)
+        if self.jobs > 1:
+            import hardware             # measured once here, not by every worker at the same time; one card does not feed four models
+            if hardware.whisper_device(resolve_model(size, model_dir)) == "cuda":
+                self.jobs = min(self.jobs, 2)
         self.gen, self._lock = 0, threading.Lock()
         self.ex = self._make()
 
@@ -944,10 +943,10 @@ def pick_words(work: Path, g: str, e: dict, s: dict) -> str:
 def person_probe(model: str | None):
     """t -> share of 3 frames with a person, using person_matte.py's model; None when the model is missing."""
     ensure_venv("numpy", "onnxruntime")
-    import onnxruntime as ort
+    import hardware
     import person_matte as pm
     try:
-        session = ort.InferenceSession(str(pm.find_model(None if model == "auto" else model)), providers=["CPUExecutionProvider"])
+        session = hardware.ort_session(str(pm.find_model(None if model == "auto" else model)))
     except SystemExit as err:
         print(f"--person skipped: {err}", file=sys.stderr)
         return None

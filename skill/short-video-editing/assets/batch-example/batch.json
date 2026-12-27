@@ -1,0 +1,60 @@
+{
+ "videos": 10,
+ "fps": 30,
+ "seed": 1,
+ "file_name": "{n:02d}_{title}",
+ "voices": {"dir": "voices", "prompt": ""},
+ "library": [
+  {"dir": "footage/own", "match": "^holding/", "func": "HOLD", "kind": "OWN", "min_s": 1.5},
+  {"dir": "footage/own", "match": "^dirty/", "func": "PAIN", "kind": "OWN", "tags": ["dirty"], "min_s": 1.5},
+  {"dir": "footage/stock", "match": "^dirty/", "func": "PAIN", "kind": "STOCK", "tags": ["dirty"], "min_s": 1.5, "min_px": 700},
+  {"dir": "footage/stock", "match": "^running/", "func": "RUN", "kind": "STOCK", "min_s": 1.5, "min_px": 700},
+  {"dir": "footage/stock", "match": "^clean/", "func": "RESULT", "kind": "STOCK", "min_s": 1.5, "min_px": 700}
+ ],
+ "source_id": "",
+ "reject": [],
+ "used": [],
+ "slots": {
+  "pace": 1.6, "hook": 3.0, "first": "HOOK",
+  "funcs": {"H": ["PAIN"], "P": ["PAIN", "RUN"], "R": ["RESULT", "RUN"], "C": ["HOLD"]},
+  "kind": {"HOOK": "OWN", "HOLD": "OWN", "PAIN": "STOCK", "RUN": "STOCK", "RESULT": "STOCK"}
+ },
+ "rules": {
+  "hook": [2.5, 4.0],
+  "max_scene": 5.2,
+  "min_speed": 0.72,
+  "repeat_gap": 25,
+  "unique": ["HOOK"],
+  "reviewed_only": ["HOOK"],
+  "pinned": ["HOLD"],
+  "fallback": {"PAIN": ["RUN"], "RUN": ["RESULT"], "HOLD": ["RESULT"]},
+  "max_share": {"OWN": 0.5},
+  "per_video": {},
+  "only_roles": {},
+  "claim": {"words": "clean|spotless", "except_roles": ["H", "P"], "ban": ["dirty"]}
+ },
+ "look": {"mirror": false, "zoom": 1.05, "push": 0.06, "filter": ""},
+ "pack": null,
+ "text": {
+  "font": "Arial", "file": "C:/Windows/Fonts/arialbd.ttf", "cell": 1.0,
+  "sub": {"base": 62, "key": 80, "small": 50, "maxw": 940, "y": 1500, "keys": ["clean", "pack"], "small_words": ["is", "the", "of", "it"]},
+  "roles": {
+   "hook": {"em": 78, "fit": [900, 62], "outline": 6, "shadow": 3, "cy": 325, "entry": "wipe", "exit": "fade", "kw": {"level": "strong"}},
+   "promise": {"em": 56, "cy": 325, "entry": "wipe", "exit": "fade", "kw": {"level": "medium"}},
+   "proof": {"em": 40, "left": 65, "cy": 190, "entry": "type", "exit": "cut"},
+   "benefit": {"em": 56, "cy": 325, "entry": "wipe", "exit": "fade"},
+   "cta": {"em": 52, "cy": 325, "entry": "wipe", "exit": "fade", "bob": 6}
+  },
+  "palettes": {
+   "A": {"sub": {"text": "#FFFFFF", "cur": "#FFD23F", "keycol": "#FFD23F"},
+    "hook": {"color": "#FFFFFF", "kw": {"color": "#FFD23F", "block": "#E11D5A", "textcolor": "#FFFFFF"}},
+    "promise": {"color": "#141414", "box": "#FFD23F", "kw": {"color": "#E11D5A", "block": "#141414", "textcolor": "#FFFFFF"}},
+    "proof": {"color": "#FFFFFF", "box": "#141414"}, "benefit": {"color": "#141414", "box": "#FFFFFF"}, "cta": {"color": "#FFFFFF", "box": "#E11D5A"}},
+   "B": {"sub": {"text": "#FFFFFF", "cur": "#7FE3FF", "keycol": "#7FE3FF"},
+    "hook": {"color": "#FFFFFF", "kw": {"color": "#7FE3FF", "block": "#0B4F8A", "textcolor": "#FFFFFF"}},
+    "promise": {"color": "#FFFFFF", "box": "#0B4F8A", "kw": {"color": "#7FE3FF", "block": "#FFFFFF", "textcolor": "#0B4F8A"}},
+    "proof": {"color": "#FFFFFF", "box": "#0B4F8A"}, "benefit": {"color": "#0B4F8A", "box": "#FFFFFF"}, "cta": {"color": "#141414", "box": "#7FE3FF"}}
+  }
+ },
+ "deliver": []
+}

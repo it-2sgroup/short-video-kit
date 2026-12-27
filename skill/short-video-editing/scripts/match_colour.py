@@ -40,6 +40,7 @@ from _venv import ensure_venv  # noqa: E402
 ensure_venv("numpy")
 import numpy as np  # noqa: E402
 
+import hardware  # noqa: E402
 import inspect_footage as insp  # noqa: E402
 
 VIDEO_EXT = {".mov", ".mp4", ".m4v", ".mkv", ".mts", ".mxf"}
@@ -212,10 +213,9 @@ def main() -> int:
                 dst = out / f"{p.stem}.mp4"
                 if not dst.exists() or a.force:
                     part = Path(tmp) / dst.name
-                    run(["ffmpeg", "-v", "error", "-y", "-i", str(p.resolve()), "-i", "hald.png", "-filter_complex",
-                         f"[0:v]{pre}format=rgb24[v];[v][1:v]haldclut=interp=tetrahedral,format=yuv420p[o]", "-map", "[o]",
-                         "-map", "0:a:0?", "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-c:a", "aac", "-b:a", "320k",
-                         "-movflags", "+faststart", str(part)], cwd=tmp)
+                    hardware.encode(lambda enc: run(["ffmpeg", "-v", "error", "-y", "-i", str(p.resolve()), "-i", "hald.png", "-filter_complex",
+                                                     f"[0:v]{pre}format=rgb24[v];[v][1:v]haldclut=interp=tetrahedral,format=yuv420p[o]", "-map", "[o]",
+                                                     "-map", "0:a:0?", *enc, "-c:a", "aac", "-b:a", "320k", "-movflags", "+faststart", str(part)], cwd=tmp), crf=17)
                     shutil.move(str(part), str(dst))
                 # measured on the encoded file, the same way as the reference (the predicted value ignores gamut clipping)
                 after_de = delta_e(stats(srgb_to_lab(frames(dst, {**info[p], "hdr": False}, region, sk))), rs)

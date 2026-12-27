@@ -15,9 +15,9 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { bundle } from "@remotion/bundler";
 import { openBrowser, renderStill, selectComposition } from "@remotion/renderer";
+import { withGl } from "./gl.mjs"; // shader transitions need WebGL: the GPU where it is faster, software when there is none or it fails
 
 const args = process.argv.slice(2);
-const chromiumOptions = { gl: process.env.SVK_GL ?? "angle" }; // shader transitions need WebGL: angle draws on the GPU, SVK_GL=swangle is the software path for a machine without one
 
 const flag = (name, dflt) => {
   const i = args.indexOf(name);
@@ -69,12 +69,14 @@ if (args[0] === "--html-shot") {
     process.exit(2);
   }
   const width = Math.max(400, Math.round(flag("--width", 1880)));
-  const browser = await openBrowser("chrome", { chromiumOptions });
-  try {
-    await shotHtml(browser, htmlFile, outFile, width);
-  } finally {
-    await browser.close({ silent: true });
-  }
+  await withGl(async (gl) => {
+    const browser = await openBrowser("chrome", { chromiumOptions: { gl } });
+    try {
+      await shotHtml(browser, htmlFile, outFile, width);
+    } finally {
+      await browser.close({ silent: true });
+    }
+  });
   process.exit(0);
 }
 
@@ -157,33 +159,36 @@ async function cachedBundle() {
 
 fs.mkdirSync(path.resolve("out"), { recursive: true });
 const serveUrl = await cachedBundle();
-const browser = await openBrowser("chrome", { chromiumOptions });
-try {
-  const composition = await selectComposition({
-    serveUrl,
-    id: "Short",
-    inputProps: props,
-    puppeteerInstance: browser,
-    chromiumOptions,
-  });
-  fs.mkdirSync(path.dirname(prefix), { recursive: true });
-  for (const t of times) {
-    const frame = Math.min(composition.durationInFrames - 1, Math.max(0, Math.round(t * composition.fps)));
-    await renderStill({
-      composition,
+await withGl(async (gl) => {
+  const chromiumOptions = { gl };
+  const browser = await openBrowser("chrome", { chromiumOptions });
+  try {
+    const composition = await selectComposition({
       serveUrl,
-      output: `${prefix}_${t.toFixed(2).padStart(7, "0")}.jpg`,
-      frame,
+      id: "Short",
       inputProps: props,
-      imageFormat: "jpeg",
-      jpegQuality: 88,
       puppeteerInstance: browser,
       chromiumOptions,
-      timeoutInMilliseconds: 120000, // the template fetches its Google Fonts on the first frame
-      logLevel: "error",
     });
+    fs.mkdirSync(path.dirname(prefix), { recursive: true });
+    for (const t of times) {
+      const frame = Math.min(composition.durationInFrames - 1, Math.max(0, Math.round(t * composition.fps)));
+      await renderStill({
+        composition,
+        serveUrl,
+        output: `${prefix}_${t.toFixed(2).padStart(7, "0")}.jpg`,
+        frame,
+        inputProps: props,
+        imageFormat: "jpeg",
+        jpegQuality: 88,
+        puppeteerInstance: browser,
+        chromiumOptions,
+        timeoutInMilliseconds: 120000, // the template fetches its Google Fonts on the first frame
+        logLevel: "error",
+      });
+    }
+    console.log(`stills: ${times.length} in ${path.dirname(prefix)}`);
+  } finally {
+    await browser.close({ silent: true });
   }
-  console.log(`stills: ${times.length} in ${path.dirname(prefix)}`);
-} finally {
-  await browser.close({ silent: true });
-}
+});

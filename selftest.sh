@@ -17,6 +17,7 @@ for cand in "${SVK_PYTHON:-}" "$VENV/bin/python" "$VENV/Scripts/python.exe" pyth
 done
 [[ -n "$PY" ]] || { echo "No working Python found; run ./setup.sh first." >&2; exit 1; }
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
+export SVK_HARDWARE="$TMP/hardware.json"   # the machine's own measurements are neither used nor changed
 RENDER=0; RENDER_DIR="$TMP/render"
 if [[ "${1:-}" == "--render" ]]; then RENDER=1; RENDER_DIR="${2:-$TMP/render}"; fi
 FAIL=0
@@ -968,6 +969,163 @@ assert "| whip right 6f |" in plan and "| keys 0=1.00 ; 1=1.15 out |" in plan an
 assert "text=MY LINE" in plan and "in=typewriter" in plan and "ORIGINAL WORDS A" not in plan, plan
 assert "the kit lacks" in plan.lower() or "which the kit lacks" in plan
 print("recipe and plan checked")
+PYEOF
+
+echo "14h. batch.py: a batch from one library (assign, check, fix, text, render, verify, deliver)"
+"$PY" -X utf8 - "$TMP/batch" "$S" <<'PYEOF' >"$TMP/batch.log" 2>&1 \
+  && while IFS= read -r l; do pass "$l"; done < <(grep '^PASS ' "$TMP/batch.log" | cut -c6-) || { fail "batch.py"; tail -14 "$TMP/batch.log" | sed 's/^/        /'; }
+import json, shutil, subprocess, sys
+from pathlib import Path
+root, scripts = Path(sys.argv[1]), Path(sys.argv[2])
+sys.path.insert(0, str(scripts))
+import montage
+J, lib = root / "job", root / "lib"
+ff = lambda *a: subprocess.run(["ffmpeg", "-v", "error", "-y", *map(str, a)], check=True)
+def batch(*a, code=0):
+    r = subprocess.run([sys.executable, "-X", "utf8", str(scripts / "batch.py"), a[0], str(J), *map(str, a[1:])], capture_output=True, text=True, encoding="utf-8")
+    assert r.returncode == code, (a, r.returncode, r.stdout[-900:], r.stderr[-900:])
+    return r.stdout + r.stderr
+for kind, color in (("own", "0x205080"), ("stock", "0x806020")):
+    (lib / kind).mkdir(parents=True)
+    for i in range(8):
+        ff("-f", "lavfi", "-i", f"color=c={color}:s=270x480:r=30:d=4", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", lib / kind / f"CLIP_{i}.mp4")
+batch("init")
+(J / "voices").mkdir(); (J / "voice").mkdir(); (J / "out").mkdir()
+ff("-f", "lavfi", "-i", "sine=f=300:d=7", J / "voices/voice-1.wav")
+ff("-f", "lavfi", "-i", "color=c=white:s=200x120", "-frames:v", "1", J / "pack.png")
+lines = [["H", "one two three four"], ["P", "five six seven"], ["R", "all clean now"]]
+json.dump([{"file": "voice-1.wav", "title": "Title A", "lines": lines}], open(J / "voices.json", "w"))
+words = " ".join(t for _, t in lines).split()
+json.dump([{"text": w, "start": round(i * 0.65, 2), "end": round(i * 0.65 + 0.6, 2)} for i, w in enumerate(words)], open(J / "voice/01_words.json", "w"))
+c = json.load(open(J / "batch.json", encoding="utf-8"))
+font = next((f for f in montage.FONTS if Path(f).is_file()), None)
+assert font, "no font on this machine"
+c.update(videos=2, pack={"image": "pack.png", "x": 100, "y": 1600}, deliver=["out"],
+         library=[{"dir": str(lib / "own"), "func": "HOOK", "kind": "OWN"}, {"dir": str(lib / "stock"), "func": "RUN", "kind": "STOCK", "pack": "baked"}],
+         slots={"pace": 1.4, "hook": 2.5, "first": "HOOK", "funcs": {"H": ["RUN"], "P": ["RUN"], "R": ["HOOK"]}, "kind": {"HOOK": "OWN", "RUN": "STOCK"}})
+c["rules"].update(reviewed_only=[], unique=[], max_share={}, pinned=[], fallback={})
+c["text"]["file"] = font
+json.dump(c, open(J / "batch.json", "w"))
+t = json.load(open(J / "texts.json", encoding="utf-8"))
+t["voices"]["1"]["cta"]["at"] = 5.4
+json.dump(t, open(J / "texts.json", "w"))
+batch("pool")
+assert "dry run" in batch("assign") and not (J / "work/plans").exists()
+batch("assign", "--apply"); batch("check"); batch("text")
+plan = lambda n: json.load(open(J / f"work/plans/v{n:02d}.json", encoding="utf-8"))
+clips = [s["src"] for n in (1, 2) for s in plan(n)]
+assert len(set(clips)) == len(clips), "a clip was shown twice while others were free"
+old = plan(1)[1]["src"]
+batch("fix", "1.2", "--apply")
+assert plan(1)[1]["src"] != old and "drop" in json.load(open(J / "work/marks.json", encoding="utf-8"))[old.replace("\\", "/").lower()]
+assert list((J / "work/plans_prev").glob("*/v01.json"))
+print("PASS batch.py: assign (dry run, then plans, no clip twice), check, fix (drops the clip, keeps the plans before)")
+bad = plan(2); bad[1]["ss"] = 99; good = (J / "work/plans/v02.json").read_bytes()
+json.dump(bad, open(J / "work/plans/v02.json", "w"))
+batch("check", code=1); assert "nothing rendered" in batch("render", code=1)
+(J / "work/plans/v02.json").write_bytes(good)
+batch("render"); assert batch("render").count("unchanged") == 2
+out = J / "final/01_Title A.mp4"
+raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(out), "-vf", "crop=100:60:150:1630,scale=1:1", "-f", "rawvideo", "-pix_fmt", "gray", "-"], capture_output=True).stdout
+want = [s["kind"] == "OWN" for s in plan(1) for _ in range(round(s["t1"] * 30) - round(s["t0"] * 30))]
+wrong = [i for i, w in enumerate(want) if (raw[i] > 180) != w]
+assert len(raw) == len(want) and True in want and False in want and not wrong, ("the product picture is on the wrong frames", len(raw), len(want), wrong[:9])
+assert "2 of 2 pass" in batch("verify")
+print("PASS batch.py: a plan with errors is not rendered; finished videos are skipped; the product picture changes on the exact frame of every cut; verify")
+batch("deliver", "LOT"); f = J / "out/LOT/01_Title A.mp4"; f.write_bytes(b"other")
+batch("deliver", "LOT", code=1); assert f.read_bytes() == b"other"
+batch("deliver", "LOT", "--replace"); assert f.read_bytes() == out.read_bytes() and [p.read_bytes() for p in (J / "work/delivered_prev").rglob("*.mp4")] == [b"other"]
+s = json.load(open(J / "meta/v01_text.json", encoding="utf-8")); s["texts"][0]["dur"] = 1.5; json.dump(s, open(J / "meta/v01_text.json", "w"))
+batch("render", 1); assert (J / "work/final_prev/01_Title A.mp4").exists()
+batch("sheet", "plan"); batch("sheet", "final"); assert (J / "work/sheets/plan_01.jpg").stat().st_size > 2000
+print("PASS batch.py: deliver refuses a different file, --replace keeps the old one; a new text renders again and keeps the version before; sheets")
+PYEOF
+
+echo "14i. hardware.py, gl.mjs, render.mjs: the GPU where it is faster, the CPU when it fails"
+"$PY" -X utf8 - "$TMP/hw" "$S" "$KIT/skill/short-video-editing/assets/remotion-template" <<'PYEOF' >"$TMP/hw.log" 2>&1 \
+  && while IFS= read -r l; do pass "$l"; done < <(grep '^PASS ' "$TMP/hw.log" | cut -c6-) || { fail "hardware.py"; tail -14 "$TMP/hw.log" | sed 's/^/        /'; }
+import json, os, shutil, subprocess, sys
+from pathlib import Path
+root, scripts, tpl = map(Path, sys.argv[1:4])
+root.mkdir(parents=True); store = root / "hardware.json"
+os.environ["SVK_HARDWARE"] = str(store)
+for v in ("SVK_GPU", "SVK_GL", "SVK_BROWSER", "SVK_REMOTION_CLI"):
+    os.environ.pop(v, None)
+sys.path.insert(0, str(scripts))
+import hardware as hw
+def ff(enc):
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc=s=128x128:d=0.2", *enc, str(root / "o.mp4")], check=True, capture_output=True)
+    return enc[1]
+first = hw.encoder(); kept = json.loads(store.read_text())["encoder"]
+assert first == kept["use"] in ("cpu", *hw.HW) and kept["why"]
+hw.measure_encoder = lambda: (_ for _ in ()).throw(AssertionError("measured twice"))
+assert hw.encoder() == first
+got = ff(hw.encoder_args(first, 18)); assert hw.encode(ff, 18) == got
+hw.write("encoder", {**kept, "use": "nvenc"})
+tried = []
+def broken(enc):
+    tried.append(enc[1])
+    if enc[1] != "libx264":
+        raise RuntimeError("Cannot load nvcuda.dll")
+    return ff(enc)
+assert hw.encode(broken, 18) == "libx264" and tried == ["h264_nvenc", "libx264"]
+assert hw.encode(broken, 18) == "libx264" and tried[2:] == ["libx264"], "a failed GPU was tried again in the same run"
+try:
+    hw.encode(lambda enc: (_ for _ in ()).throw(RuntimeError("no such file")), 18); raise SystemExit("an x264 error was hidden")
+except RuntimeError:
+    pass
+hw._failed.clear(); os.environ["SVK_GPU"] = "off"; assert hw.encoder() == "cpu"; del os.environ["SVK_GPU"]
+print(f"PASS hardware.py: this machine encodes on {first}; kept, not measured twice; a GPU that fails gives way to x264, a real error is not hidden; SVK_GPU=off")
+
+class Card:         # stands for a card: loads, then runs out of memory in the middle of a file
+    def __init__(self, path, device, compute_type, cpu_threads=0):
+        self.device = device
+    def transcribe(self, audio, **o):
+        def segs():
+            yield "one"
+            if self.device == "cuda":
+                raise RuntimeError("CUDA failed with error out of memory")
+            yield "two"
+        return segs(), None
+sys.modules["faster_whisper"] = type(sys)("faster_whisper"); sys.modules["faster_whisper"].WhisperModel = Card
+hw.whisper_device = lambda path: "cuda"
+m = hw.Whisper("model"); assert m.device == "cuda" and m.transcribe(None) == ["one", "two"] and m.device == "cpu"
+class S:
+    def __init__(self, path, providers): self.p = providers
+    def get_providers(self): return self.p[-1:]         # a provider that cannot start is left out without an error
+ort = type(sys)("onnxruntime"); ort.__version__ = "0"; ort.InferenceSession = S; ort.get_available_providers = lambda: ["CUDAExecutionProvider", "CPUExecutionProvider"]
+sys.modules["onnxruntime"] = ort
+hw.measure_matte = lambda path, have: {"use": "cuda", "why": ""}
+assert hw.ort_session("m").get_providers() == ["CPUExecutionProvider"] and "matte" in hw._failed
+print("PASS hardware.py: Whisper out of card memory in the middle of a file starts it again on the CPU; masks whose GPU does not start use the CPU (simulated cards)")
+
+node = shutil.which("node")
+if not node:
+    print("PASS gl.mjs and render.mjs: skipped, no node"); sys.exit(0)
+def js(*a, **env):
+    return subprocess.run([node, *map(str, a)], capture_output=True, text=True, encoding="utf-8", cwd=root, env={**os.environ, **env})
+gl = lambda use: hw.write("gl", {"use": use, "seal": __import__("socket").gethostname()})
+hw.write("gl", None)
+assert js(tpl / "gl.mjs", SVK_GPU="off").stdout.strip() == "swangle" and js(tpl / "gl.mjs", SVK_GL="angle").stdout.strip() == "angle"
+r = js(tpl / "gl.mjs", SVK_BROWSER=shutil.which("ffmpeg")); assert r.stdout.strip() == "angle" and "gl" not in hw.read(), "a browser that does not run says nothing about the GPU"
+gl("swangle"); assert js(tpl / "gl.mjs").stdout.strip() == "swangle"
+(root / "package.json").write_text("{}")
+(root / "cli.js").write_text("""const fs=require('fs');fs.appendFileSync('calls.txt',process.env.SVK_GL+' '+process.argv.slice(2).join(' ')+'\\n');
+if(process.env.SVK_GL!=='swangle'||process.env.ALWAYS){console.error(process.env.SAY);process.exit(1)}""")
+def render(say, *flags, **env):
+    (root / "calls.txt").unlink(missing_ok=True)
+    r = js(tpl / "render.mjs", "v1.json", "out/v1.mp4", *flags, SVK_REMOTION_CLI=str(root / "cli.js"), SAY=say, SVK_BROWSER=shutil.which("ffmpeg"), **env)
+    return r.returncode, (root / "calls.txt").read_text().splitlines()
+gl("angle")
+code, calls = render("Error: Failed to create WebGL2 context", "--concurrency", "2", "--muted")
+assert code == 0 and [c.split()[0] for c in calls] == ["angle", "swangle"] and calls[1].endswith("--codec=h264 --crf=18 --muted --concurrency=2"), calls
+code, calls = render("Error: clip not found: CLIP_A.mp4\nGL Driver Message: fallback to software WebGL"); assert code == 1 and len(calls) == 1, "an error that is not the GPU's was tried twice"
+code, calls = render("WebGL context lost", ALWAYS="1"); assert code == 1 and len(calls) == 2
+gl("angle"); code, calls = render("No frame found at position 512", "--concurrency=4", ALWAYS="1")
+assert code == 1 and [c.split("=")[-1] for c in calls] == ["4", "2", "1"][:len(calls)] and len(calls) >= min(3, os.cpu_count()), calls
+assert all(c.startswith("angle") for c in calls), "lost frames are not the GPU's fault"
+gl("swangle"); code, calls = render("x"); assert code == 0 and calls[0].startswith("swangle") and len(calls) == 1
+print("PASS gl.mjs, render.mjs: the kept choice, SVK_GL and SVK_GPU=off; a WebGL failure renders again in software once, lost frames with half the workers, another error not at all (stand-in for Remotion)")
 PYEOF
 
 echo "14f. creative layer: style-axes.json, concept.py, directions.py, style_ledger.py"

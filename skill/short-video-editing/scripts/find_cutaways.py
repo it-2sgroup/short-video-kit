@@ -101,10 +101,10 @@ def main() -> int:
     session = pm = None
     if a.person:
         sys.path.insert(0, str(Path(__file__).resolve().parent))
-        import onnxruntime as ort
+        import hardware
         import person_matte as pm  # noqa: F811
 
-        session = ort.InferenceSession(str(pm.find_model(None if a.person == "auto" else a.person)), providers=["CPUExecutionProvider"])
+        session = hardware.ort_session(str(pm.find_model(None if a.person == "auto" else a.person)))
 
     files = sorted(p for p in (a.clips.iterdir() if a.clips.is_dir() else [a.clips]) if p.suffix.lower() in EXT)
     rows = []

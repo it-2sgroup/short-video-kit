@@ -202,3 +202,15 @@ lavalier mic, the operator counting "ok, hai, ba" before each take. Unzipped int
   moved 1,032 clips to `_can-xem-lai` (OCR still finds text: 948; group 2 repainted > 10 % of the frame: 84). Machine-panel labels read as
   subtitles get plates or are erased.
 - Follow-up for the kit: a "mine finished videos" mode (shot split + sheets + labels + export) belongs in `rough_cut.py` or a script of its own, with the tile-shape lesson.
+
+## Saiza batches (Dec 2026) turned into `batch.py` (27/12)
+
+- **Why**: 452 job scripts (35,487 lines) had been copied from batch to batch, 187 with fixed paths. The newest batch (`saiza-bot-ban-2612`, 80 videos) was the model.
+- **Settings**: `jobs/saiza-lo-mau` holds the converted `batch.json`, 20 voices with word times, texts, 1,478 reviewed clips and 407 rejected names. A new batch starts
+  with `batch.py init JOB --from jobs/saiza-lo-mau`.
+- **Compared with the delivered files**: videos 01, 10 and 75 rendered into a scratch folder: SSIM 0.996 on average, lowest on the cuts (the corrected frame) and on one
+  extra last frame of 01. Captions of all 80: 20,663 of 20,808 events the same within 4 px, the rest off by 0.01 s of rounding or in six hooks whose times differ by
+  0.05-0.1 s. All 80 old plans pass `check` without errors; five hold 31-33 % own footage (limit 30 %).
+- **Supply**: with the reviewed hooks, 20 new videos can be filled (61 % of the scenes unused before); 80 cannot be filled without repeating (hooks run out first).
+- **Not done**: no delivered video was rendered again, so the one-frame double product picture (173 cuts) is still in the delivered 80. Nobody listened to the test renders.
+- **Hooks**: all 80 reviewed hook clips have been in an earlier video. New hooks (`sheet pool PAIN --unused`, then `mark --move ... --to HOOK`) come before the next batch.

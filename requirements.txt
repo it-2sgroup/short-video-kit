@@ -6,3 +6,5 @@ faster-whisper==1.2.1
 numpy>=2,<3
 # the person-segmentation scripts (person_matte.py, find_cutaways.py --person) run on onnxruntime; faster-whisper already depends on it
 onnxruntime>=1.18,<2
+# hardware.py asks it for NVIDIA cards; faster-whisper already depends on it
+ctranslate2>=4,<5

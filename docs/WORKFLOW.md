@@ -51,7 +51,8 @@ python3 scripts/playbook.py show real-estate
 If the request and the footage agree, Claude says which playbook it chose and why (one line) and carries on. If they
 disagree or facts are missing (price, area, address, promotion dates, voice or music only), Claude asks **at most 3
 questions**, each with a default. For a batch of several videos: budget the footage first
-(`references/footage-ingest.md` §1b).
+(`references/footage-ingest.md` §1b). Tens of videos cut the same way from one library over a few voices: `batch.py` does the
+whole run, from settings to delivery (`references/batch.md`).
 
 ### 1a. The idea first (`references/creative-direction.md`)
 Before the plan, write `concept.json` (`concept.py example`): the feeling, the tension and how it is released, a motif that returns, ONE signature move and why, the energy curve. Then `directions.py PLAN --concept concept.json --out-dir dirs`
@@ -161,7 +162,7 @@ cd ~/renders/batch1
 # Optional cut-centre inspection for custom shader transitions:
 node stills.mjs v1.json out/s --cuts && python3 scripts/montage.py "out/s_*.jpg" --cols 6 --out out/sheet.jpg
 # ONLY after the user approves the scene-by-scene Storyboard:
-npx remotion render src/index.ts Short out/v1.mp4 --props=v1.json --codec=h264 --crf=18 --concurrency=5
+node render.mjs v1.json out/v1.mp4 --concurrency=5
 ```
 `storyboard_overview.py` builds the panoramic board (`overview.jpg` + `.html`) AND a **detailed scene-by-scene Storyboard document (`overview.md` + `.json`)** showing every scene's settled 9:16 composited frame paired with its timestamp, beat type, text/graphic preset + copy, clip/camera/transition, shot note and spoken line. Every agent MUST present `.jpg` + `.md` and wait for human approval before encoding the full video.
 `--concurrency=5`: 8 workers report "No frame found at position" with 2880-tall proxies. Read the "wrote …" line after every compile: an argument

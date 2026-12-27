@@ -16,7 +16,7 @@ What the server does, and nothing else:
     those folders (traversal, absolute paths, dot-files, symlinks pointing outside);
   * reads and saves the project JSON files that sit directly in RENDER_DIR (validated, history first, atomic);
   * computes waveform peaks with ffmpeg and caches them in the temp folder;
-  * runs one fixed command, `npx remotion render ...`, one render at a time, in the background.
+  * runs one fixed command, `node render.mjs ...` (`remotion render` with a way back to the CPU), one render at a time, in the background.
 It binds to 127.0.0.1 only, accepts only its own Host and Origin, and runs no other program.
 """
 from __future__ import annotations
@@ -385,7 +385,7 @@ class Editor:
 
 # ----------------------------------------------------------------------------- the one command we run
 class RenderJob:
-    """`npx remotion render src/index.ts Short out/<name>.mp4 --props=<project> ...` in the render folder, in the
+    """`node render.mjs <project> out/<name>.mp4 ...` (Remotion, see the template) in the render folder, in the
     background, one at a time. The only user-supplied part is the project file name, which must be a project
     JSON that exists in the render folder; concurrency is 5, or the core count when that is lower."""
 
@@ -410,8 +410,11 @@ class RenderJob:
             if self.state == "running":
                 raise ApiError(409, "A render is already running.")
             stem = path.stem
-            cmd = [npx, "remotion", "render", "src/index.ts", "Short", f"out/{stem}.mp4", f"--props={path.name}",
-                   "--codec=h264", "--crf=18", f"--concurrency={min(5, os.cpu_count() or 1)}"]  # Remotion refuses more workers than cores
+            workers = f"--concurrency={min(5, os.cpu_count() or 1)}"        # Remotion refuses more workers than cores
+            if (self.ed.dir / "render.mjs").exists():       # goes on with the software renderer when the GPU fails
+                cmd = [shutil.which("node") or "node", "render.mjs", path.name, f"out/{stem}.mp4", workers]
+            else:       # a render project made before 1.15.0
+                cmd = [npx, "remotion", "render", "src/index.ts", "Short", f"out/{stem}.mp4", f"--props={path.name}", "--codec=h264", "--crf=18", workers]
             with self.ed.lock:  # the exact project the render will read, kept to count later edits
                 self.ed.history.mkdir(exist_ok=True)
                 shutil.copyfile(path, self.ed.history / f"{stem}.rendering.json")
@@ -425,7 +428,7 @@ class RenderJob:
             self.state, self.name, self.output = "running", path.name, f"out/{stem}.mp4"
             self.started, self.finished, self.returncode, self.cancelled = time.time(), 0.0, None, False
             self.log.clear()
-            self.log.append("$ " + " ".join(["npx"] + cmd[1:]))
+            self.log.append("$ " + " ".join([Path(cmd[0]).stem] + cmd[1:]))
             self.progress = {}
             threading.Thread(target=self._pump, args=(self.proc, stem), daemon=True).start()
         return self.status()

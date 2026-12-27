@@ -5,6 +5,30 @@ Versions follow [Semantic Versioning](https://semver.org/): the number lives in 
 MAJOR: a plan, `project.json` or script interface changes in a way that breaks existing plans. MINOR: a new playbook,
 technique, script or option. PATCH: a fix or a documentation change. Releasing: see "Releasing a version" in `README.md`.
 
+## [1.15.0] - 2026-12-27
+
+### Added
+- `scripts/hardware.py`, the template's `gl.mjs` and `render.mjs`, `references/hardware.md`: GPU or CPU is measured once per machine and step (Remotion drawing, ffmpeg
+  encoder, Whisper on CUDA, masks). The GPU is used only where it is at least 15 % faster and as good; when it fails, the same work runs again on the CPU.
+  `render.mjs` also halves the workers when Remotion loses frames ("No frame found at position"). `SVK_GPU=off` = the CPU everywhere. `setup.sh` measures at the end. Selftest group 14i.
+
+### Changed
+- Render with `node render.mjs PROJECT.json OUT.mp4` (the editor does); `npx remotion render` still works, without the second try. Existing render projects get
+  the files with `new_remotion_project.py <dir> --update`.
+- `prepare_footage.py`, `match_colour.py` and `batch.py` use the measured encoder; `align_captions.py`, `rough_cut.py` and the mask scripts the measured device.
+
+## [1.14.0] - 2026-12-27
+
+### Added
+- `scripts/batch.py` (with `batch_plan.py`, `batch_text.py`), `references/batch.md` and `assets/batch-example/`: a batch of videos from one footage library over a
+  few voices. `init`, `voices`, `pool`, `sheet`, `mark`, `assign`, `check`, `fix`, `text`, `render`, `verify`, `deliver`; it replaces the scripts that were copied and
+  edited for every batch. Voices, texts, folders, colours and rules are settings of the job. Picture and text are encoded once (a 23 s video: 27 s before, 15 s now);
+  unchanged videos are skipped; replaced plans, videos and delivered files are kept. Selftest group 14h.
+
+### Fixed
+- The product picture over a cut is switched by frame number: with seconds, ffmpeg's `between()` also takes the frame on the cut, and the product stood twice for
+  one frame (173 cuts of one delivered batch of 80 videos).
+
 ## [1.13.0] - 2026-12-24
 
 ### Changed

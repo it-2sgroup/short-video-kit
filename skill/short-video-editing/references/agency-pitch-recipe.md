@@ -83,7 +83,7 @@ CLIP@seconds list the next step measures. `--voice-stem` is the voice file's nam
 --caption-keywords "BRAND,word2,word3" --music audio/music.wav --music-levels=-6,-6 --auto-sfx`. Read the sync report. Build the detailed scene-by-scene Storyboard (`python scripts/storyboard_overview.py RENDER/project.json --plan edit-plan.md --out RENDER/out/storyboard_overview.jpg`), plus dense cut stills where needed
 (`node stills.mjs project.json out/s --cuts`, or `--every 0.25 --from 15.8 --to 17` for a transition; the script is in the render project) and tile them
 (`python scripts/montage.py "out/s_*.jpg" --cols 6 --out out/sheet.jpg`), then **look**. Put a sample frame beside yours at the same second:
-`montage.py sample_12.5.png mine_12.5.png --cols 2 --labels "sample,mine" --out cmp.png`. **Present `storyboard_overview.jpg` + `storyboard_overview.md` to the user and STOP to wait for approval.** Only after approval, run the full render: `npx remotion render src/index.ts Short out/video.mp4 --props=project.json --codec=h264 --crf=18 --concurrency=5`
+`montage.py sample_12.5.png mine_12.5.png --cols 2 --labels "sample,mine" --out cmp.png`. **Present `storyboard_overview.jpg` + `storyboard_overview.md` to the user and STOP to wait for approval.** Only after approval, run the full render: `node render.mjs project.json out/video.mp4 --concurrency=5`
 (8 workers fail with `No frame found at position` on 2880-tall proxies; ~20 min for 64 s).
 
 ## 10. Finish and check

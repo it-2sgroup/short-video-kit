@@ -41,7 +41,7 @@ python scripts/plan_to_project.py edit-plan.md --out ~/renders/batch/v1.json \
 python scripts/storyboard_overview.py ~/renders/batch/v1.json --plan edit-plan.md --out ~/renders/batch/out/storyboard_overview.jpg
 # --- STOP HERE: present storyboard_overview.jpg + storyboard_overview.md to the user and WAIT for approval ---
 cd ~/renders/batch
-npx remotion render src/index.ts Short out/v1.mp4 --props=v1.json --codec=h264 --crf=18 --concurrency=5
+node render.mjs v1.json out/v1.mp4 --concurrency=5
 
 # 5. Master the sound, look at the result (scene middles + every cut), check durations
 python <skill>/scripts/process_audio.py master out/v1.mp4 --out out/v1_final.mp4 --phone
@@ -113,8 +113,8 @@ These follow Remotion's own agent rules (`remotion-dev/skills`, `remotion-best-p
 - Fonts through `@remotion/google-fonts` with explicit weights and subsets (`latin` +
   `vietnamese`), so no frame renders in a fallback face.
 - Assets in `public/`, referenced with `staticFile()`; no network fetches at render time.
-- The template renders on the GPU (`angle`, set in `remotion.config.ts`): measured on an integrated GPU, a 27 s
-  video took 2 min instead of 13-19 min with the software renderer. `SVK_GL=swangle` selects software (no GPU). A
+- The template draws on the GPU where that is faster, measured once per machine (`gl.mjs`; `hardware.md`): on an integrated GPU a 27 s
+  video took 2 min instead of 13-19 min with the software renderer. `render.mjs` renders again in software when the GPU fails. A
   GPU shares system memory on integrated graphics: if renders fail late, lower `--concurrency`.
 - A card scene (`Layout card|expand`) is rendered inside a transparent scene over the grid; its camera math is done on the full 1080x1920 frame and the
   frame is scaled into the card, so `Camera` cells mean the same thing in both layouts. Footage-only colour (`plan_to_project.py --look 1.12,1.05,1.03`) is a CSS

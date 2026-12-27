@@ -138,9 +138,9 @@ def find_model(name: str) -> Path:
 
 def model_mask(src: Path, t: float, model: Path, box: tuple[float, float, float, float] | None, w: int, h: int, base: str) -> np.ndarray:
     ensure_venv("onnxruntime")
-    import onnxruntime as ort  # noqa: PLC0415
+    import hardware  # noqa: PLC0415
 
-    sess = ort.InferenceSession(str(model), providers=["CPUExecutionProvider"])
+    sess = hardware.ort_session(str(model))
     inp = sess.get_inputs()[0]
     shape = inp.shape
     side = int(shape[2]) if len(shape) == 4 and isinstance(shape[2], int) else (1024 if "isnet" in model.name.lower() else 320)

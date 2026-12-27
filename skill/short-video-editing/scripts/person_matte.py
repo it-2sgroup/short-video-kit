@@ -106,9 +106,9 @@ def head_of(m: np.ndarray) -> dict | None:
 def faces_mode(a) -> int:
     import json
 
-    import onnxruntime as ort
+    import hardware
 
-    session = ort.InferenceSession(str(find_model(a.model)), providers=["CPUExecutionProvider"])
+    session = hardware.ort_session(str(find_model(a.model)))
     out = {}
     for item in a.faces.split(","):
         clip, _, t = item.strip().partition("@")
@@ -143,10 +143,10 @@ def main() -> int:
         return faces_mode(a)
     if a.video is None or a.at is None or not a.out:
         ap.error("video, --at and --out are required (or use --faces)")
-    import onnxruntime as ort
+    import hardware
 
     w, h = (int(v) for v in a.size.lower().split("x"))
-    session = ort.InferenceSession(str(find_model(a.model)), providers=["CPUExecutionProvider"])
+    session = hardware.ort_session(str(find_model(a.model)))
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     if a.range:

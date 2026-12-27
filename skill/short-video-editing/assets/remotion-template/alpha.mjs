@@ -10,6 +10,7 @@ import os from "node:os";
 import path from "node:path";
 import { bundle } from "@remotion/bundler";
 import { openBrowser, renderMedia, renderStill, selectComposition } from "@remotion/renderer";
+import { withGl } from "./gl.mjs";
 
 const [specPath] = process.argv.slice(2);
 if (!specPath) {
@@ -215,14 +216,4 @@ async function executeAll(glMode) {
   }
 }
 
-const preferredGl = process.env.SVK_GL ?? "angle";
-try {
-  await executeAll(preferredGl);
-} catch (err) {
-  if (preferredGl !== "swangle") {
-    console.warn(`alpha: GPU ${preferredGl} failed (${err?.message ?? err}); falling back to swangle`);
-    await executeAll("swangle");
-  } else {
-    throw err;
-  }
-}
+await withGl(executeAll);

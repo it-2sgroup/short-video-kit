@@ -12,7 +12,7 @@
     "typecheck": "tsc --noEmit",
     "still": "remotion still src/index.ts Short",
     "stills": "node stills.mjs",
-    "render": "remotion render src/index.ts Short --codec=h264 --crf=18"
+    "render": "node render.mjs"
   },
   "dependencies": {
     "@remotion/bundler": "4.0.540",

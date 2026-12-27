@@ -40,6 +40,7 @@ from pathlib import Path
 
 SKILL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import hardware  # noqa: E402
 import inspect_footage as insp  # noqa: E402
 import playbook as playbooks  # noqa: E402
 
@@ -233,8 +234,8 @@ def main() -> int:
                 inputs, graph = ["-i", str(p)], f"[0:v]{chain},{post}[out]"
             part = Path(tmp) / out.name  # written aside and moved: a failed encode never leaves a proxy to be "kept"
             sound = ["-map", "0:a:0?", "-c:a", "aac", "-b:a", "320k", "-ar", "48000"] if a.keep else ["-an"]
-            run(["ffmpeg", "-hide_banner", "-v", "error", "-y", *inputs, "-filter_complex", graph, "-map", "[out]", *sound,
-                 "-c:v", "libx264", "-preset", "veryfast", "-crf", "17" if a.keep else "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(part)])
+            hardware.encode(lambda enc: run(["ffmpeg", "-hide_banner", "-v", "error", "-y", *inputs, "-filter_complex", graph, "-map", "[out]", *sound,
+                                             *enc, "-movflags", "+faststart", str(part)]), crf=17 if a.keep else 18)
             shutil.move(str(part), out)
         log["clips"][stem] = {"source": str(p), "fps": m["proxy_fps"] or m.get("fps"), "applied": done, "measured": {
             k: m.get(k) for k in ("light", "cast", "noise_psnr", "move", "speech", "hdr")}}

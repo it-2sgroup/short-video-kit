@@ -69,6 +69,9 @@ music ─► process_audio ─► suggest_cuts --music ────────�
   keeping their shape, frame rate and sound; `prepare_footage.py --keep`), `/khopmau` (match clips' colour to a reference clip: a
   `.cube` LUT for CapCut and matched copies; `match_colour.py`), `/phantich` (take a reference video apart into a recipe), `/lammau` (cut new footage like an analysed video: a
   library of recipes, one per video, a plan from one and the remake scored against it; `recipe.py`).
+- **A batch from one footage library**: tens of videos over a few voices, clips allocated without early repeats under the job's own rules, review sheets, a
+  resumable one-encode render, checks and delivery; the brand's data stays in the job folder (`batch.py`, `references/batch.md`).
+- **GPU where it is faster, by measurement**: every machine is measured once; a GPU that fails gives way to the CPU (`hardware.py`, `render.mjs`).
 - **Rules enforced in code** per playbook: hook within 3 s, scene lengths, runtime (`pacing_checker.py`).
 - **Word-accurate Vietnamese captions**: timing from Whisper, spelling from the script; karaoke, pop
   (one bold line) and plain styles.
@@ -181,7 +184,7 @@ python scripts/pacing_checker.py edit-plan.md
 python scripts/plan_to_project.py edit-plan.md --out ~/renders/batch/v1.json --music audio/music.wav \
     --auto-camera --analysis analysis.json --auto-sfx
 python scripts/storyboard_overview.py ~/renders/batch/v1.json --plan edit-plan.md --out ~/renders/batch/out/overview.jpg
-cd ~/renders/batch && npx remotion render src/index.ts Short out/v1.mp4 --props=v1.json
+cd ~/renders/batch && node render.mjs v1.json out/v1.mp4
 python <skill>/scripts/process_audio.py master out/v1.mp4 --out out/v1_final.mp4 --phone
 python <skill>/scripts/contact_sheet.py out/v1_final.mp4 --project v1.json --out out/sheet.png
 ```
@@ -242,16 +245,17 @@ Nothing about the video that revealed a technique (client, footage, slogans) is 
     │                              typography, layout and motion graphics, captions, sync, footage ingest, voiceover,
     │                              audio and music, audio processing, sound design, before/after, campaign data, Remotion,
     │                              HyperFrames flow, CapCut techniques, adding techniques (how the kit grows), technique
-    │                              backlog, transition pack, subject effects, reference analysis, recipes, editor, rough cut, CapCut timeline
+    │                              backlog, transition pack, subject effects, reference analysis, recipes, batches, GPU or CPU, editor, rough cut, CapCut timeline
     ├── scripts/                   doctor, playbook, inspect_footage, contact_sheet, prepare_footage, trim_voice, rough_cut, capcut_draft, burn_captions, match_colour, process_audio,
     │                              make_voiceover, make_sfx, make_music, match_voice_takes, align_captions, suggest_cuts, plan_scenes, pacing_checker,
     │                              speed_curves, plan_to_project, plan_text, new_remotion_project, project_to_hyperframes,
-    │                              analyze_reference (+ ref_measure), montage, storyboard_overview, mix_report, find_cutaways, find_occluders, reverse_clip, match_cut, skin_check, person_matte, object_cutout, agency_plan, reference_to_plan, recipe, layout_check, concept, directions, style_ledger, finish_video,
+    │                              analyze_reference (+ ref_measure), montage, storyboard_overview, mix_report, find_cutaways, find_occluders, reverse_clip, match_cut, skin_check, person_matte, object_cutout, agency_plan, reference_to_plan, recipe, batch (+ batch_plan, batch_text), hardware (GPU or CPU), layout_check, concept, directions, style_ledger, finish_video,
     │                              check_lipsync, technique (the technique catalogue), editor (browser timeline editor), flow_hub (live workflow & storyboard hub)
     ├── assets/
     │   ├── edit-plan-template.md  The plan format
     │   ├── grades.json            15 colour looks (5 used by the playbooks, 9 in the library)
     │   ├── techniques.json        The technique catalogue: one card per technique (technique.py checks it against the code)
+    │   ├── batch-example/         Settings, voices and texts a new batch starts from (batch.py init)
     │   ├── capcut/                CapCut draft template (capcut_draft.py fills it)
     │   ├── editor/                The browser editor's page (HTML, CSS, JS; no dependencies)
     │   ├── shot-library.example.json  Shot library format for plan_scenes.py

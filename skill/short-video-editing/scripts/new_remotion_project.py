@@ -108,7 +108,7 @@ def main() -> int:
     print("next: put the voiceover in public/audio/, run plan_to_project.py --out "
           f"{dest / 'project.json'}, build & get user approval on the scene-by-scene storyboard "
           f"(python scripts/storyboard_overview.py {dest / 'project.json'} --out {dest / 'out' / 'storyboard_overview.jpg'}), "
-          "then npx remotion render src/index.ts Short out/video.mp4 --props=project.json")
+          "then node render.mjs project.json out/video.mp4")
     return 0
 
 

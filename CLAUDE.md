@@ -81,6 +81,12 @@ drafts on the **original** files (picks in line order, silent shots, other takes
 for any timeline JSON. `capcut_draft.py check` first; CapCut must be closed (ask the user, never kill it); a draft is proved only when
 the user has opened it. Format, traps and CapCut updates: `references/capcut-timeline.md`.
 
+## When the user asks for many videos from one footage library ("làm lô 20 video", the next batch of an earlier one)
+
+`batch.py` (`references/batch.md`) does the whole batch: `init JOB --from <the last batch>` → `pool` → `sheet`/`mark` → `assign` → `check` → `sheet plan` → **show the
+sheets and wait for the user's yes** → `text` → `render` → `verify` → `sheet final` → `deliver`. Do not copy an old job's scripts into a new job: a new brand or rule is
+settings in `batch.json`; a missing ability goes into `batch.py`. Never render again or replace a delivered video unless the user asked for it.
+
 ## The editor's commands: /phude, /lamtieng, /suafootage, /khopmau, /phantich, /lammau
 
 One job handed over on its own, each a skill in `skill/<name>/SKILL.md` (installed by `setup.sh`): `/phude` captions for a finished
@@ -143,7 +149,7 @@ strings: use placeholders (`CLIP_A`, `BRAND`, `Text A`); the case itself is writ
 
 ## Decisions that belong to the human — do not make them silently
 
-- **Approving the detailed scene-by-scene Storyboard before full rendering.** After `plan_to_project.py`, ALWAYS run `storyboard_overview.py` (writing panoramic `storyboard_overview.jpg` + detailed per-scene `storyboard_overview.md` + `.html`), inspect every scene card yourself, present both the visual board and scene-by-scene breakdown to the user, and **STOP and wait for the user's explicit approval or scene-number edits (`#01..#N`)** before running `npx remotion render` or `npx hyperframes … render` (unless the user explicitly instructed to render straight away without waiting).
+- **Approving the detailed scene-by-scene Storyboard before full rendering.** After `plan_to_project.py`, ALWAYS run `storyboard_overview.py` (writing panoramic `storyboard_overview.jpg` + detailed per-scene `storyboard_overview.md` + `.html`), inspect every scene card yourself, present both the visual board and scene-by-scene breakdown to the user, and **STOP and wait for the user's explicit approval or scene-number edits (`#01..#N`)** before running `node render.mjs`, `npx remotion render` or `npx hyperframes … render` (unless the user explicitly instructed to render straight away without waiting).
 - **ElevenLabs plan.** Free-plan audio is not licensed for commercial use, ever. Run `--quota` and say
   so before synthesizing anything meant to ship.
 - **Remotion licence.** Free only for individuals or companies of up to 3 employees; $25/seat/month
@@ -201,9 +207,11 @@ strings: use placeholders (`CLIP_A`, `BRAND`, `Text A`); the case itself is writ
 - Reels ads keep the bottom 35% clear (Meta): `plan_to_project.py --platform reels-ad`; there is no
   TikTok Shop product bar on Reels, so no cart arrow there.
 - Shader transitions (`crossZoom`, `filmBurn`, `zoomBlur`...) and light leaks need WebGL in headless Chrome; without it the render throws
-  ("Failed to create WebGL2 context"). The template defaults to the GPU renderer `angle` (measured on an integrated Intel GPU: a 27 s video in 2 min instead
-  of 13-19 min with `swangle`, same picture to the eye); `SVK_GL=swangle` selects software (machine without a GPU). An integrated GPU takes system memory:
-  one video of a batch failed twice at 4 and 3 workers with ~3 GB free and passed at 2 (cause not confirmed). A render project made before 1.13.0 keeps
+  ("Failed to create WebGL2 context"). Each machine is measured once and uses the GPU only where it is faster (`hardware.py`, the template's `gl.mjs`;
+  `references/hardware.md`): on an integrated Intel GPU Remotion draws with `angle` (a 27 s video in 2 min instead of 13-19 min with `swangle`, same picture to the
+  eye) while ffmpeg stays on x264. Render with `node render.mjs v1.json out/v1.mp4`: it goes to software when the GPU fails. `SVK_GPU=off` = the CPU everywhere. An integrated GPU takes system memory:
+  one video of a batch failed twice at 4 and 3 workers with ~3 GB free and passed at 2; a 4 s sample failed now and then at 4 workers with
+  "No frame found at position" and never at 2 (frame cache): `render.mjs` then halves the workers. A render project made before 1.13.0 keeps
   `swangle` until `new_remotion_project.py <dir> --update`.
 - iPhone footage is 4K HEVC with rotation metadata: render from ffmpeg proxies
   (`new_remotion_project.py --proxies`), not the originals.

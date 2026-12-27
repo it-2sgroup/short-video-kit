@@ -1,0 +1,9 @@
+{
+ "voices": {
+  "1": {"palette": "A", "variant": "A",
+   "hook": {"text": "Is it clean?", "kw": "clean", "at": 0.25, "for": 2.2},
+   "promise": {"text": "BRAND every month", "kw": "BRAND", "at": 3.5, "for": 1.7},
+   "cta": {"text": "TRY ONE PACK", "at": 7.5, "for": 1.8}}
+ },
+ "more_hooks": [["One month of dirt", "dirt"], ["Look inside first", "inside"]]
+}
