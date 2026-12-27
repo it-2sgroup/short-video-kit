@@ -36,6 +36,9 @@ import unicodedata
 import uuid
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _svk import svk_data  # noqa: E402
+
 TEMPLATE = Path(__file__).resolve().parent.parent / "assets" / "capcut" / "draft_template.json"
 REMOTION_TPL = Path(__file__).resolve().parent.parent / "assets" / "remotion-template"
 US = 1_000_000
@@ -1285,9 +1288,8 @@ def render_project_alpha_layers(project_path: Path, proj: dict, progress_cb=None
     tasks_file.write_text(json.dumps({"tasks": tasks}, ensure_ascii=False), encoding="utf-8")
 
     env = os.environ.copy()
-    svk_data = env.get("SVK_DATA")
-    if svk_data:
-        tmp_d = Path(svk_data) / "tmp"
+    if data := svk_data():
+        tmp_d = data / "tmp"
         tmp_d.mkdir(parents=True, exist_ok=True)
         env["TEMP"] = str(tmp_d)
         env["TMP"] = str(tmp_d)
@@ -1439,9 +1441,8 @@ def rerender_single_overlay(
     )
 
     env = os.environ.copy()
-    svk_data = env.get("SVK_DATA")
-    if svk_data:
-        tmp_d = Path(svk_data) / "tmp"
+    if data := svk_data():
+        tmp_d = data / "tmp"
         tmp_d.mkdir(parents=True, exist_ok=True)
         env["TEMP"] = str(tmp_d)
         env["TMP"] = str(tmp_d)

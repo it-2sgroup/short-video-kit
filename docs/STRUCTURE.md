@@ -34,6 +34,7 @@ short-video-kit/
 ├── setup.sh · selftest.sh    Machine setup and check
 ├── requirements.txt          Python libraries (faster-whisper, numpy, onnxruntime)
 ├── requirements-ocr.txt      Optional OCR libraries (rapidocr, opencv), installed with setup.sh --ocr
+├── constraints.txt           The exact tested version of every Python package, used by setup.sh
 ├── .env.example              Template of the ElevenLabs key file (contains no key)
 ├── .gitignore · .gitattributes
 ├── docs/                     Documents for readers
@@ -61,6 +62,7 @@ short-video-kit/
 | `setup.sh` | Installs everything under `$HOME`: the Python venv, libraries, the Whisper model (~460 MB), the ElevenLabs key (if `.env.local` exists), copies every skill in `skill/` (`short-video-editing` and the commands `cattho`, `timeline`, `phude`, `lamtieng`, `suafootage`, `khopmau`, `phantich`, `lammau`; the list is `SKILLS` at the top of the file, selftest group 15 checks it) into `~/.claude/skills`. Safe to re-run. Options: `--check` (report only), `--set-key` (hidden key entry), `--no-model`, `--person-model` (also downloads the 168 MB person-segmentation model for the agency workflow; ask the user first), `--ocr` (RapidOCR + OpenCV ~85 MB for analyze_reference.py; ask first), `--all` (every optional thing that can be downloaded without typing: OCR, the person model, static ffmpeg), `--no-skill`, `--download-ffmpeg` (Linux), `--package` (packs a `.skill` per skill for the desktop app). |
 | `selftest.sh` | 16 groups of checks that cost no credits (group 15 guards packaging: version, changelog, version pins, lockfile, a document for every script and live counts in the README): tools; inspecting clips; playbooks (every playbook/variant valid, its skeleton passes its own pacing rules, every component/grade/theme/caption style is used by at least one playbook) and the per-playbook pacing rules; caption alignment; the ElevenLabs key; compiling plans (a product review + a property tour with speed ramps and information graphics); footage overlap (counting sped-up scenes too); cutting on pauses and on beats; voice cutting and jump cut; contact sheets; project skeleton building; sound effects; voice cleanup + master; measuring and correcting footage. `--render [DIR]` adds group 14: typechecking the template and rendering stills (including the information graphics). |
 | `requirements.txt` | `faster-whisper==1.2.1` (exact), `numpy>=2,<3` and `onnxruntime>=1.18,<2` (compatible ranges). |
+| `constraints.txt` | The exact version of every package of the tested environment: `setup.sh` installs with it, so a new machine gets what was tested; it falls back to the ranges when a Python has no build. |
 | `requirements-ocr.txt` | `rapidocr` and `opencv-python-headless` (version-pinned). Optional. Group 1 of `selftest.sh` checks that every third-party package the scripts import is in some `requirements*.txt` file. |
 | `.env.example` | Only the line `ELEVENLABS_API_KEY=`. The real key lives in `.env.local` (blocked by `.gitignore`) or `~/.config/short-video-kit/env`. |
 | `.gitignore` | Blocks keys (`.env*`), media (`*.mp4`, `*.mp3`), `models/`, `bin/`, `dist/`, `node_modules/`, `out/`, `renders/`. |
@@ -314,8 +316,9 @@ and where they sit in the toolkit: `references/capcut-techniques.md`.
 
 | Location | Content |
 |---|---|
-| `~/.local/share/short-video-kit/venv` | The Python environment (change with `SVK_PYTHON`). |
-| `~/.cache/short-video-kit/models` | The Whisper `small` model (change with `WHISPER_MODEL_DIR`). |
+| `$SVK_DATA/` | The workspace chosen at the first `setup.sh`: `jobs/`, `models/` (the Whisper `small` model; change with `WHISPER_MODEL_DIR`), `share/venv` (the Python environment; change with `SVK_PYTHON`), `npm-cache/`, `pipcache/`, `tmp/`. |
+| `~/.config/short-video-kit/data-path` | Which folder that is, for a shell without the variable. |
+| `~/.local/share/short-video-kit/venv`, `~/.cache/short-video-kit/models` | The same two on a machine set up before 1.15.1, or without a workspace. |
 | `~/.config/short-video-kit/env` | The ElevenLabs key, permission 600. |
 | `~/.claude/skills/short-video-editing` | The installed copy of the skill (re-run `setup.sh` after every `git pull`). |
 | `~/.claude/skills/cattho` | The installed `/cattho` command (same: re-run `setup.sh`). |

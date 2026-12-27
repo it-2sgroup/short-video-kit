@@ -103,15 +103,19 @@ music ─► process_audio ─► suggest_cuts --music ────────�
 gh repo clone <owner>/short-video-kit
 cd short-video-kit
 ./setup.sh --check          # what is installed and what is missing; changes nothing
-./setup.sh                  # venv, Python deps, Whisper model (~460 MB), skill install
+./setup.sh                  # asks where the workspace goes, then venv, Python deps, Whisper model (~460 MB), skill install
+./setup.sh --data DIR       # the same with the workspace given (what an agent runs after asking you)
 ./setup.sh --set-key        # optional: store the ElevenLabs key (typed hidden)
 ./selftest.sh               # 16 groups of checks, no credits spent
 ./selftest.sh --render DIR  # also typecheck the template and render stills (downloads ~300 MB once)
 ```
 
-`setup.sh` installs everything under `$HOME` (venv in `~/.local/share/short-video-kit`, model in
-`~/.cache/short-video-kit`, key in `~/.config/short-video-kit/env`, skill in
-`~/.claude/skills/short-video-editing`) and can be re-run safely. Options: `--download-ffmpeg`
+**The workspace** is one folder outside the repository for everything heavy: `jobs/` (one folder per video), `models/`, `share/` (the venv), `npm-cache/`,
+`pipcache/`, `tmp/`. The first `setup.sh` asks for it (suggested: the disk with the most room), creates the folders and remembers the choice in
+`~/.config/short-video-kit/data-path` and, on Windows, as the user variable `SVK_DATA`; on macOS and Linux add `export SVK_DATA=DIR` to your shell profile if you
+want it in your own terminals (the scripts do not need it). A machine that already has one keeps it. Only the key (`~/.config/short-video-kit/env`) and the
+skills (`~/.claude/skills/`) go under `$HOME`. `setup.sh` can be re-run safely; it installs the package versions of `constraints.txt`, the ones this kit was
+tested with (Python 3.12 to 3.14; an older Python gets the ranges of `requirements.txt`). Options: `--download-ffmpeg`
 (Linux static build), `--no-model`, `--person-model` (the 168 MB person-segmentation model the agency recipe needs; ask first), `--ocr` (RapidOCR + OpenCV for `analyze_reference.py`, ~85 MB; ask first), `--all` (every optional download that needs no typing: OCR, person model, static ffmpeg), `--no-skill`, `--package` (builds
 `dist/short-video-editing.skill` for the Claude desktop app).
 
@@ -120,7 +124,7 @@ cd short-video-kit
 PATH refreshes. If the venv lives elsewhere, set `SVK_PYTHON` to its `python.exe` and
 `WHISPER_MODEL_DIR` to the folder containing `faster-whisper-small/`.
 
-**Moving to another computer:** clone, `./setup.sh --check`, `./setup.sh`, start a new Claude Code
+**Moving to another computer:** clone, `./setup.sh --check`, `./setup.sh` (choose the workspace), start a new Claude Code
 session. Claude reads `CLAUDE.md` and the skill from the repository; nothing depends on a chat or a
 local memory. After every `git pull`, re-run `./setup.sh` so the installed skill matches.
 
@@ -233,7 +237,7 @@ Nothing about the video that revealed a technique (client, footage, slogans) is 
 │   ├── CASE-LOG.md                History of the jobs done for clients (private; not a guide)
 │   └── niche-data-queries.sql     Reproduces the campaign figures behind the product-demo defaults (private)
 ├── samples/                       Fixtures used by selftest.sh (a product-demo and a real-estate plan, a voice line)
-├── setup.sh · selftest.sh · requirements.txt · requirements-ocr.txt · .env.example
+├── setup.sh · selftest.sh · requirements.txt · requirements-ocr.txt · constraints.txt · .env.example
 ├── skill/cattho/SKILL.md          The /cattho command: rough cut of a folder of raw footage of any kind (installed by setup.sh)
 ├── skill/timeline/SKILL.md        The /timeline command: a rough cut as CapCut drafts on the original files (installed by setup.sh)
 ├── skill/{phude,lamtieng,suafootage,khopmau,phantich,lammau}/SKILL.md   The editor's commands: captions, sound, footage correction, colour match, reference analysis, recipes

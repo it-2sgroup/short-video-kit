@@ -22,11 +22,15 @@ Ask the user before --install: it downloads npm packages and Remotion's Chromium
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import shutil
 import subprocess
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _svk import svk_data  # noqa: E402
 
 SKILL = Path(__file__).resolve().parent.parent
 TEMPLATE = SKILL / "assets" / "remotion-template"
@@ -103,7 +107,10 @@ def main() -> int:
         npm = shutil.which("npm")
         if not npm:
             sys.exit("npm not found: install Node 20+ first.")
-        subprocess.run([npm, "install"], cwd=dest, check=True)
+        env = dict(os.environ)
+        if data := svk_data():      # npm's download cache stays with the kit's data, not on the system disk
+            env.setdefault("npm_config_cache", str(data / "npm-cache"))
+        subprocess.run([npm, "install"], cwd=dest, check=True, env=env)
 
     print("next: put the voiceover in public/audio/, run plan_to_project.py --out "
           f"{dest / 'project.json'}, build & get user approval on the scene-by-scene storyboard "

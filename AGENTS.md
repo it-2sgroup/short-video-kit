@@ -4,7 +4,7 @@
 
 ## Quy tắc cứng không được bỏ qua
 
-1. **Ngôn ngữ & Bảo mật:** Luôn trả lời bằng **tiếng Việt**. Không bao giờ hỏi, in hoặc ghi khóa API / cookie ra chat hay vào repo. Mọi dữ liệu công việc (`raw`, `work`, `render`, `final`) đặt ở ngoài repo (`$SVK_DATA/jobs/<job-slug>/`).
+1. **Ngôn ngữ & Bảo mật:** Luôn trả lời bằng **tiếng Việt**. Không bao giờ hỏi, in hoặc ghi khóa API / cookie ra chat hay vào repo. Mọi dữ liệu công việc (`raw`, `work`, `render`, `final`) đặt ở ngoài repo (`$SVK_DATA/jobs/<job-slug>/`; `_svk.py where` cho biết thư mục đó ở đâu). Máy mới chưa có workspace: hỏi người dùng muốn đặt ở đâu rồi chạy `./setup.sh --data DIR`, không tự chọn.
 2. **BẮT BUỘC cập nhật trạng thái thời gian thực lên AI Workflow Hub (`flow_hub.py`) ở MỌI bước edit:**
    - Ngay khi bắt đầu làm việc với bất kỳ job video nào, chạy `python skill/short-video-editing/scripts/flow_hub.py ensure` để đảm bảo server giao diện quản lý luồng edit đang chạy (mặc định `http://127.0.0.1:8787/`) và gửi link này cho người dùng theo dõi trực quan.
    - **Agent làm tới bước nào phải đẩy cập nhật lên server ngay lúc đó** bằng lệnh:

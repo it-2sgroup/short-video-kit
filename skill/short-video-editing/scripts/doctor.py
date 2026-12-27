@@ -27,7 +27,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _svk import is_store_stub, model_dirs, share_dirs, svk_data, venv_pythons  # noqa: E402
+from _svk import is_store_stub, model_dirs, share_dirs, suggest_workspace, svk_data, venv_pythons  # noqa: E402
 
 HOME = Path.home()
 # $SVK_DATA is looked up at user level too (an agent's shell may not have it); the kit's share may sit in <data>/share or <data>/.svk/share
@@ -144,6 +144,15 @@ def check_python(rep: Report) -> None:
     if os.name == "nt" and not os.environ.get("SVK_DATA") and svk_data():
         rep.add("python", "$SVK_DATA is set for the user but not in this shell", "warn", f"found {svk_data()} at user level",
                 "the kit's scripts read it from the registry; start a new terminal so the shell has it too")
+
+
+def check_workspace(rep: Report) -> None:
+    data = svk_data()
+    if data and data.is_dir():
+        rep.add("workspace", "workspace", "ok", str(data))
+    else:
+        rep.add("workspace", "workspace", "warn", f"{data} does not exist" if data else "no folder chosen for videos, models and caches: they land in the home folder",
+                f"ask the user where, then ./setup.sh --data DIR (suggested: {suggest_workspace()})")
 
 
 def check_venv(rep: Report) -> None:
@@ -306,7 +315,7 @@ def check_version(rep: Report) -> None:
                     "run ./setup.sh, then start a NEW Claude Code session")
 
 
-GROUPS = {"python": check_python, "venv": check_venv, "ffmpeg": check_ffmpeg, "model": check_model,
+GROUPS = {"python": check_python, "workspace": check_workspace, "venv": check_venv, "ffmpeg": check_ffmpeg, "model": check_model,
           "node": check_node, "key": check_key, "disk": check_disk, "version": check_version}
 
 

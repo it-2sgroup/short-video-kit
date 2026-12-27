@@ -106,8 +106,6 @@ def default_data_root() -> Path:
     env = svk_data()        # also the user-level variable: an agent's shell may have been started before it was set
     if env:
         return env.expanduser().resolve()
-    if os.name == "nt" and Path("D:/data/short-video-kit").is_dir():
-        return Path("D:/data/short-video-kit").resolve()
     return (Path.home() / ".local" / "share" / "short-video-kit").resolve()
 
 

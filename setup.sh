@@ -2,7 +2,9 @@
 # Set up short-video-kit on this machine. Safe to run more than once.
 #
 #   ./setup.sh --check            report what is installed and what is missing, change nothing
-#   ./setup.sh                    full setup
+#   ./setup.sh                    full setup; the first time it asks where the workspace goes (jobs, models, caches)
+#   ./setup.sh --data DIR         the same with the workspace given: DIR gets jobs/ models/ npm-cache/ pipcache/ share/ tmp/ and is remembered as
+#                                 $SVK_DATA. An agent asks the user where, then uses this (it cannot answer the question)
 #   ./setup.sh --download-ffmpeg  also fetch a static ffmpeg if none is installed (Linux, ~40 MB)
 #   ./setup.sh --no-model         skip the Whisper model (it then downloads on first use)
 #   ./setup.sh --person-model     also download the person-segmentation model (u2net_human_seg.onnx, 168 MB; ASK THE USER FIRST).
@@ -17,30 +19,27 @@
 #
 # Works in bash on macOS, Linux and Windows (Git Bash): the venv's bin/ or Scripts/ is detected.
 #
-# Everything lands under $HOME (venv, key, model, skill), never in this folder, so the folder can
+# The venv and the model go to the workspace, the key and the skills under $HOME; nothing goes into this folder, so it can
 # be moved or deleted afterwards without breaking the install. Override HOME for a trial run:
 #   HOME=/tmp/trial ./setup.sh
 set -euo pipefail
 export PYTHONUTF8=1 PYTHONIOENCODING=utf-8  # Windows: doctor.py prints check marks that cp1252 cannot encode
 
 KIT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SVK="$KIT/skill/short-video-editing/scripts/_svk.py"
 SKILLS="short-video-editing cattho timeline phude lamtieng suafootage khopmau phantich lammau"   # every folder of skill/: the kit, then its /commands
-SHARE="${SVK_SHARE:-$HOME/.local/share/short-video-kit}"
-if [[ -z "${SVK_SHARE:-}" && -n "${SVK_DATA:-}" && -d "$SVK_DATA/share/venv" && ! -d "$SHARE/venv" ]]; then
-  SHARE="$SVK_DATA/share"
-fi
-VENV="$SHARE/venv"
-MODEL_DIR="${WHISPER_MODEL_DIR:-$HOME/.cache/short-video-kit/models}"   # same override align_captions.py reads
 KEYDIR="$HOME/.config/short-video-kit"; KEYFILE="$KEYDIR/env"
 
-INSTALL_SKILL=1; GET_MODEL=1; GET_PERSON=0; GET_OCR=0; GET_FFMPEG=0; SET_KEY=0; PACKAGE=0; CHECK=0
+INSTALL_SKILL=1; GET_MODEL=1; GET_PERSON=0; GET_OCR=0; GET_FFMPEG=0; DATA_ARG=""; SET_KEY=0; PACKAGE=0; CHECK=0
 PERSON_URL="https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2net_human_seg.onnx"
 PERSON_SHA256="01eb6a29a5c4d8edb30b56adad9bb3a2a0535338e480724a213e0acfd2d1c73c"   # the file this kit was tested with
 # where person_matte.py looks for it (same order)
-person_model_file() { local d; for d in "${SVK_MODEL_DIR:-}" "${WHISPER_MODEL_DIR:-}" "$HOME/.cache/short-video-kit/models" "$SHARE/models"; do
+person_model_file() { local d; for d in "${SVK_MODEL_DIR:-}" "${WHISPER_MODEL_DIR:-}" ${DATA:+"$DATA/models"} "$HOME/.cache/short-video-kit/models" "$SHARE/models"; do
   [[ -n "$d" && -f "$d/u2net_human_seg.onnx" ]] && { echo "$d/u2net_human_seg.onnx"; return 0; }; done; return 1; }
-for a in "$@"; do
-  case "$a" in
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --data) [[ $# -ge 2 ]] || { echo "--data needs a folder" >&2; exit 2; }; DATA_ARG="$2"; shift ;;
+    --data=*) DATA_ARG="${1#--data=}" ;;
     --check) CHECK=1 ;;
     --no-skill) INSTALL_SKILL=0 ;;
     --no-model) GET_MODEL=0 ;;
@@ -51,8 +50,9 @@ for a in "$@"; do
     --set-key) SET_KEY=1 ;;
     --package) PACKAGE=1 ;;
     -h|--help) sed -n '2,/^set -euo/{/^set -euo/!p}' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
-    *) echo "unknown option: $a (try --help)" >&2; exit 2 ;;
+    *) echo "unknown option: $1 (try --help)" >&2; exit 2 ;;
   esac
+  shift
 done
 
 ok()   { printf '  \033[32m✓\033[0m %s\n' "$*"; }
@@ -77,6 +77,22 @@ fi
 PY=""; for cand in python3 python; do
   if command -v "$cand" >/dev/null 2>&1 && "$cand" -c 'import sys' >/dev/null 2>&1; then PY="$cand"; break; fi
 done
+# Windows Python takes the home folder from USERPROFILE: the same as $HOME, also in a trial run
+if command -v cygpath >/dev/null 2>&1; then export USERPROFILE="$(cygpath -w "$HOME")"; fi
+
+# Where things are. A machine that already has a venv or a model under $HOME keeps using it; a new one puts them in the workspace.
+locate() {
+  DATA=""; [[ -n "$PY" ]] && DATA="$("$PY" "$SVK" data 2>/dev/null | tr -d '\r')"
+  SHARE="${SVK_SHARE:-$HOME/.local/share/short-video-kit}"
+  MODEL_DIR="${WHISPER_MODEL_DIR:-$HOME/.cache/short-video-kit/models}"
+  if [[ -n "$DATA" ]]; then
+    [[ -n "${SVK_SHARE:-}" || -d "$SHARE/venv" ]] || SHARE="$DATA/share"
+    [[ -n "${WHISPER_MODEL_DIR:-}" || -f "$MODEL_DIR/faster-whisper-small/model.bin" ]] || MODEL_DIR="$DATA/models"
+    export PIP_CACHE_DIR="${PIP_CACHE_DIR:-$DATA/pipcache}"
+  fi
+  VENV="$SHARE/venv"
+}
+locate
 
 # ------------------------------------------------------------------ --check (and exit)
 # Honours the same overrides the scripts do: SVK_PYTHON (venv python) and WHISPER_MODEL_DIR.
@@ -101,12 +117,14 @@ if [[ $CHECK -eq 1 ]]; then
     if "$@" >/dev/null 2>&1; then ok "$label"; else bad "$label  ->  $hint"; MISSING=$((MISSING+1)); fi; }
   step "short-video-kit on this machine (nothing is changed)"
   chk "Python 3.10+"                        "install Python 3.10+ (Windows: winget install Python.Python.3.12)" py_ok
+  chk "workspace for videos, models and caches: ${DATA:-none chosen}" "ask the user where, then ./setup.sh --data DIR (suggested: $("$PY" "$SVK" suggest 2>/dev/null | tr -d '\r'))" test -d "$DATA"
   chk "kit venv with faster-whisper"        "run ./setup.sh" venv_ok
   chk "ffmpeg and ffprobe on PATH"          "macOS: brew install ffmpeg | Ubuntu: sudo apt install ffmpeg | Windows: winget install Gyan.FFmpeg, then open a NEW terminal" ffmpeg_ok
   chk "Whisper model"                       "run ./setup.sh (downloads ~460 MB: ask the user first)" model_ok
   chk "Node 20+ (rendering only)"           "install Node 20+ (Windows: winget install OpenJS.NodeJS.LTS, then open a NEW terminal)" node_ok
   chk "skills installed and identical to this repo ($SKILLS)" "run ./setup.sh (after every git pull), then start a NEW Claude Code session" skill_ok
-  KV=$(tr -d '[:space:]' < "$KIT/skill/short-video-editing/VERSION" 2>/dev/null); IV=$(tr -d '[:space:]' < "$HOME/.claude/skills/short-video-editing/VERSION" 2>/dev/null)
+  version_of() { [[ ! -f "$1/VERSION" ]] || tr -d '[:space:]' < "$1/VERSION"; }
+  KV=$(version_of "$KIT/skill/short-video-editing"); IV=$(version_of "$HOME/.claude/skills/short-video-editing")
   ok "versions: this repo ${KV:-unknown}, installed skill ${IV:-none}"
   DOCTOR="$KIT/skill/short-video-editing/scripts/doctor.py"
   if person_model_file >/dev/null; then ok "person-segmentation model (optional): $(person_model_file)"
@@ -149,9 +167,30 @@ PY
   exit 0
 fi
 
-# ------------------------------------------------------------------ 1. Python + venv
-step "1/6  Python environment"
+# ------------------------------------------------------------------ 1. The workspace
 [[ -n "$PY" ]] || { bad "Python not found. Install Python 3.10 or newer (Windows: winget install Python.Python.3.12, then open a NEW terminal)."; exit 1; }
+step "1/7  Workspace (videos, models, caches)"
+if [[ -n "$DATA_ARG" ]]; then
+  if MADE="$("$PY" "$SVK" workspace "$DATA_ARG" | tr -d '\r')"; then export SVK_DATA="${MADE%%  (*}"; ok "$MADE"
+  else bad "workspace not created: nothing was installed"; exit 1; fi
+elif [[ -n "$DATA" ]]; then
+  if [[ -d "$DATA" ]]; then ok "$DATA (kept as it is)"; else bad "$DATA does not exist. Connect that disk, or choose another folder: ./setup.sh --data DIR"; exit 1; fi
+else
+  SUGGEST="$("$PY" "$SVK" suggest | tr -d '\r')"
+  if [[ -t 0 && -t 1 ]]; then
+    echo "      Raw footage, renders and models need tens of GB. Where should they go? (outside this repository)"
+    while :; do
+      read -rp "      Folder [$SUGGEST]: " ANSWER || exit 1
+      if MADE="$("$PY" "$SVK" workspace "${ANSWER:-$SUGGEST}" | tr -d '\r')"; then export SVK_DATA="${MADE%%  (*}"; ok "$MADE"; break; fi
+    done
+  else
+    warn "no workspace chosen: the venv and the model go under $HOME. Ask the user where, then run  ./setup.sh --data DIR  (suggested: $SUGGEST)"
+  fi
+fi
+locate
+
+# ------------------------------------------------------------------ 2. Python + venv
+step "2/7  Python environment"
 PYV=$("$PY" -c 'import sys; print("%d.%d" % sys.version_info[:2])')
 "$PY" -c 'import sys; sys.exit(0 if sys.version_info >= (3,10) else 1)' \
   && ok "$PY $PYV" || { bad "$PY $PYV is too old (need 3.10+)"; exit 1; }
@@ -162,18 +201,24 @@ if [[ ! -d "$VENV" ]]; then
 else ok "venv already exists"; fi
 VBIN="$(vbin)"
 "$VBIN/python" -m pip install --quiet --upgrade pip >/dev/null 2>&1 || true
-if "$VBIN/python" -m pip install --quiet -r "$KIT/requirements.txt"; then
+# The tested versions (constraints.txt); a Python they have no build for gets the ranges of the requirements file.
+pip_install() {
+  "$VBIN/python" -m pip install --quiet --disable-pip-version-check -r "$1" -c "$KIT/constraints.txt" 2>"$SHARE/pip-error.log" && { rm -f "$SHARE/pip-error.log"; return 0; }
+  warn "the tested package versions do not install here ($(grep -m1 '^ERROR' "$SHARE/pip-error.log" | cut -c1-140)); trying newer or older ones: run ./selftest.sh afterwards"
+  "$VBIN/python" -m pip install --quiet --disable-pip-version-check -r "$1"
+}
+if pip_install "$KIT/requirements.txt"; then
   ok "installed $(grep -v '^#' "$KIT/requirements.txt" | grep -v '^$' | tr '\n' ' ')"
 else bad "pip install failed (needs internet)"; PROBLEMS=$((PROBLEMS+1)); fi
 if [[ $GET_OCR -eq 1 ]]; then
-  if "$VBIN/python" -m pip install --quiet -r "$KIT/requirements-ocr.txt"; then
+  if pip_install "$KIT/requirements-ocr.txt"; then
     ok "installed OCR: $(grep -v '^#' "$KIT/requirements-ocr.txt" | grep -v '^$' | tr '\n' ' ')"
   else bad "OCR packages failed to install (needs internet)"; PROBLEMS=$((PROBLEMS+1)); fi
 elif ! "$VBIN/python" -c 'import cv2, rapidocr' >/dev/null 2>&1; then
   echo "      (optional) OCR packages not installed: only analyze_reference.py's text events need them. ./setup.sh --ocr"
 fi
 
-# ------------------------------------------------------------------ 2. ffmpeg / ffprobe
+# ------------------------------------------------------------------ 3. ffmpeg / ffprobe
 download_ffmpeg() {
   local arch base dest tmp want got
   case "$(uname -s)-$(uname -m)" in
@@ -201,7 +246,7 @@ download_ffmpeg() {
   rm -rf "$tmp"; ok "installed ffmpeg + ffprobe to $dest, linked into ~/.local/bin"
 }
 
-step "2/6  ffmpeg and ffprobe"
+step "3/7  ffmpeg and ffprobe"
 missing=0; for t in ffmpeg ffprobe; do command -v "$t" >/dev/null 2>&1 && ok "$t on PATH" || missing=1; done
 if [[ $missing -eq 1 ]]; then
   if [[ -x "$KIT/bin/ffmpeg" ]] && "$KIT/bin/ffmpeg" -version >/dev/null 2>&1; then
@@ -230,8 +275,8 @@ if command -v ffmpeg >/dev/null 2>&1; then
   else bad "this ffmpeg lacks something the scripts call:"; "$PY" "$DOCTOR" --only ffmpeg | grep -E '✗|->' | sed 's/^/      /'; PROBLEMS=$((PROBLEMS+1)); fi
 fi
 
-# ------------------------------------------------------------------ 3. Whisper model
-step "3/6  Whisper model"
+# ------------------------------------------------------------------ 4. Whisper model
+step "4/7  Whisper model"
 if [[ -f "$MODEL_DIR/faster-whisper-small/model.bin" ]]; then
   ok "model already present"
 elif [[ -f "$KIT/models/faster-whisper-small/model.bin" ]]; then
@@ -277,8 +322,8 @@ elif ! person_model_file >/dev/null; then
   echo "      (optional) person-segmentation model not installed: only the agency-pitch recipe needs it. ./setup.sh --person-model"
 fi
 
-# ------------------------------------------------------------------ 4. ElevenLabs key
-step "4/6  ElevenLabs key"
+# ------------------------------------------------------------------ 5. ElevenLabs key
+step "5/7  ElevenLabs key"
 if [[ -f "$KEYFILE" ]]; then ok "key already installed at $KEYFILE"
 elif [[ -f "$KIT/.env.local" ]] && grep -q '^ELEVENLABS_API_KEY=.\+' "$KIT/.env.local"; then
   mkdir -p "$KEYDIR"; chmod 700 "$KEYDIR"; install -m 600 "$KIT/.env.local" "$KEYFILE"
@@ -287,8 +332,8 @@ else
   warn "no key yet. Run  ./setup.sh --set-key  in a terminal (typed hidden; never paste a key into a chat)"
 fi
 
-# ------------------------------------------------------------------ 5. Node (Remotion)
-step "5/6  Node.js (needed only for Remotion rendering)"
+# ------------------------------------------------------------------ 6. Node (Remotion)
+step "6/7  Node.js (needed only for Remotion rendering)"
 if command -v node >/dev/null; then
   NV=$(node -v | sed 's/^v//'); [[ ${NV%%.*} -ge 20 ]] && ok "node $NV" || warn "node $NV is older than 20; the render template needs 20.19+"
 else warn "node not found. Install Node 20+ before rendering (Windows: winget install OpenJS.NodeJS.LTS)."; fi
@@ -296,20 +341,20 @@ echo "      Each render project needs its own npm install (npm packages + Remoti
 echo "      The HyperFrames renderer is optional: Node 22+, Chrome, and the first npx hyperframes downloads its package (ask first)."
 
 # GPU or CPU: measured on this machine (under a minute, once), so the first job does not wait for it. A failure here stops nothing.
-"$PY" -X utf8 "$KIT/skill/short-video-editing/scripts/hardware.py" 2>/dev/null | sed 's/^/      /' || true
+"$VBIN/python" -X utf8 "$KIT/skill/short-video-editing/scripts/hardware.py" 2>/dev/null | sed 's/^/      /' || true
 
 # Remember where this repo is, so a new chat on this machine (even outside the repo) can find setup.sh.
 mkdir -p "$SHARE"; printf '%s\n' "$KIT" > "$SHARE/repo-path"
 
-# ------------------------------------------------------------------ 6. Skill
-step "6/6  Agent skills"
+# ------------------------------------------------------------------ 7. Skill
+step "7/7  Agent skills"
 if [[ $INSTALL_SKILL -eq 1 ]]; then
   mkdir -p "$HOME/.claude/skills"
   for s in $SKILLS; do
     DEST="$HOME/.claude/skills/$s"; rm -rf "$DEST"
     cp -r "$KIT/skill/$s" "$DEST"; rm -rf "$DEST/evals"
   done
-  ok "installed to $HOME/.claude/skills/{${SKILLS// /,}} (version $(tr -d '[:space:]' < "$HOME/.claude/skills/short-video-editing/VERSION" 2>/dev/null || echo unknown)); commands: /cattho /timeline /phude /lamtieng /suafootage /khopmau /phantich /lammau"
+  ok "installed to $HOME/.claude/skills/{${SKILLS// /,}} (version $(tr -d '[:space:]' < "$HOME/.claude/skills/short-video-editing/VERSION" || echo unknown)); commands: /cattho /timeline /phude /lamtieng /suafootage /khopmau /phantich /lammau"
   if [[ -d "$HOME/.gemini" ]]; then
     mkdir -p "$HOME/.gemini/config/skills"
     for s in $SKILLS; do

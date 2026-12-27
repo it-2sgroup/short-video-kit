@@ -18,7 +18,7 @@ Two ways to get the outline, and what each costs:
            faster-whisper in the kit's venv. NO model is shipped or downloaded by the kit: the person model `u2net_human_seg.onnx` is trained on
            people and fails on buildings. Whoever supplies a model checks ITS weights licence before an ad ships (the rembg page says model
            weights carry their own licences; the IS-Net page states none for `isnet-general-use`; RMBG-2.0 needs a paid agreement). Looked for in
-           $SVK_MODEL_DIR, $WHISPER_MODEL_DIR, ~/.cache/short-video-kit/models and ~/.local/share/short-video-kit/models, or give a path.
+           $SVK_MODEL_DIR, $WHISPER_MODEL_DIR, $SVK_DATA/models, ~/.cache/short-video-kit/models and ~/.local/share/short-video-kit/models, or give a path.
            Normalisation by file name: `isnet` -> mean 0.485,0.456,0.406 std 1 (rembg's setting); anything else -> the U^2-Net setting (std 0.229...).
 
 --size WxH   the render frame (default 1080x1920): the clip frame is scaled to cover it and centre-cropped, as the template shows a clip.
@@ -31,7 +31,6 @@ new scene's camera on `hold` for its first 0.4 s.
 from __future__ import annotations
 
 import argparse
-import os
 import subprocess
 import sys
 from pathlib import Path
@@ -42,8 +41,9 @@ from _venv import ensure_venv  # noqa: E402
 ensure_venv("numpy")
 import numpy as np  # noqa: E402
 
-MODEL_DIRS = [os.environ.get("SVK_MODEL_DIR", ""), os.environ.get("WHISPER_MODEL_DIR", ""),
-              str(Path.home() / ".cache/short-video-kit/models"), str(Path.home() / ".local/share/short-video-kit/models")]
+from _svk import model_dirs  # noqa: E402
+
+MODEL_DIRS = [str(d) for d in model_dirs()]
 
 
 def ffmpeg_rgb(src: Path, t: float, vf: str, w: int, h: int) -> np.ndarray:

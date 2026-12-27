@@ -7,7 +7,7 @@ Claude runs these steps when you ask; this document is here so you can understan
 `./setup.sh`; after every `git pull` run `./setup.sh` again so the installed skill matches the repo.
 
 **Python:** `python3` means any Python 3. On Windows use `python` or
-`~/.local/share/short-video-kit/venv/Scripts/python.exe` (the `python3` command may be the Microsoft Store stub).
+the one `_svk.py where` prints (the `python3` command may be the Microsoft Store stub).
 
 ## The main idea: a playbook per genre
 

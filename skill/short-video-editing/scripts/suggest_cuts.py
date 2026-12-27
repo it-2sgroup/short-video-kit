@@ -25,31 +25,13 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import subprocess
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import playbook as playbooks  # noqa: E402
-
-_VENV = Path.home() / ".local" / "share" / "short-video-kit" / "venv"
-KIT_PYTHON = _VENV / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
-
-
-def ensure_numpy() -> None:
-    """--music needs numpy; re-run under the kit's venv (or $SVK_PYTHON) when this Python lacks it."""
-    try:
-        import numpy  # noqa: F401
-        return
-    except ImportError:
-        pass
-    if not os.environ.get("SVK_REEXEC"):
-        for candidate in (os.environ.get("SVK_PYTHON"), str(KIT_PYTHON)):
-            if candidate and Path(candidate).exists():
-                os.environ["SVK_REEXEC"] = "1"
-                os.execv(candidate, [candidate] + sys.argv)
-    sys.exit("--music needs numpy: run the kit's setup.sh (it builds the venv), or pip install numpy")
+from _venv import ensure_venv  # noqa: E402
 
 
 SR, NFFT, STEP = 22050, 2048, 220  # ~10 ms frames
@@ -233,7 +215,7 @@ def main() -> int:
     if end is None:
         sys.exit("--music without words needs --end (the video length in seconds)")
     if a.music:
-        ensure_numpy()
+        ensure_venv("numpy")
     grid = beat_grid(a.music, tuple(pb["music"]["bpm"])) if a.music else None
     if grid and grid["confidence"] < 0.3:
         print(f"warning: weak beat ({grid['confidence']}): the cuts may not sit on the music; check them against the track",

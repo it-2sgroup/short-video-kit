@@ -6,15 +6,17 @@
 #                                  npm install, which downloads packages and Chromium (~300 MB): ask first.
 set -uo pipefail
 export PYTHONUTF8=1 PYTHONIOENCODING=utf-8  # Windows: the scripts print arrows and Vietnamese, which cp1252 cannot encode
+if command -v cygpath >/dev/null 2>&1; then export USERPROFILE="$(cygpath -w "$HOME")"; fi  # Windows Python looks for the home folder there: the same as $HOME in a trial run
 export SVK_HUB=off  # rough_cut.py would open a campaign on a Workflow Hub running here; the hub test below turns it on for itself
 KIT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 S="$KIT/skill/short-video-editing/scripts"
 # Prefer the kit's venv (setup.sh), then any working Python 3. On Windows "python3" may be the
 # Microsoft Store stub, so every candidate is test-run.
-PY=""; VENV="$HOME/.local/share/short-video-kit/venv"
-for cand in "${SVK_PYTHON:-}" "$VENV/bin/python" "$VENV/Scripts/python.exe" python3 python; do
+PY=""
+for cand in "${SVK_PYTHON:-}" python3 python; do
   if [[ -n "$cand" ]] && "$cand" -c 'import sys' >/dev/null 2>&1; then PY="$cand"; break; fi
 done
+[[ -z "$PY" || -n "${SVK_PYTHON:-}" ]] || PY="$("$PY" -c 'import sys; sys.path.insert(0, sys.argv[1]); import _svk; print(_svk.real_python().replace("\\", "/"))' "$S" | tr -d '\r')"
 [[ -n "$PY" ]] || { echo "No working Python found; run ./setup.sh first." >&2; exit 1; }
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 export SVK_HARDWARE="$TMP/hardware.json"   # the machine's own measurements are neither used nor changed
@@ -417,6 +419,40 @@ with tempfile.TemporaryDirectory() as td:
     (Path(td) / ".svk" / "share" / "venv").mkdir(parents=True)
     os.environ["SVK_DATA"] = td
     assert Path(td, ".svk", "models") in _svk.model_dirs() and Path(td, ".svk", "share", "venv", _svk.PY_REL) in _svk.venv_pythons()
+PYEOF
+
+# a new machine: the workspace is created where the person says, remembered, never inside the repository, and --check reaches its last line
+NEWHOME="$TMP/new home"; mkdir -p "$NEWHOME"
+( command -v cygpath >/dev/null && export USERPROFILE="$(cygpath -w "$NEWHOME")"; HOME="$NEWHOME" "$PY" - "$S" "$TMP/my work" "$KIT" ) > "$TMP/ws.log" 2>&1 <<'PYEOF' \
+  && { env -u SVK_DATA -u SVK_PYTHON -u WHISPER_MODEL_DIR HOME="$NEWHOME" bash "$KIT/setup.sh" --check > "$TMP/check.log" 2>&1; grep -q "item(s) missing" "$TMP/check.log"; } \
+  && pass "workspace: created where chosen and remembered, existing jobs kept, wrong folders refused; setup.sh --check runs to its end on an empty home" \
+  || { fail "workspace of a new machine"; tail -5 "$TMP/ws.log" "$TMP/check.log" | sed 's/^/        /'; }
+import os, sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+import _svk
+os.environ.pop("SVK_DATA", None)
+_svk._user_env = lambda name: ""        # this machine's own variables
+assert str(_svk.HOME).endswith("new home") and _svk.svk_data() is None
+ws = Path(sys.argv[2]).resolve()
+(ws / "jobs" / "old-job").mkdir(parents=True)
+(ws / "jobs" / "old-job" / "edit-plan.md").write_text("keep")
+path, everywhere = _svk.make_workspace(sys.argv[2])
+assert path == ws and not everywhere, "a trial home must not change this user's variables"
+assert sorted(p.name for p in ws.iterdir()) == sorted(_svk.WORKSPACE) and (ws / "jobs" / "old-job" / "edit-plan.md").read_text() == "keep"
+assert _svk.svk_data() == ws and ws / "models" in _svk.model_dirs() and ws / "share" / "venv" / _svk.PY_REL in _svk.venv_pythons()
+for wrong in ("", "relative/folder", ws.anchor, str(_svk.HOME), sys.argv[3], sys.argv[3] + "/work"):
+    try:
+        _svk.make_workspace(wrong)
+    except ValueError:
+        continue
+    raise AssertionError(f"accepted {wrong!r}")
+assert _svk.svk_data() == ws and not Path(sys.argv[3], "work").exists()
+if os.name == "nt":
+    g = 2**30
+    os.environ["SystemDrive"] = "C:"
+    assert _svk.suggest_workspace([(30 * g, "C:/"), (60 * g, "D:/"), (400 * g, "E:/")]).drive == "E:"
+    assert _svk.suggest_workspace([(300 * g, "C:/"), (10 * g, "D:/")]).is_relative_to(_svk.HOME)
 PYEOF
 
 # a folder of several projects: sessions by shooting time, assign by moving, batch with one queue and a gate per project, export through one encoder pool
@@ -1255,6 +1291,11 @@ for line in (kit / "requirements.txt").read_text(encoding="utf-8").splitlines():
     s = line.split("#")[0].strip()
     if s and not re.search(r"(==|>=|~=|<)", s):
         bad.append(f"requirements.txt: {s!r} has no version limit")
+pins = dict(l.split("==") for l in (kit / "constraints.txt").read_text(encoding="utf-8").split("\n") if l and not l.startswith("#"))
+for f in ("requirements.txt", "requirements-ocr.txt"):
+    for name, op, v in re.findall(r"^([A-Za-z0-9_-]+)(==|>=)([^,\s]+)", (kit / f).read_text(encoding="utf-8"), re.M):
+        if name not in pins or (op == "==" and pins[name] != v):
+            bad.append(f"constraints.txt: {name} is missing or differs from {f}")
 
 pj = json.loads((tpl / "package.json").read_text(encoding="utf-8"))
 lock = json.loads((tpl / "package-lock.json").read_text(encoding="utf-8"))

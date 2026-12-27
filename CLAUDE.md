@@ -13,7 +13,7 @@ skill), not in someone's head.
 
 **Where files go.** The code lives only in this repo. Everything a video job produces or needs (footage, `script.txt`,
 `edit-plan.md`, `analysis.json`, the render project, outputs) goes **outside** it — under `$SVK_DATA/jobs/<job-slug>/`
-when `SVK_DATA` is set, with models and caches in `$SVK_DATA/models`, `npm-cache`, `pipcache` and `tmp`. If a parent
+(`_svk.py where` prints the folder when the shell lacks the variable), with models and caches in `$SVK_DATA/models`, `npm-cache`, `pipcache` and `tmp`. If a parent
 `../AGENTS.md` exists on the machine, read it before creating any folder. Never put work, output or secrets inside this
 repo or directly in its parent workspace folder.
 
@@ -34,9 +34,11 @@ Do these in order. Show real output; never summarise a failure as success.
    then open a **new** terminal so PATH refreshes; macOS: `brew install python node ffmpeg`; Ubuntu:
    `apt install python3 python3-venv nodejs ffmpeg`). Cloning this private repo needs
    `gh auth login --web` and `gh auth setup-git` once per machine. **Ask before installing anything.**
-1. **Run `./setup.sh`** (bash; on Windows use Git Bash) and read all of it. It builds a venv under
-   `~/.local/share/short-video-kit`, fetches the Whisper model (~460 MB), installs the key file if
-   present, and installs the skill into `~/.claude/skills/short-video-editing`. Re-run it after every
+1. **The workspace** (`--check` says "none chosen"): ask the user which folder gets the videos, models and caches (tens of GB; suggest what
+   `python skill/short-video-editing/scripts/_svk.py suggest` prints), then run **`./setup.sh --data DIR`** (bash; on Windows use Git Bash) and read all of
+   it. It creates `jobs/ models/ npm-cache/ pipcache/ share/ tmp/` there, remembers it as `$SVK_DATA`, builds the venv in `share/`, fetches the Whisper
+   model (~460 MB) into `models/`, installs the key file if present, and installs the skill into `~/.claude/skills/short-video-editing`. A machine that
+   has a workspace keeps it: plain `./setup.sh`. Never choose the folder for the user. Re-run it after every
    `git pull` so the installed skill matches the repo (`./setup.sh --check` shows drift).
 2. **ffmpeg missing?** Let the user choose: `brew install ffmpeg` / `apt install ffmpeg` /
    `winget install Gyan.FFmpeg`, or `./setup.sh --download-ffmpeg` (Linux static build, ~40 MB).

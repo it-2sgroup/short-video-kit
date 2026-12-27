@@ -5,6 +5,15 @@ Versions follow [Semantic Versioning](https://semver.org/): the number lives in 
 MAJOR: a plan, `project.json` or script interface changes in a way that breaks existing plans. MINOR: a new playbook,
 technique, script or option. PATCH: a fix or a documentation change. Releasing: see "Releasing a version" in `README.md`.
 
+## [1.15.1] - 2026-12-27
+
+### Fixed
+- A new machine had no workspace: videos went to a hidden folder under the home folder. `setup.sh` now asks for one folder (or takes `--data DIR`), creates `jobs/ models/
+  npm-cache/ pipcache/ share/ tmp/` in it, remembers it and puts the venv, the model and the download caches there. A machine that has a workspace, venv or model keeps them.
+  `--check` and `doctor.py` say when none is chosen. `suggest_cuts.py`, `object_cutout.py`, `capcut_draft.py`, `new_remotion_project.py` and `selftest.sh` look there too.
+- `constraints.txt`: a new machine gets the tested version of every Python package, not the newest one of the day.
+- `./setup.sh --check` stopped halfway on a machine without the installed skill.
+
 ## [1.15.0] - 2026-12-27
 
 ### Added

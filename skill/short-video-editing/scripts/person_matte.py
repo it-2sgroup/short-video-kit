@@ -4,7 +4,7 @@
 The opening flash of many social videos fills the speaker's outline with white for a frame, three times in a row, and
 then the video starts. This writes one RGBA PNG per frame (white where the person is, transparent elsewhere) from a clip,
 using a person-segmentation ONNX model (U^2-Net human segmentation, Apache-2.0, 168 MB, kept OUTSIDE the repo). It is looked for in
-$SVK_MODEL_DIR, $WHISPER_MODEL_DIR, ~/.cache/short-video-kit/models and ~/.local/share/short-video-kit/models (--model names a file);
+$SVK_MODEL_DIR, $WHISPER_MODEL_DIR, $SVK_DATA/models, ~/.cache/short-video-kit/models and ~/.local/share/short-video-kit/models (--model names a file);
 `./setup.sh --person-model` downloads it (ASK THE USER FIRST: 168 MB). onnxruntime comes with faster-whisper in the kit's venv.
 
     python scripts/person_matte.py clip.mp4 --at 5.22 --frames 0,2,4 --fps 30 --out render/public/mattes/CLIP_A [--size 1080x1920]

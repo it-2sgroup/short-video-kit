@@ -1,6 +1,7 @@
 """Shared by the long-running scripts (rough_cut.py, align_captions.py, doctor.py, flow_hub.py): where the kit's data, venv and models live,
 how many workers a machine can feed, and the two Windows traps met on a real rough cut (references/rough-cut.md section 4).
-Not a script, except `python scripts/_svk.py kill PID` (stop a step with all of its children) and `python scripts/_svk.py where`.
+Not a script, except `python scripts/_svk.py kill PID` (stop a step with all of its children), `where`, and what setup.sh calls: `data` (the workspace,
+empty when none is chosen), `suggest` (a folder on the disk with the most room) and `workspace DIR` (create it and remember it).
 
 - Windows runs a background Python at the efficiency level: threads sit in the *Ready* state while the CPU idles at 30 % (faster-whisper
   stopped for minutes, all five processes at once). `boost_priority()` puts the process at ABOVE_NORMAL and opts it out of power
@@ -13,6 +14,7 @@ Not a script, except `python scripts/_svk.py kill PID` (stop a step with all of 
 from __future__ import annotations
 
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -47,9 +49,92 @@ def env_or_user(name: str) -> str:
     return os.environ.get(name) or _user_env(name)
 
 
+DATA_FILE = HOME / ".config" / "short-video-kit" / "data-path"      # the workspace chosen at setup, for a shell that has no $SVK_DATA
+
+
 def svk_data() -> Path | None:
     v = env_or_user("SVK_DATA")
+    if not v:
+        try:
+            v = DATA_FILE.read_text(encoding="utf-8").strip()
+        except OSError:
+            return None
     return Path(v).expanduser() if v else None
+
+
+# ---------------------------------------------------------------- the workspace (setup.sh)
+WORKSPACE = ("jobs", "models", "npm-cache", "pipcache", "share", "tmp")
+
+
+def _local_disks() -> list[tuple[int, str]]:
+    """(free bytes, "D:/") of this PC's own disks. A cloud drive in streaming mode also says it is a fixed disk, but is not NTFS."""
+    import ctypes
+    k, out = ctypes.windll.kernel32, []
+    for c in "CDEFGHIJKLMNOPQRSTUVWXYZ":
+        fs, free = ctypes.create_unicode_buffer(64), ctypes.c_ulonglong()
+        root = f"{c}:\\"
+        if (k.GetDriveTypeW(root) == 3 and k.GetVolumeInformationW(root, None, 0, None, None, None, fs, 64) and fs.value in ("NTFS", "ReFS")
+                and k.GetDiskFreeSpaceExW(root, ctypes.byref(free), None, None)):
+            out.append((free.value, f"{c}:/"))
+    return out
+
+
+def suggest_workspace(disks: list[tuple[int, str]] | None = None) -> Path:
+    """data/short-video-kit on the disk other than Windows' own with the most room, when it has 50 GB, or more than that one; else in the home folder."""
+    if os.name == "nt":
+        system = os.environ.get("SystemDrive", "C:")[:1].upper()
+        disks = _local_disks() if disks is None else disks
+        others = [d for d in disks if d[1][0] != system]
+        here = max((d[0] for d in disks if d[1][0] == system), default=0)
+        if others and max(others)[0] >= min(50 * 2**30, here):
+            return Path(max(others)[1]) / "data" / "short-video-kit"
+    return HOME / "data" / "short-video-kit"
+
+
+def _remember_for_user(name: str, value: str) -> bool:
+    """Windows: the variable for every new terminal (what `setx` does). Not in a trial run with another home folder."""
+    if os.name != "nt":
+        return False
+    import ctypes
+    import winreg
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Volatile Environment") as k:
+            real = winreg.QueryValueEx(k, "USERPROFILE")[0]
+        if os.path.normcase(os.path.abspath(real)) != os.path.normcase(os.path.abspath(HOME)):
+            return False
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment", 0, winreg.KEY_SET_VALUE) as k:
+            winreg.SetValueEx(k, name, 0, winreg.REG_SZ, value)
+    except OSError:
+        return False
+    ctypes.windll.user32.SendMessageTimeoutW(0xFFFF, 0x1A, 0, "Environment", 2, 2000, None)     # tell Explorer, so new terminals have it
+    return True
+
+
+def make_workspace(text: str) -> tuple[Path, bool]:
+    """Create the workspace (only the folders that are missing) and remember it. ValueError says what is wrong with the choice."""
+    text = text.strip().strip("\"'")
+    if os.name == "nt" and (m := re.match(r"/([A-Za-z])(/.*|$)", text)):       # Git Bash writes D:/data as /d/data
+        text = f"{m[1]}:{m[2] or '/'}"
+    path = Path(text).expanduser() if text else Path()
+    if not text or not path.is_absolute():
+        raise ValueError("give a full path, for example " + str(suggest_workspace()))
+    path = path.resolve()
+    if path == Path(path.anchor) or path == HOME.resolve():
+        raise ValueError(f"{path} is a whole disk or the home folder: choose a folder in it")
+    for up in (path, *path.parents):
+        if (up / "setup.sh").is_file() and (up / "skill" / "short-video-editing").is_dir():
+            raise ValueError(f"{path} is inside the kit's repository: videos and models stay outside it")
+    try:
+        for name in WORKSPACE:
+            (path / name).mkdir(parents=True, exist_ok=True)
+        probe = path / "tmp" / ".svk-write-test"
+        probe.write_text("ok", encoding="utf-8")
+        probe.unlink()
+        DATA_FILE.parent.mkdir(parents=True, exist_ok=True)
+        DATA_FILE.write_text(path.as_posix() + "\n", encoding="utf-8")
+    except OSError as err:
+        raise ValueError(f"cannot write in {path}: {err.strerror or err}") from err
+    return path, _remember_for_user("SVK_DATA", str(path))
 
 
 def _dedupe(paths) -> list[Path]:
@@ -204,14 +289,28 @@ def main(argv: list[str]) -> int:
         ok = kill_tree(int(argv[1]))
         print(f"{'stopped' if ok else 'could not stop'} process tree {argv[1]}")
         return 0 if ok else 1
+    if argv[:1] == ["data"]:
+        print(svk_data().as_posix() if svk_data() else "")
+        return 0
+    if argv[:1] == ["suggest"]:
+        print(suggest_workspace().as_posix())
+        return 0
+    if len(argv) == 2 and argv[0] == "workspace":
+        try:
+            path, everywhere = make_workspace(argv[1])
+        except ValueError as err:
+            print(err, file=sys.stderr)
+            return 1
+        print(path.as_posix() + ("  ($SVK_DATA is set for new terminals)" if everywhere else ""))
+        return 0
     if argv[:1] == ["where"]:
-        print(f"SVK_DATA   : {svk_data() or '(not set, nor at user level)'}")
+        print(f"SVK_DATA   : {svk_data() or '(no workspace chosen: ./setup.sh --data DIR)'}")
         print("venv python:", *(f"\n  {'*' if p.exists() else ' '} {p}" for p in venv_pythons()))
         print("model dirs :", *(f"\n  {'*' if p.is_dir() else ' '} {p}" for p in model_dirs()))
         print(f"python to run scripts with: {real_python()}")
         return 0
     print(__doc__.split("\n\n")[0])
-    print("usage: _svk.py kill PID | where")
+    print("usage: _svk.py kill PID | where | data | suggest | workspace DIR")
     return 2
 
 
